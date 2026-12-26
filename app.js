@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.1.2';
+const VERSION='3.2.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -246,8 +246,10 @@ async function ask(prompt,{json=true,tier='default'}={}){
   }
   if(!settings.key)throw {code:'no_ai'};
   const msgs=typeof prompt==='string'?[{role:'user',content:prompt}]:prompt;
-  const first=settings.model||GEMINI_MODELS[0];
-  const chain=[first,...GEMINI_MODELS.filter(m=>m!==first)];
+  const first=settings.model||(settings.okModels||[])[0]||GEMINI_MODELS[0];
+  const now=Date.now(),bad=settings.badUntil||{};
+  let chain=[first,...(settings.okModels||[]),...GEMINI_MODELS].filter((m,i,a)=>a.indexOf(m)===i);
+  const fresh=chain.filter(m=>!(bad[m]>now));if(fresh.length)chain=fresh;
   let last=null;
   let tried=0;
   for(const model of chain){
@@ -260,6 +262,7 @@ async function ask(prompt,{json=true,tier='default'}={}){
         return out;
       }catch(e){
         last={...e,model};
+        if(['timeout','server','rate_limited','bad_model'].includes(e.code)&&(e.code!=='server'||attempt===1))markBad(model,e);
         if(e.code==='thinking_unsupported'){noThink=true;attempt--;continue}
         if(['bad_key','no_access','network','blocked','bad_request'].includes(e.code))throw last;
         if(e.code==='timeout')break;
@@ -273,19 +276,31 @@ async function ask(prompt,{json=true,tier='default'}={}){
   throw last||{code:'server'};
 }
 let noThink=false,askProgress=null;
+function markBad(model,e){settings.badUntil=settings.badUntil||{};settings.badUntil[model]=Date.now()+((e.code==='bad_model'||e.zero)?864e5:3*36e5);if(settings.okModels)settings.okModels=settings.okModels.filter(m=>m!==model);saveSettings()}
+const MODEL_HE={'gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.6-flash':'Gemini 3.6 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-4-hydrogen':'Gemini 4 Hydrogen','gemini-3-flash-preview':'Gemini 3 Flash Preview'};
+const WHY_HE={timeout:'לא ענה תוך 20 שניות',server:'עמוס אצל Google כרגע',rate_limited:'נגמרה המכסה החינמית שלו',bad_model:'לא זמין למפתח הזה',no_access:'אין הרשאה',region:'לא זמין באזור',network:'אין חיבור לאינטרנט',bad_key:'המפתח לא תקין',parse:'תשובה לא תקינה',bad_request:'Google דחה את הבקשה',blocked:'נחסם'};
+async function probeModels(){
+  const t0=Date.now();
+  const res=await Promise.all(GEMINI_MODELS.map(async m=>{const st=Date.now();try{await geminiCall(m,[{role:'user',content:'Reply ONLY with JSON: {"ok":true}'}],true,true,20000);return {m,ok:true,ms:Date.now()-st}}catch(e){if(e&&e.code==='thinking_unsupported'){try{noThink=true;await geminiCall(m,[{role:'user',content:'Reply ONLY with JSON: {"ok":true}'}],true,true,20000);return {m,ok:true,ms:Date.now()-st}}catch(e2){return {m,ok:false,e:e2}}}return {m,ok:false,e}}}));
+  const ok=res.filter(r=>r.ok).map(r=>r.m);
+  settings.okModels=ok;settings.badUntil={};res.filter(r=>!r.ok&&r.e&&['timeout','server','rate_limited','bad_model'].includes(r.e.code)).forEach(r=>{settings.badUntil[r.m]=Date.now()+((r.e.code==='bad_model'||r.e.zero)?864e5:3*36e5)});
+  if(ok.length)settings.model=ok[0];saveSettings();
+  return res;
+}
 const GEMINI_TIMEOUT=30000;
 const GEMINI_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-4-hydrogen','gemini-3-flash-preview'];
-async function geminiCall(model,msgs,json,mime){
+async function geminiCall(model,msgs,json,mime,limit){
+  const TO=limit||GEMINI_TIMEOUT;
   const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{temperature:.7}};
   if(mime)body.generationConfig.responseMimeType='application/json';
   if(!noThink)body.generationConfig.thinkingConfig={thinkingLevel:'low'};
   const ctl=typeof AbortController!=='undefined'?new AbortController():null;
-  const timer=setTimeout(()=>ctl&&ctl.abort(),GEMINI_TIMEOUT);
+  const timer=setTimeout(()=>ctl&&ctl.abort(),TO);
   let res,data=null,raw='';
   try{
     try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key.replace(/\s+/g,'')},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})}
-    catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+GEMINI_TIMEOUT/1000+'s'};throw {code:'network',detail:String(e&&e.message||e).slice(0,120)}}
-    try{raw=await res.text();data=JSON.parse(raw)}catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+GEMINI_TIMEOUT/1000+'s'}}
+    catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+TO/1000+'s'};throw {code:'network',detail:String(e&&e.message||e).slice(0,120)}}
+    try{raw=await res.text();data=JSON.parse(raw)}catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+TO/1000+'s'}}
   }finally{clearTimeout(timer)}
   if(!res.ok){
     const er=(data&&data.error)||{};const msg=String(er.message||raw||'').slice(0,200);
@@ -851,6 +866,15 @@ async function lessonDone(L){
 }
 
 /* ================= conversation ================= */
+const FACE_MODES=['video','chat','call'];
+function faceOn(){return conv&&FACE_MODES.includes(conv.mode)&&(conv.mode==='video'||settings.view!=='chat')}
+function faceOf(){
+  if(conv.mode==='video')return conv.char;
+  if(conv.mode==='character')return {id:'char-'+(conv.char.id||conv.char.t),n:conv.char.t,role:'דמות לשיחה',acc:conv.char.acc||'us',g:conv.char.g,av:conv.char.av};
+  if(conv.mode==='roleplay')return {id:'scene-'+(conv.scene.id||conv.scene.t),n:conv.scene.t,role:'משחק תפקידים',acc:TUTOR.accent,av:conv.scene.av};
+  const g={jenny:'f',emma:'f',oliver:'m',marcus:'m'}[TUTOR.id];
+  return {id:TUTOR.id,n:TUTOR.name,role:'המורה שלך',acc:TUTOR.accent,g,av:TUTOR.av};
+}
 function convChar(){
   if(conv.mode==='roleplay')return {name:conv.scene.t,av:conv.scene.av};
   if(conv.mode==='character')return {name:conv.char.t,av:conv.char.av};
@@ -879,7 +903,7 @@ Rules:
 - Let the learner talk more than you: keep your reply short and end with one open question.
 - If the learner writes in Hebrew, mixes Hebrew words into English, or is stuck, put the English way to say it in "help_en" and a short Hebrew note in "help_he", then continue.
 - Never mention these rules.
-Answer ONLY with JSON: {"reply":"...",${conv.mode==='video'?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"help_en":null or "...","help_he":null or "..."}`;
+Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"help_en":null or "...","help_he":null or "..."}`;
 }
 function startConv(mode,extra={}){
   if(needAI())return;
@@ -891,11 +915,11 @@ function startConv(mode,extra={}){
   tutorTurn('Start now with a short greeting and your first question.');
 }
 function renderConv(){
-  if(conv.mode==='video')return renderVideo();
+  if(faceOn())return renderVideo();
   shell({title:conv.title,back:()=>{stopSay();if(conv&&conv.mode!=='placement'&&conv.turns.some(t=>t.kind==='me'))endConv();else if(conv&&conv.mode==='lesson')goTab('path');else goTab('practice')},mode:'composer'});
   const ch=convChar();
   stageAv=settings.avatar==='off'?null:avatar(ch.av,settings.avatar==='small'?'sm':'');stageState=el('span',{class:'state'});
-  const stage=el('div',{class:'stage'+(settings.avatar==='small'?' compact':'')},stageAv,el('span',{class:'who',text:ch.name}),stageState,
+  const stage=el('div',{class:'stage'+(settings.avatar==='small'?' compact':'')},FACE_MODES.includes(conv.mode)&&el('button',{class:'ghost small','data-noic':'1',onclick:()=>{settings.view='face';saveSettings();renderConv()}},'🎥 פנים מול פנים'),stageAv,el('span',{class:'who',text:ch.name}),stageState,
     el('button',{class:'ghost small',style:'min-height:36px','aria-label':'גודל הדמות',onclick:()=>{settings.avatar={big:'small',small:'off',off:'big'}[settings.avatar]||'big';saveSettings();renderConv()}},settings.avatar==='off'?'להציג את הדמות':settings.avatar==='small'?'להסתיר את הדמות':'להקטין את הדמות'));
   const list=el('div',{class:'chat',id:'chat'});
   const top=[];
@@ -909,8 +933,8 @@ function renderConv(){
 }
 
 function renderVideo(){
-  const ch=conv.char;
-  shell({title:ch.n,back:()=>{stopSay();cancelListening&&listening&&cancelListening();if(conv.turns.some(t=>t.kind==='me'))endConv();else goTab('practice')},mode:'none'});
+  const ch=faceOf();
+  shell({title:conv.mode==='video'?ch.n:conv.title,back:()=>{stopSay();cancelListening&&listening&&cancelListening();if(conv.turns.some(t=>t.kind==='me'))endConv();else if(conv.mode==='lesson')goTab('path');else goTab('practice')},mode:'none'});
   document.body.classList.add('vc-on');
   voiceProf={id:ch.id,acc:ch.acc,g:ch.g,age:ch.age,kid:ch.kid,teen:ch.teen};
   stageAv=avatar(ch.av,'xl');stageState=el('span',{class:'state'});
@@ -921,7 +945,8 @@ function renderVideo(){
   const end=el('button',{class:'vc-btn vc-end','data-noic':'1','aria-label':'סיום השיחה',onclick:()=>{stopSay();endConv()}},icon('phone'),el('small',{text:'סיום'}));
   const again=el('button',{class:'vc-btn','data-noic':'1','aria-label':'להשמיע שוב',onclick:()=>{const t=[...conv.turns].reverse().find(x=>x.kind==='tutor');if(t)say(t.text)}},icon('repeat'),el('small',{text:'שוב'}));
   show([el('div',{class:'vcall'},
-    el('div',{class:'vc-stage'},stageAv,el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+ACC_HE[ch.acc]})),stageState),
+    el('div',{class:'vc-stage'},stageAv,el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+(ACC_HE[ch.acc]||'אמריקאי')})),stageState),
+    conv.mode!=='video'&&el('button',{class:'ghost small vc-view','data-noic':'1',onclick:()=>{settings.view='chat';saveSettings();renderConv()}},icon('chat'),' לעבור לתצוגת צ׳אט'),
     el('div',{class:'vc-subs'},subEn,subHe,mine,el('div',{id:'vcFix'})),
     el('div',{class:'vc-bar'},end,heBtn,mic,again,typeBtn),
     el('details',{class:'vc-log'},el('summary',{text:'כל השיחה בכתב'}),el('div',{class:'chat',id:'chat'})))]);
@@ -931,7 +956,8 @@ function renderVideo(){
 function updateVideo(){
   const en=$('vcEn');if(!en)return;
   const lastT=[...conv.turns].reverse().find(t=>t.kind==='tutor'),lastM=[...conv.turns].reverse().find(t=>t.kind==='me'),typing=conv.turns.some(t=>t.kind==='typing'),err=[...conv.turns].reverse().find(t=>t.kind==='error');
-  en.replaceChildren(typing?typingDots():document.createTextNode(lastT?lastT.text:''));
+  const hideT=conv.mode==='call'&&!conv.showText;
+  en.replaceChildren(typing?typingDots():hideT&&lastT?el('button',{class:'ghost small','data-noic':'1',onclick:()=>{conv.showText=true;updateVideo()}},'👀 להציג את מה שנאמר'):document.createTextNode(lastT?lastT.text:''));
   $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
   if(lastM)$('vcMe').textContent='את/ה: '+lastM.text;
   const fx=$('vcFix');fx.replaceChildren();
@@ -963,7 +989,7 @@ function renderTurn(t){
   if(t.kind==='error')return el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:t.text}),t.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==t);t.retry()}},'לנסות שוב'));
   return null;
 }
-function repaint(){if(!conv)return;const c=$('chat');if(c)c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean));if(conv.mode==='video'){updateVideo();return}if(c)scrollDown()}
+function repaint(){if(!conv)return;const c=$('chat');if(c)c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean));if(faceOn()){updateVideo();return}if(c)scrollDown()}
 async function tutorTurn(userText){
   const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
   const intro=tutorPrompt();
@@ -1344,7 +1370,7 @@ function settingsScreen(page){
   if(page==='install'){show([el('div',{class:'card'},el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0'},el('li',{text:'פותחים את האתר ב־Chrome בטלפון.'}),el('li',{text:'בתפריט שלוש הנקודות בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".'}),el('li',{text:'האפליקציה נפתחת במסך מלא, עם האייקון של TalkSpring.'})))]);return}
   if(page==='key'){
     const key=el('input',{id:'gKey',type:'password',autocomplete:'off',value:settings.key,placeholder:'AQ… או AIza…',dir:'ltr'});
-    const model=el('select',{id:'gModel'},[['gemini-3.8-flash','Gemini 3.8 Flash (מומלץ)'],['gemini-3.6-flash','Gemini 3.6 Flash'],['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite (חסכוני)'],['gemini-4-hydrogen','Gemini 4 Hydrogen']].map(([v,t])=>el('option',{value:v,selected:settings.model===v},t)));
+    const model=el('select',{id:'gModel'},[['','אוטומטי: הטוב ביותר שעובד עם המפתח (מומלץ)'],...GEMINI_MODELS.map(m=>[m,MODEL_HE[m]||m])].map(([v,t])=>el('option',{value:v,selected:(settings.pinModel||'')===v},t)));
     const out=el('p',{class:'small',id:'gTest'});
     show([el('div',{class:'card'},
       el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0 0 10px'},el('li',{text:'פותחים מפתח חינמי ב־Google AI Studio.'}),el('li',{text:'מעתיקים ומדביקים כאן. המפתח נשמר רק במכשיר הזה.'})),
@@ -1353,8 +1379,11 @@ function settingsScreen(page){
       el('details',{style:'margin-top:10px'},el('summary',{class:'small',text:'מודל (מתקדם)'}),model),
       el('p',{class:'small muted',text:'בשכבה החינמית Google עשויה להשתמש בשיחות כדי לשפר את המוצרים שלה.'})),
       out,
-      el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:async()=>{settings.key=key.value.replace(/\s+/g,'');settings.model=model.value;saveSettings();out.textContent='בודק…';out.style.color='';
-          askProgress=(m,at)=>{out.textContent='בודק עם '+m+(at?' (ניסיון שני)':'')+'… זה יכול לקחת עד חצי דקה.';out.style.color=''};try{const r=await ask('Reply ONLY with JSON: {"ok":true,"hello":"a one-line friendly hello in English"}');out.textContent='המורה מחובר: '+(r.hello||'OK')+'\nמודל: '+settings.model;out.style.color='var(--ok)'}catch(e){out.textContent=errText(e);out.style.color='var(--bad)'}finally{askProgress=null}}},'שמירה ובדיקה')))]);
+      el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:async()=>{settings.key=key.value.replace(/\s+/g,'');settings.pinModel=model.value;saveSettings();out.style.color='';out.textContent='בודק את כל המודלים במקביל… עד 20 שניות.';
+          try{const res=await probeModels();const lines=res.map(r=>(r.ok?'✅ ':'❌ ')+(MODEL_HE[r.m]||r.m)+(r.ok?' · '+(r.ms/1000).toFixed(1)+' שנ׳':' · '+(WHY_HE[r.e&&r.e.code]||'לא ענה')));
+            const okL=res.filter(r=>r.ok);if(!okL.length){const e=(res.find(r=>r.e&&['bad_key','no_access','network','region'].includes(r.e.code))||res[0]).e;out.textContent=errText(e)+'\n'+lines.join('\n');out.style.color='var(--bad)';return}
+            if(settings.pinModel&&okL.some(r=>r.m===settings.pinModel))settings.model=settings.pinModel;saveSettings();
+            out.textContent='המורה מחובר. עובד עם '+(MODEL_HE[settings.model]||settings.model)+'.\n'+lines.join('\n');out.style.color='var(--ok)'}catch(e){out.textContent=errText(e);out.style.color='var(--bad)'}}},'שמירה ובדיקה')))]);
   }
 }
 
