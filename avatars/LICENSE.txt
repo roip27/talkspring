@@ -1,0 +1,3 @@
+woman1.glb: the "mpfb.glb" example avatar from the TalkingHead project (github.com/met4citizen/TalkingHead),
+made with Blender and the MPFB extension, released under CC0 1.0 (public domain).
+Compressed for the web with glTF-Transform (meshopt, WebP textures at 1024px).

@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.2.0';
+const VERSION='3.3.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -408,9 +408,29 @@ function avatar(spec,size){
   return s;
 }
 let mouthT=0;
+let F3=null,f3Live=false,f3Timers=[],f3Bound=false;
+function f3Off(){f3Live=false;f3Stop();if(F3)try{F3.destroy()}catch(e){}}
+function f3Stop(){f3Timers.forEach(clearTimeout);f3Timers=[]}
+function wordMs(w,rate){return (w.replace(/[^a-z']/gi,'').length*62+90)/(rate||1)}
+function f3Start(text,rate){f3Bound=false;f3Stop();f3Timers.push(setTimeout(()=>{if(f3Bound||!f3Live)return;let t=0;for(const w of text.split(/\s+/).filter(Boolean)){const ms=wordMs(w,rate);f3Timers.push(setTimeout(()=>F3&&F3.word(w,ms),t));t+=ms+40}},380))}
+function f3Boundary(text,e,rate){if(e&&e.name&&e.name!=='word')return;if(!f3Bound){f3Bound=true;f3Stop()}const i=e.charIndex||0;const m=text.slice(i).match(/^[\w'’-]+/);if(m&&F3)F3.word(m[0],wordMs(m[0],rate))}
+function look3d(ch){
+  if(settings.face3d==='off'||!ch||ch.g!=='f'||ch.kid||ch.teen||ch.age==='old'||(ch.av&&/hijab/.test(ch.av.style||'')))return null;
+  try{const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))return null}catch(e){return null}
+  return {url:'./avatars/woman1.glb',skin:ch.av&&ch.av.skin,hair:ch.av&&ch.av.hair,shirt:ch.av&&(ch.av.shirt||ch.av.bg)};
+}
+function mountFace3d(ch,slot){
+  const look=look3d(ch);if(!look||!slot)return;
+  const myConv=conv;const box=el('div',{class:'vc-3d'});
+  const fail=()=>{if(slot.isConnected)slot.classList.remove('loading3d')};
+  slot.classList.add('loading3d');
+  const to=setTimeout(fail,15000);
+  import('./face3d.js?v='+VERSION).then(m=>{F3=m;return m.mount(box,look)}).then(()=>{clearTimeout(to);if(conv!==myConv||!slot.isConnected){F3.destroy();return}
+    slot.replaceChildren(box);slot.classList.remove('loading3d');slot.classList.add('is3d');f3Live=true;if(stageAv)stageAv.classList.add('hidden3d')}).catch(e=>{clearTimeout(to);console.warn('3D face',e);fail()});
+}
 function mouthPulse(){if(!stageAv)return;stageAv.classList.add('w');clearTimeout(mouthT);mouthT=setTimeout(()=>stageAv&&stageAv.classList.remove('w'),160)}
 let stageAv=null,stageState=null;
-function setAv(state){
+function setAv(state){if(F3&&f3Live)F3.state(state);
   if(stageState&&!stageAv)stageState.textContent={speaking:'מדבר…',listening:'מקשיב לך…',thinking:'חושב…'}[state]||'';
   if(!stageAv)return;
   stageAv.classList.remove('speaking','listening','thinking','happy');
@@ -429,8 +449,8 @@ function voicePitch(){const v=voiceProf;if(!v)return 1;return v.kid?1.35:v.teen?
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch{}}
 function deviceSay(text,rate){return new Promise((res,rej)=>{
   if(!('speechSynthesis' in window))return rej({code:'none'});
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voiceFor!==((voiceProf&&voiceProf.id)||TUTOR.id))pickVoice();u.lang={gb:'en-GB',au:'en-AU',us:'en-US'}[curAcc()]||'en-US';if(enVoice)u.voice=enVoice;u.rate=rate||1;u.pitch=voicePitch();u.onboundary=()=>mouthPulse();
-    let started=false;u.onstart=()=>started=true;u.onend=()=>res();u.onerror=e=>rej({code:e.error||'error'});
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voiceFor!==((voiceProf&&voiceProf.id)||TUTOR.id))pickVoice();u.lang={gb:'en-GB',au:'en-AU',us:'en-US'}[curAcc()]||'en-US';if(enVoice)u.voice=enVoice;u.rate=rate||1;u.pitch=voicePitch();u.onboundary=e=>{mouthPulse();if(f3Live)f3Boundary(text,e,rate)};
+    let started=false;u.onstart=()=>{started=true;if(f3Live)f3Start(text,rate)};u.onend=()=>{f3Stop();res()};u.onerror=e=>rej({code:e.error||'error'});
     speechSynthesis.speak(u);setTimeout(()=>{if(!started&&!speechSynthesis.speaking)rej({code:'silent'})},2500)}catch(e){rej({code:'error'})}})}
 async function say(text,rate){
   if(!text)return;rate=rate||prof?.rate||1;
@@ -519,7 +539,7 @@ function nextUnit(){const lv=prof.level||'A1';const units=allUnits();const start
 
 /* ================= shell ================= */
 function shell({title='TalkSpring',back=null,mode='tabs'}={}){
-  document.body.classList.remove('wiz-on');voiceProf=null;document.body.classList.remove('vc-on');
+  document.body.classList.remove('wiz-on');voiceProf=null;f3Off();document.body.classList.remove('vc-on');
   $('title').textContent=title;backTo=back;
   $('backBtn').classList.toggle('hidden',!back);
   const w=$('whoBtn');w.classList.toggle('hidden',!prof||mode!=='tabs');
@@ -945,12 +965,13 @@ function renderVideo(){
   const end=el('button',{class:'vc-btn vc-end','data-noic':'1','aria-label':'סיום השיחה',onclick:()=>{stopSay();endConv()}},icon('phone'),el('small',{text:'סיום'}));
   const again=el('button',{class:'vc-btn','data-noic':'1','aria-label':'להשמיע שוב',onclick:()=>{const t=[...conv.turns].reverse().find(x=>x.kind==='tutor');if(t)say(t.text)}},icon('repeat'),el('small',{text:'שוב'}));
   show([el('div',{class:'vcall'},
-    el('div',{class:'vc-stage'},stageAv,el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+(ACC_HE[ch.acc]||'אמריקאי')})),stageState),
+    el('div',{class:'vc-stage'},el('div',{class:'vc-face',id:'vcFace'},stageAv),el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+(ACC_HE[ch.acc]||'אמריקאי')})),stageState),
     conv.mode!=='video'&&el('button',{class:'ghost small vc-view','data-noic':'1',onclick:()=>{settings.view='chat';saveSettings();renderConv()}},icon('chat'),' לעבור לתצוגת צ׳אט'),
     el('div',{class:'vc-subs'},subEn,subHe,mine,el('div',{id:'vcFix'})),
     el('div',{class:'vc-bar'},end,heBtn,mic,again,typeBtn),
     el('details',{class:'vc-log'},el('summary',{text:'כל השיחה בכתב'}),el('div',{class:'chat',id:'chat'})))]);
   $('endBtn').textContent='סיום וסיכום';
+  mountFace3d(ch,$('vcFace'));
   repaint();
 }
 function updateVideo(){
@@ -1365,7 +1386,7 @@ function settingsScreen(page){
       prof&&seg('מהירות',[[.8,'🐢','איטי'],[.9,'🚶','קצת איטי'],[1,'🙂','רגיל'],[1.1,'🐇','מהיר']],()=>+(prof.rate||1),async v=>{prof.rate=v;await save();say('This is how fast I will speak.',v)})]);
     return;
   }
-  if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>settings.avatar||'big',v=>{settings.avatar=v;saveSettings()})]);return}
+  if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>settings.avatar||'big',v=>{settings.avatar=v;saveSettings()}),seg('פנים בתלת־ממד',[['on','🧊','תלת־ממד','כשיש דמות כזו'],['off','🖼️','ציור','מהיר יותר בטלפון ישן']],()=>settings.face3d||'on',v=>{settings.face3d=v;saveSettings()})]);return}
   if(page==='corr'){show([el('p',{class:'wiz-sub',text:'בסוף כל שיחה תמיד מקבלים סיכום של כל הטעויות'}),seg('תיקונים',[['all','✅','כל טעות','הכי הרבה למידה'],['important','⭐','רק טעויות חשובות','שיחה זורמת יותר'],['none','🏁','רק בסוף השיחה','בלי הפרעות']],()=>settings.corr||'all',v=>{settings.corr=v;saveSettings()})]);return}
   if(page==='install'){show([el('div',{class:'card'},el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0'},el('li',{text:'פותחים את האתר ב־Chrome בטלפון.'}),el('li',{text:'בתפריט שלוש הנקודות בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".'}),el('li',{text:'האפליקציה נפתחת במסך מלא, עם האייקון של TalkSpring.'})))]);return}
   if(page==='key'){
