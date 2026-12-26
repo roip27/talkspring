@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TalkSpring · אנגלית מדוברת</title>
 <meta name="claude:search" content="אפליקציה משפחתית ללימוד אנגלית מדוברת מעברית: מסלול של 40 יחידות לפי רמות CEFR, שיעורים בחמישה שלבים, שיחה קולית עם דמות מונפשת, מעבדת הגייה, מחברת טעויות, כרטיסיות עם חזרה מרווחת ומדדי מיומנות. מסך נקי ומודרני עם סרגל לשוניות, בדומה לאפליקציות מורה AI לשפות.">
-<meta name="theme-color" content="#1d4ed8">
-<link rel="manifest" href="manifest3.webmanifest?v=2.3.4">
-<link rel="icon" href="icon3-192.png?v=2.3.4">
-<link rel="apple-touch-icon" href="apple-touch-icon3.png?v=2.3.4">
+<meta name="theme-color" content="#f6f4ff">
+<link rel="manifest" href="manifest3.webmanifest?v=3.0.0">
+<link rel="icon" href="icon3-192.png?v=3.0.0">
+<link rel="apple-touch-icon" href="apple-touch-icon3.png?v=3.0.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -227,6 +227,72 @@ ul.clean{padding-inline-start:20px;margin:6px 0}
 .skill .i{width:18px;height:18px;color:var(--primary)}
 .footer .i,.block .i{width:20px;height:20px}
 .err,.toast,#dlgBody p,.card p{white-space:pre-line}
+
+/* ===== v3: bright, calm, roomy ===== */
+:root,:root[data-theme]{color-scheme:light;
+--bg:#f6f4ff;--surface:#ffffff;--surface2:#f1effc;--ink:#1f1b3d;--muted:#5d5878;--line:#e7e3f6;
+--primary:#4f46e5;--primary-ink:#ffffff;--primary-soft:#eceafe;--accent:#ea580c;
+--ok:#15803d;--near:#a16207;--bad:#dc2626;--okbg:#dcfce7;--badbg:#fee2e2;
+--hero1:#6366f1;--hero2:#06b6d4;--r:24px;--r2:16px;
+--shadow:0 1px 2px rgb(31 27 61/.05),0 8px 24px rgb(79 70 229/.08)}
+body{background:radial-gradient(900px 500px at 100% -10%,#ffe8d9 0,transparent 60%),radial-gradient(800px 520px at -10% 10%,#dff4ff 0,transparent 55%),linear-gradient(180deg,#f8f6ff,#f3f1ff);background-attachment:fixed;font-size:17px}
+.top{background:rgb(255 255 255/.72);border-bottom:0;box-shadow:0 1px 0 var(--line)}
+.top h1{font-weight:800;letter-spacing:.2px}
+main{padding:18px 18px 120px}
+h2{font-size:26px}
+h3{font-size:19px;margin:28px 0 12px}
+h3.sec{display:flex;align-items:center;justify-content:space-between}
+h3.sec .count{font-size:14px;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:2px 10px}
+button{border-radius:999px}
+button.block{border-radius:18px;min-height:58px;font-size:18px;font-weight:700}
+button.primary{background:linear-gradient(135deg,#6366f1,#4f46e5);box-shadow:0 8px 20px rgb(79 70 229/.28)}
+button.primary:disabled{background:#c9c5ee;box-shadow:none;opacity:1;color:#fff}
+.card,.task,.mode,.person,.stat,.item,.flash{border:1px solid rgb(231 227 246/.8)}
+.hero{background:linear-gradient(135deg,#6366f1 0%,#3b82f6 55%,#06b6d4 100%);border-radius:28px;padding:20px;box-shadow:0 14px 34px rgb(79 70 229/.25)}
+.ring>div{background:linear-gradient(135deg,#5b5ff0,#2f8fe6)}
+.mini-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.mini{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border-radius:999px;padding:8px 14px;box-shadow:var(--shadow);font-size:14px;color:var(--muted)}
+.mini b{color:var(--ink);font-size:16px}.mini .e{font-size:18px}
+.emo-tile{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;line-height:1;flex:none}
+.c1.emo-tile{background:#e0e7ff}.c2.emo-tile{background:#dbeafe}.c3.emo-tile{background:#fce7f3}.c4.emo-tile{background:#ede9fe}.c5.emo-tile{background:#fef3c7}
+.c6.emo-tile{background:#dcfce7}.c7.emo-tile{background:#cffafe}.c8.emo-tile{background:#ffedd5}.c9.emo-tile{background:#fee2e2}.c10.emo-tile{background:#f5f5f4}
+.task{min-height:78px;border-radius:22px;padding:14px 16px;gap:14px}
+.task b{font-size:17px}.task small{font-size:14px}
+.mode{min-height:150px;border-radius:24px;padding:18px;gap:12px}
+.mode b{font-size:17px}.mode span:not(.emo-tile){font-size:14px}
+.person{border-radius:26px}
+/* wizard */
+body.wiz-on .top{display:none}
+.wiz{min-height:calc(100dvh - 40px);display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+.wiz-top{display:flex;align-items:center;gap:12px;padding-top:env(safe-area-inset-top)}
+.wiz-top .sq{width:44px;height:44px;padding:0;background:var(--surface);box-shadow:var(--shadow)}
+.wiz-bar{flex:1;height:10px;border-radius:999px;background:#e4e0f7;overflow:hidden}
+.wiz-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6366f1,#06b6d4);transition:width .3s}
+.wiz-mascot{display:grid;place-items:center;margin:22px 0 6px}
+.wiz-mascot .avatar{width:120px;height:120px;filter:drop-shadow(0 12px 26px rgb(79 70 229/.30))}
+.wiz-body{flex:1}
+.wiz-title{text-align:center;font-size:26px;margin:10px 0 6px}
+.wiz-sub{text-align:center;color:var(--muted);margin:0 0 20px;font-size:16px}
+.wiz-input{font-size:22px;min-height:62px;text-align:center;border-radius:18px;border:2px solid var(--line);background:#fff}
+.wiz-input:focus{border-color:var(--primary);outline:0;box-shadow:0 0 0 4px var(--primary-soft)}
+.wiz-foot{position:sticky;bottom:0;padding:16px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,#f4f2ff 30%)}
+.opt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt-list{display:flex;flex-direction:column;gap:10px}
+.opt{flex-direction:column;gap:6px;min-height:112px;padding:14px 10px;background:var(--surface);border:2px solid transparent;border-radius:22px;box-shadow:var(--shadow);font-weight:600;transition:transform .12s,border-color .12s}
+.opt:active{transform:scale(.97)}
+.opt .emo{font-size:34px;line-height:1}
+.opt b{font-size:16px;text-align:center}.opt small{color:var(--muted);font-weight:400;font-size:13px;text-align:center}
+.opt.on{border-color:var(--primary);background:var(--primary-soft)}
+.opt-list .opt{flex-direction:row;justify-content:flex-start;min-height:68px;padding:12px 16px;gap:14px;text-align:start}
+.opt-list .opt .emo{font-size:28px}
+.opt-list .opt b{text-align:start}.opt-list .opt small{margin-inline-start:auto}
+.opt .avatar.sm{width:64px;height:64px}
+.pills{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.pills .opt{flex-direction:row;min-height:52px;padding:8px 18px 8px 16px;border-radius:999px;gap:8px}
+.pills .opt .emo{font-size:22px}.pills .opt b{font-size:16px}
+.err.small{color:var(--bad);margin:8px auto 0}
+.chips button.on{background:var(--primary);color:#fff}
+@media (prefers-reduced-motion:reduce){.opt,.wiz-bar i{transition:none}}
 </style>
 </head>
 <body>
@@ -267,7 +333,7 @@ ul.clean{padding-inline-start:20px;margin:6px 0}
 </div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="curriculum.js?v=2.3.4"></script>
-<script src="app.js?v=2.3.4"></script>
+<script src="curriculum.js?v=3.0.0"></script>
+<script src="app.js?v=3.0.0"></script>
 </body>
 </html>
