@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='2.3.1';
+const VERSION='2.3.2';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -206,15 +206,18 @@ async function ask(prompt,{json=true,tier='default'}={}){
   let last=null;
   let tried=0;
   for(const model of chain){
-    if(++tried>3&&last&&(last.code==='server'||last.code==='parse'))break;
+    if(++tried>3&&last&&['server','parse','timeout'].includes(last.code))break;
     for(let attempt=0;attempt<2;attempt++){
       try{
+        askProgress&&askProgress(model,attempt);
         const out=await geminiCall(model,msgs,json,json&&!(last&&last.code==='parse'&&last.model===model));
         if(model!==settings.model){settings.model=model;saveSettings();toast('המודל '+first+' לא ענה, אז עברתי ל־'+model+'. אפשר להחליף בהגדרות.',6000)}
         return out;
       }catch(e){
         last={...e,model};
+        if(e.code==='thinking_unsupported'){noThink=true;attempt--;continue}
         if(['bad_key','no_access','network','blocked','bad_request'].includes(e.code))throw last;
+        if(e.code==='timeout')break;
         if(e.code==='server'||e.code==='parse'){if(attempt===0){await new Promise(r=>setTimeout(r,1200));continue}}
         if(e.code==='rate_limited'&&!e.zero&&attempt===0){await new Promise(r=>setTimeout(r,4000));continue}
         break; // try next model: bad_model, zero quota, repeated server/parse
@@ -224,21 +227,28 @@ async function ask(prompt,{json=true,tier='default'}={}){
   if(last&&last.code==='bad_model')last.code='no_model';
   throw last||{code:'server'};
 }
+let noThink=false,askProgress=null;
+const GEMINI_TIMEOUT=30000;
 const GEMINI_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-4-hydrogen','gemini-3-flash-preview'];
 async function geminiCall(model,msgs,json,mime){
   const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{temperature:.7}};
   if(mime)body.generationConfig.responseMimeType='application/json';
-  let res;
-  try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key.trim()},body:JSON.stringify(body)})}
-  catch(e){throw {code:'network',detail:String(e&&e.message||e).slice(0,120)}}
-  let data=null,raw='';
-  try{raw=await res.text();data=JSON.parse(raw)}catch{}
+  if(!noThink)body.generationConfig.thinkingConfig={thinkingLevel:'low'};
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;
+  const timer=setTimeout(()=>ctl&&ctl.abort(),GEMINI_TIMEOUT);
+  let res,data=null,raw='';
+  try{
+    try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key.replace(/\s+/g,'')},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})}
+    catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+GEMINI_TIMEOUT/1000+'s'};throw {code:'network',detail:String(e&&e.message||e).slice(0,120)}}
+    try{raw=await res.text();data=JSON.parse(raw)}catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+GEMINI_TIMEOUT/1000+'s'}}
+  }finally{clearTimeout(timer)}
   if(!res.ok){
     const er=(data&&data.error)||{};const msg=String(er.message||raw||'').slice(0,200);
     const reason=((er.details||[]).find(d=>d.reason)||{}).reason||er.status||'';
     const detail='HTTP '+res.status+(reason?' '+reason:'')+(msg?': '+msg:'');
     const s=res.status;
-    if(s===400&&/API_KEY_INVALID|API key not valid/i.test(reason+msg))throw {code:'bad_key',detail};
+    if(s===400&&/thinking/i.test(msg))throw {code:'thinking_unsupported',detail};
+    if(/API_KEY_INVALID|API key not valid|API key expired/i.test(reason+msg))throw {code:'bad_key',detail};
     if(s===401||s===403){
       if(/API_KEY|SERVICE_DISABLED|has not been used|disabled/i.test(reason+msg))throw {code:'no_access',detail};
       if(/location|region|country/i.test(msg))throw {code:'region',detail};
@@ -269,6 +279,7 @@ function errText(e){
   else if(c==='blocked')t='Google חסם את התשובה הזאת. נסו לנסח אחרת.';
   else if(c==='network')t='אין חיבור לאינטרנט כרגע, או שהדפדפן חסם את הבקשה. נסו שוב.';
   else if(c==='parse')t='המורה ענה בפורמט לא צפוי. נסו שוב.';
+  else if(c==='timeout')t='Google לא ענה תוך חצי דקה, גם אחרי שניסיתי מודל אחר. נסו שוב בעוד רגע.';
   else if(c==='bad_request')t='Google דחה את הבקשה.';
   else t='משהו השתבש בתשובה של המורה. נסו שוב.';
   if(e&&e.detail)t+='\nפרטים: '+(e.model?e.model+' · ':'')+e.detail;
@@ -1175,8 +1186,8 @@ function settingsScreen(){
       el('a',{href:'https://aistudio.google.com/apikey',target:'_blank',rel:'noopener',style:'font-weight:700;color:var(--primary)',text:'לפתיחת מפתח ב־Google AI Studio'}),
       el('label',{for:'gKey',text:'מפתח Gemini'}),key,
       el('label',{for:'gModel',text:'מודל'}),model,
-      el('div',{class:'row',style:'margin-top:14px'},el('button',{class:'primary',onclick:async()=>{settings.key=key.value.trim();settings.model=model.value;saveSettings();out.textContent='בודק…';out.style.color='';
-          try{const r=await ask('Reply ONLY with JSON: {"ok":true,"hello":"a one-line friendly hello in English"}');out.textContent='המורה מחובר: '+(r.hello||'OK');out.style.color='var(--ok)'}catch(e){out.textContent=errText(e);out.style.color='var(--bad)'}}},'שמירה ובדיקה')),out));
+      el('div',{class:'row',style:'margin-top:14px'},el('button',{class:'primary',onclick:async()=>{settings.key=key.value.replace(/\s+/g,'');settings.model=model.value;saveSettings();out.textContent='בודק…';out.style.color='';
+          askProgress=(m,at)=>{out.textContent='בודק עם '+m+(at?' (ניסיון שני)':'')+'… זה יכול לקחת עד חצי דקה.';out.style.color=''};try{const r=await ask('Reply ONLY with JSON: {"ok":true,"hello":"a one-line friendly hello in English"}');out.textContent='המורה מחובר: '+(r.hello||'OK')+'\nמודל: '+settings.model;out.style.color='var(--ok)'}catch(e){out.textContent=errText(e);out.style.color='var(--bad)'}finally{askProgress=null}}},'שמירה ובדיקה')),out));
   }
   if(!inClaude)parts.push(el('h3',{text:'התקנה במסך הבית'}),el('div',{class:'card small'},'ב־Chrome באנדרואיד: תפריט שלוש הנקודות ← "הוספה למסך הבית" או "התקנת אפליקציה". האפליקציה תיפתח במסך מלא, עם אייקון משלה.'));
   parts.push(el('p',{class:'small muted',style:'margin-top:20px',text:'גרסה '+VERSION+(inClaude?' · בתוך Claude':' · גרסת Chrome')}));
