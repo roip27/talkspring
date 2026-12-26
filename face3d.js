@@ -17,15 +17,16 @@ export async function mount(el,look){
   const dpr=window.devicePixelRatio||1;
   head=new TalkingHead(el,{ttsEndpoint:'',lipsyncModules:['en'],lipsyncLang:'en',cameraView:'head',cameraRotateEnable:false,cameraPanEnable:false,cameraZoomEnable:false,
     modelFPS:30,modelPixelRatio:Math.min(1.6,dpr)/dpr,avatarIdleEyeContact:.55,avatarSpeakingEyeContact:.85,avatarIdleHeadMove:.6,avatarSpeakingHeadMove:.7,
-    lightAmbientIntensity:2.4,lightDirectIntensity:24,lightDirectColor:0xffeedd,lightSpotIntensity:0});
+    lightAmbientIntensity:.9,lightDirectIntensity:8,lightDirectColor:0xffe8d6,lightSpotIntensity:0});
   await head.showAvatar({url:look.url,body:'F',avatarMood:'happy',lipsyncLang:'en'});
   applyLook(look);
+  try{head.renderer.toneMapping=4;head.renderer.toneMappingExposure=1.05}catch(e){}
   if(head.setView)head.setView('head',{cameraDistance:.15,cameraY:.01});
   obs=()=>{if(!head)return;document.hidden?head.stop():head.start()};document.addEventListener('visibilitychange',obs);
   return true;
 }
 export function word(w,ms){
-  if(!head||!head.lipsyncWordsToVisemes)return;
+  if(!head||!head.lipsyncWordsToVisemes)return;window.__f3words=(window.__f3words||0)+1;
   try{const val=head.lipsyncWordsToVisemes(head.lipsyncPreProcessText(w,'en'),'en');if(!val||!val.visemes||!val.visemes.length)return;
     const n=val.visemes.length,dTotal=val.times[n-1]+val.durations[n-1];if(!(dTotal>0))return;
     const duration=Math.min(ms,n*190),t0=head.animClock+30;
