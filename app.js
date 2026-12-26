@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.0.0';
+const VERSION='3.1.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -118,6 +118,43 @@ const ICONS={
  gauge:'<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0z"/>',
  keyb:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'
 };
+
+
+/* ================= video-call cast: 30 original characters ================= */
+const SKIN=['#f9d9c2','#f2c9a5','#e0ac69','#c68642','#a86b3c','#8d5524','#6b3e1f'];
+const CAST=[
+ {id:'mia',n:'Mia',he:'מיה',role:'בריסטה בסיאטל',acc:'us',g:'f',age:'young',d:'Mia, 24, a cheerful barista in Seattle who loves indie music, rainy days and latte art',av:{bg:'#fde68a',skin:SKIN[1],hair:'#7c2d12',style:'bun',shirt:'#047857',eyes:'#3f6212',freckles:1,earrings:'#fbbf24'}},
+ {id:'jake',n:'Jake',he:'ג׳ייק',role:'מדריך גלישה בקליפורניה',acc:'us',g:'m',age:'young',d:'Jake, 27, a laid-back surf instructor in San Diego who loves the ocean, tacos and road trips',av:{bg:'#bae6fd',skin:SKIN[2],hair:'#d4a017',style:'wavy',shirt:'#0284c7',eyes:'#1e40af',beard:'stubble'}},
+ {id:'priya',n:'Priya',he:'פריה',role:'רופאה בלונדון',acc:'gb',g:'f',age:'mid',d:'Dr. Priya, 38, a kind family doctor in London who loves cooking, cricket and long walks',av:{bg:'#ddd6fe',skin:SKIN[4],hair:'#111827',style:'long',shirt:'#f8fafc',eyes:'#3f2a1d',earrings:'#e5e7eb'}},
+ {id:'tom',n:'Tom',he:'טום',role:'נהג מונית בלונדון',acc:'gb',g:'m',age:'old',d:'Tom, 61, a chatty London cab driver who knows every street and loves football and history',av:{bg:'#e2e8f0',skin:SKIN[0],hair:'#9ca3af',style:'cap',shirt:'#334155',eyes:'#475569',beard:'mustache',old:1}},
+ {id:'grace',n:'Grace',he:'גרייס',role:'סבתא שאופה בבוסטון',acc:'us',g:'f',age:'old',d:'Grace, 72, a warm grandmother in Boston who bakes pies, gardens and loves telling family stories',av:{bg:'#fce7f3',skin:SKIN[0],hair:'#e5e7eb',style:'bun',shirt:'#be185d',eyes:'#6b7280',glasses:'#a16207',old:1}},
+ {id:'leo',n:'Leo',he:'ליאו',role:'מעצב משחקים באוסטין',acc:'us',g:'m',age:'young',d:'Leo, 30, a game designer in Austin who loves video games, comics and coffee',av:{bg:'#c7d2fe',skin:SKIN[3],hair:'#1f2937',style:'side',shirt:'#4f46e5',eyes:'#3f2a1d',glasses:'#111827'}},
+ {id:'sophie',n:'Sophie',he:'סופי',role:'בעלת חנות בגדים במנצ׳סטר',acc:'gb',g:'f',age:'mid',d:'Sophie, 34, owns a small clothing shop in Manchester and loves fashion, markets and music festivals',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#b45309',style:'bob',shirt:'#db2777',eyes:'#065f46',earrings:'#f472b6'}},
+ {id:'daniel',n:'Daniel',he:'דניאל',role:'מאמן כדורגל בליברפול',acc:'gb',g:'m',age:'mid',d:'Daniel, 40, a youth football coach in Liverpool who is energetic, encouraging and loves sport',av:{bg:'#fecaca',skin:SKIN[2],hair:'#3f2a1d',style:'buzz',shirt:'#dc2626',eyes:'#3f2a1d',beard:'stubble'}},
+ {id:'aisha',n:'Aisha',he:'עאישה',role:'סטודנטית בטורונטו',acc:'us',g:'f',age:'young',d:'Aisha, 21, a computer science student in Toronto who loves robotics, poetry and hiking',av:{bg:'#a7f3d0',skin:SKIN[5],hair:'#0f766e',style:'hijab',shirt:'#0f766e',eyes:'#3f2a1d'}},
+ {id:'ben',n:'Ben',he:'בן',role:'פקח בפארק לאומי בקולורדו',acc:'us',g:'m',age:'mid',d:'Ben, 45, a park ranger in Colorado who loves wildlife, camping and mountain stories',av:{bg:'#d9f99d',skin:SKIN[1],hair:'#7c2d12',style:'explorer',shirt:'#3f6212',eyes:'#365314',beard:'full'}},
+ {id:'chloe',n:'Chloe',he:'קלואי',role:'דיילת אוויר מסידני',acc:'au',g:'f',age:'young',d:'Chloe, 29, an Australian flight attendant from Sydney who has visited forty countries and loves beaches',av:{bg:'#bfdbfe',skin:SKIN[1],hair:'#fbbf24',style:'pony',shirt:'#1e3a8a',eyes:'#2563eb',earrings:'#fde68a'}},
+ {id:'hiro',n:'Hiro',he:'הירו',role:'שף בניו יורק',acc:'us',g:'m',age:'mid',d:'Hiro, 36, a chef with a small restaurant in New York who loves food markets, baseball and jazz',av:{bg:'#fed7aa',skin:SKIN[2],hair:'#111',style:'chef',shirt:'#f8fafc',eyes:'#1f2937'}},
+ {id:'olivia',n:'Olivia',he:'אוליביה',role:'גננת בסידני',acc:'au',g:'f',age:'mid',d:'Olivia, 33, a kindergarten teacher in Sydney who is patient, playful and loves animals and art',av:{bg:'#fef9c3',skin:SKIN[0],hair:'#92400e',style:'wavy',shirt:'#f59e0b',eyes:'#78350f',freckles:1}},
+ {id:'marcus',n:'Marcus',he:'מרקוס',role:'ספר בשיקגו',acc:'us',g:'m',age:'mid',d:'Marcus, 35, a barber in Chicago who loves basketball, hip-hop and talking with customers about life',av:{bg:'#fde68a',skin:SKIN[5],hair:'#111',style:'buzz',shirt:'#c2410c',eyes:'#3f2a1d',beard:'full'}},
+ {id:'elena',n:'Elena',he:'אלנה',role:'מדריכה במוזיאון בוושינגטון',acc:'us',g:'f',age:'mid',d:'Elena, 42, a museum guide in Washington DC who loves history, art and explaining things simply',av:{bg:'#e9d5ff',skin:SKIN[2],hair:'#3f2a1d',style:'long',shirt:'#7c3aed',eyes:'#3f2a1d',earrings:'#c4b5fd'}},
+ {id:'sam',n:'Sam',he:'סאם',role:'תמיכה טכנית בדבלין',acc:'gb',g:'m',age:'young',d:'Sam, 28, works in tech support in Dublin, friendly and funny, loves board games and live music',av:{bg:'#bbf7d0',skin:SKIN[0],hair:'#c2410c',style:'curly',shirt:'#16a34a',eyes:'#15803d',freckles:1}},
+ {id:'nora',n:'Nora',he:'נורה',role:'אחות באדינבורו',acc:'gb',g:'f',age:'mid',d:'Nora, 39, a nurse in Edinburgh who is calm and caring and loves knitting, dogs and the Scottish hills',av:{bg:'#cffafe',skin:SKIN[0],hair:'#78350f',style:'pony',shirt:'#0891b2',eyes:'#1e40af'}},
+ {id:'carlos',n:'Carlos',he:'קרלוס',role:'מדריך טיולים במיאמי',acc:'us',g:'m',age:'mid',d:'Carlos, 37, a tour guide in Miami who loves salsa music, the beach and recommending places to eat',av:{bg:'#fef3c7',skin:SKIN[3],hair:'#1f2937',style:'side',shirt:'#0d9488',eyes:'#3f2a1d',beard:'mustache'}},
+ {id:'lily',n:'Lily',he:'לילי',role:'ילדה בכיתה ד׳ באוהיו',acc:'us',g:'f',age:'kid',kid:1,d:'Lily, 10, a fourth-grade girl in Ohio who loves her puppy, drawing and swimming. Use very simple words',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#a16207',style:'pony',shirt:'#ec4899',eyes:'#2563eb',freckles:1}},
+ {id:'max',n:'Max',he:'מקס',role:'נער גיימר מלונדון',acc:'gb',g:'m',age:'teen',teen:1,d:'Max, 13, a London teenager who loves video games, skateboarding and football',av:{bg:'#c7d2fe',skin:SKIN[1],hair:'#3f2a1d',style:'beanie',hat:'#2563eb',shirt:'#1f2937',eyes:'#3f2a1d'}},
+ {id:'ruth',n:'Ruth',he:'רות',role:'ספרנית בגמלאות בוורמונט',acc:'us',g:'f',age:'old',d:'Ruth, 68, a retired librarian in Vermont who loves books, crosswords and birdwatching',av:{bg:'#e0e7ff',skin:SKIN[0],hair:'#d1d5db',style:'bob',shirt:'#6366f1',eyes:'#475569',glasses:'#7c3aed',old:1}},
+ {id:'owen',n:'Owen',he:'אוון',role:'חקלאי בוויילס',acc:'gb',g:'m',age:'mid',d:'Owen, 50, a sheep farmer in Wales who loves the countryside, rugby and singing',av:{bg:'#dcfce7',skin:SKIN[1],hair:'#a16207',style:'short',shirt:'#65a30d',eyes:'#1e40af',beard:'full'}},
+ {id:'zoe',n:'Zoe',he:'זואי',role:'מורה ליוגה בלוס אנג׳לס',acc:'us',g:'f',age:'young',d:'Zoe, 31, a yoga teacher in Los Angeles who loves healthy food, the beach and meditation',av:{bg:'#ccfbf1',skin:SKIN[3],hair:'#1f2937',style:'curly',shirt:'#14b8a6',eyes:'#3f2a1d',earrings:'#fcd34d'}},
+ {id:'ethan',n:'Ethan',he:'איתן',role:'יזם בסן פרנסיסקו',acc:'us',g:'m',age:'young',d:'Ethan, 32, a startup founder in San Francisco who loves technology, cycling and podcasts',av:{bg:'#e2e8f0',skin:SKIN[1],hair:'#78350f',style:'side',shirt:'#0f172a',eyes:'#3f6212',glasses:'#334155'}},
+ {id:'hannah',n:'Hannah',he:'האנה',role:'עיתונאית באוקספורד',acc:'gb',g:'f',age:'mid',d:'Hannah, 36, a journalist in Oxford who is curious, asks good questions and loves travel and tea',av:{bg:'#fee2e2',skin:SKIN[0],hair:'#b91c1c',style:'wavy',shirt:'#9f1239',eyes:'#065f46',freckles:1}},
+ {id:'jamal',n:'Jamal',he:'ג׳מאל',role:'מפיק מוזיקה באטלנטה',acc:'us',g:'m',age:'young',d:'Jamal, 29, a music producer in Atlanta who loves soul music, cooking and his younger sister',av:{bg:'#ede9fe',skin:SKIN[6],hair:'#111',style:'afro',shirt:'#7c3aed',eyes:'#3f2a1d'}},
+ {id:'kate',n:'Kate',he:'קייט',role:'סוכנת נדל״ן בדנבר',acc:'us',g:'f',age:'mid',d:'Kate, 41, a real estate agent in Denver who is upbeat and practical and loves skiing and home design',av:{bg:'#dbeafe',skin:SKIN[1],hair:'#fbbf24',style:'long',shirt:'#2563eb',eyes:'#1e40af',earrings:'#e5e7eb'}},
+ {id:'liam',n:'Liam',he:'ליאם',role:'מדען בקיימברידג׳',acc:'gb',g:'m',age:'mid',d:'Liam, 44, a scientist in Cambridge who studies the ocean, loves sailing and explains science with enthusiasm',av:{bg:'#cffafe',skin:SKIN[0],hair:'#6b7280',style:'short',shirt:'#0e7490',eyes:'#1e40af',glasses:'#111827',beard:'stubble'}},
+ {id:'rosa',n:'Rosa',he:'רוזה',role:'פקידת קבלה במלון בלאס וגאס',acc:'us',g:'f',age:'young',d:'Rosa, 26, a hotel receptionist in Las Vegas who is friendly and helpful and loves dancing and movies',av:{bg:'#ffe4e6',skin:SKIN[3],hair:'#1f2937',style:'long',shirt:'#be123c',eyes:'#3f2a1d',earrings:'#fbbf24'}},
+ {id:'george',n:'George',he:'ג׳ורג׳',role:'פרופסור להיסטוריה בפילדלפיה',acc:'us',g:'m',age:'old',d:'George, 66, a history professor in Philadelphia who loves stories about the past, chess and classical music',av:{bg:'#f5f5f4',skin:SKIN[4],hair:'#e5e7eb',style:'bald',shirt:'#57534e',eyes:'#3f2a1d',beard:'full',glasses:'#a16207',old:1}}
+];
+const ACC_HE={us:'אמריקאי',gb:'בריטי',au:'אוסטרלי'};
 
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -296,34 +333,67 @@ function errText(e){
 const learnerCtx=()=>`The learner is a native Hebrew speaker from Israel learning spoken standard ${TUTOR.accent==='gb'?'British':'American'} English. Age group: ${AGES[prof.age]}. CEFR level about ${prof.level||'A2'}. Goal: ${GOALS[prof.goal||'daily']}. Interests: ${(prof.interests||[]).join(', ')||'general'}.${(prof.facts||[]).length?' Things the learner told you in earlier sessions (use them naturally, do not list them): '+prof.facts.join('; ')+'.':''}`;
 
 /* ================= avatar ================= */
+let avN=0;
+function shade(hex,pct){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=pct<0?0:255,t=Math.abs(pct)/100;r=Math.round(r+(f-r)*t);g=Math.round(g+(f-g)*t);b=Math.round(b+(f-b)*t);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
 function avatar(spec,size){
-  const a=spec||TUTOR.av;
-  const ns='http://www.w3.org/2000/svg';
-  const s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 120 120');s.setAttribute('class','avatar'+(size==='sm'?' sm':''));s.setAttribute('aria-hidden','true');
-  const hairBack={long:`<path d="M26 58c0-24 14-38 34-38s34 14 34 38v32H26z" fill="${a.hair}"/>`,bun:`<circle cx="60" cy="22" r="11" fill="${a.hair}"/>`,pony:`<path d="M88 46c12 6 14 22 6 34-2-12-6-20-12-24z" fill="${a.hair}"/>`,curly:`<circle cx="36" cy="44" r="12" fill="${a.hair}"/><circle cx="84" cy="44" r="12" fill="${a.hair}"/>`}[a.style]||'';
-  const hairTop={long:`<path d="M32 52c2-16 13-26 28-26s26 10 28 26c-9-7-19-10-28-10s-19 3-28 10z" fill="${a.hair}"/>`,short:`<path d="M33 50c1-15 12-25 27-25s26 10 27 25c-7-6-16-9-27-9s-20 3-27 9z" fill="${a.hair}"/>`,bun:`<path d="M33 50c1-15 12-25 27-25s26 10 27 25c-7-6-16-9-27-9s-20 3-27 9z" fill="${a.hair}"/>`,pony:`<path d="M33 50c1-15 12-25 27-25s26 10 27 25c-7-6-16-9-27-9s-20 3-27 9z" fill="${a.hair}"/>`,curly:`<path d="M34 48c0-14 12-24 26-24s26 10 26 24c-6-5-15-8-26-8s-20 3-26 8z" fill="${a.hair}"/><circle cx="44" cy="32" r="8" fill="${a.hair}"/><circle cx="60" cy="27" r="9" fill="${a.hair}"/><circle cx="76" cy="32" r="8" fill="${a.hair}"/>`,
-    cap:`<path d="M32 46c2-14 13-22 28-22s26 8 28 22z" fill="${a.shirt}"/><path d="M60 44h34c0 4-4 6-10 6H60z" fill="${a.shirt}"/>`,
+  const a=Object.assign({bg:'#dbeafe',skin:'#f2c9a5',hair:'#5b3a29',style:'short',shirt:'#2563eb',eyes:'#4b3621'},spec||TUTOR.av);
+  const id='a'+(++avN);const ns='http://www.w3.org/2000/svg';
+  const s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 120 120');s.setAttribute('class','avatar'+(size==='sm'?' sm':size==='xl'?' xl':''));s.setAttribute('aria-hidden','true');
+  const H=a.hair,Hd=shade(a.hair,-25),Hl=shade(a.hair,18),S=a.skin,Sd=shade(a.skin,-14),Sdd=shade(a.skin,-28);
+  const back={long:`<path d="M24 60c0-26 15-41 36-41s36 15 36 41v40H24z" fill="${H}"/>`,wavy:`<path d="M24 62c0-27 15-42 36-42s36 15 36 42c0 10 4 18-2 30H26c-6-12-2-20-2-30z" fill="${H}"/>`,bun:`<circle cx="60" cy="19" r="11" fill="${H}"/>`,pony:`<path d="M86 44c14 6 16 24 7 38-2-14-6-22-12-27z" fill="${H}"/>`,curly:`<circle cx="33" cy="48" r="13" fill="${H}"/><circle cx="87" cy="48" r="13" fill="${H}"/><circle cx="36" cy="66" r="10" fill="${H}"/><circle cx="84" cy="66" r="10" fill="${H}"/>`,afro:`<circle cx="60" cy="42" r="34" fill="${H}"/>`,bob:`<path d="M27 60c0-25 14-39 33-39s33 14 33 39v14H27z" fill="${H}"/>`,hijab:`<path d="M22 70c0-32 16-50 38-50s38 18 38 50v40H22z" fill="${H}"/>`}[a.style]||'';
+  const top={long:`<path d="M31 55c2-18 13-29 29-29s27 11 29 29c-6-9-17-14-29-14s-23 5-29 14z" fill="${H}"/>`,wavy:`<path d="M31 56c2-19 13-30 29-30s27 11 29 30c-4-6-9-10-15-12-2 5-8 8-14 8s-14-3-16-8c-6 2-10 6-13 12z" fill="${H}"/>`,
+    short:`<path d="M32 52c1-17 12-27 28-27s27 10 28 27c-3-4-7-7-12-8l-2-6c-4 4-9 6-14 6s-11-2-15-6l-1 6c-5 1-9 4-12 8z" fill="${H}"/>`,
+    side:`<path d="M32 52c1-17 12-27 28-27s27 10 28 27c-6-7-15-11-24-11-9 0-14-3-17-8-4 6-9 11-15 19z" fill="${H}"/>`,
+    buzz:`<path d="M33 48c2-14 13-22 27-22s25 8 27 22c-8-4-17-6-27-6s-19 2-27 6z" fill="${H}" opacity=".85"/>`,
+    bald:`<path d="M35 46c3-10 13-17 25-17s22 7 25 17" fill="none" stroke="${shade(S,25)}" stroke-width="3" opacity=".6"/><path d="M32 56c0-5 1-9 3-12M88 56c0-5-1-9-3-12" stroke="${H}" stroke-width="5" stroke-linecap="round"/>`,
+    bun:`<path d="M32 52c1-17 12-27 28-27s27 10 28 27c-7-6-17-9-28-9s-21 3-28 9z" fill="${H}"/>`,
+    pony:`<path d="M32 52c1-17 12-27 28-27s27 10 28 27c-7-6-17-9-28-9s-21 3-28 9z" fill="${H}"/>`,
+    bob:`<path d="M30 56c1-19 13-30 30-30s29 11 30 30c-3-5-6-8-10-10-5 4-12 6-20 6s-15-2-20-6c-4 2-7 5-10 10z" fill="${H}"/>`,
+    curly:`<path d="M33 50c0-15 12-25 27-25s27 10 27 25c-6-5-16-8-27-8s-21 3-27 8z" fill="${H}"/><circle cx="42" cy="30" r="9" fill="${H}"/><circle cx="60" cy="25" r="10" fill="${H}"/><circle cx="78" cy="30" r="9" fill="${H}"/><circle cx="34" cy="40" r="7" fill="${H}"/><circle cx="86" cy="40" r="7" fill="${H}"/>`,
+    afro:`<path d="M34 50c0-13 11-21 26-21s26 8 26 21c-7-4-16-6-26-6s-19 2-26 6z" fill="${Hd}"/>`,
+    hijab:`<path d="M31 62c0-22 12-36 29-36s29 14 29 36c-2-14-12-25-29-25S33 48 31 62z" fill="${Hl}"/>`,
+    cap:`<path d="M32 47c2-14 13-21 28-21s26 7 28 21z" fill="${a.shirt}"/><path d="M58 45h36c0 4-5 6-11 6H58z" fill="${shade(a.shirt,-20)}"/>`,
+    beanie:`<path d="M31 50c1-17 13-26 29-26s28 9 29 26z" fill="${a.hat||'#ef4444'}"/><rect x="29" y="44" width="62" height="9" rx="4" fill="${shade(a.hat||'#ef4444',-18)}"/><circle cx="60" cy="22" r="5" fill="${shade(a.hat||'#ef4444',20)}"/>`,
     pilot:`<path d="M30 46c2-15 14-24 30-24s28 9 30 24z" fill="#1e3a8a"/><rect x="30" y="42" width="60" height="7" rx="3" fill="#0f172a"/><circle cx="60" cy="34" r="4" fill="#facc15"/>`,
     chef:`<path d="M38 40c-8 0-10-12-2-15 1-9 13-12 18-5 4-6 16-5 17 3 9-1 12 12 3 17z" fill="#fff" stroke="#e5e7eb"/><rect x="38" y="38" width="44" height="9" rx="3" fill="#fff" stroke="#e5e7eb"/>`,
     explorer:`<ellipse cx="60" cy="42" rx="38" ry="6" fill="#a16207"/><path d="M40 42c0-12 9-20 20-20s20 8 20 20z" fill="#ca8a04"/>`,
-    robot:`<rect x="57" y="10" width="6" height="14" rx="3" fill="${a.hair}"/><circle cx="60" cy="10" r="5" fill="#f97316"/>`}[a.style]||'';
-  const face=a.style==='robot'?`<rect x="30" y="26" width="60" height="62" rx="18" fill="${a.skin}"/>`:`<ellipse cx="60" cy="60" rx="29" ry="32" fill="${a.skin}"/>`;
-  s.innerHTML=`<circle class="halo" cx="60" cy="60" r="57" fill="none" stroke="#c2410c" stroke-width="4"/>
-  <circle cx="60" cy="60" r="54" fill="${a.bg}"/>
-  <clipPath id="clip${a.style}${a.bg.slice(1)}"><circle cx="60" cy="60" r="54"/></clipPath>
-  <g clip-path="url(#clip${a.style}${a.bg.slice(1)})">
-   ${hairBack}
-   <path d="M22 118c4-20 20-28 38-28s34 8 38 28z" fill="${a.shirt}"/>
-   <rect x="52" y="82" width="16" height="12" rx="6" fill="${a.skin}"/>
+    robot:`<rect x="57" y="10" width="6" height="14" rx="3" fill="${H}"/><circle cx="60" cy="10" r="5" fill="#f97316"/>`}[a.style]||'';
+  const robot=a.style==='robot';
+  const face=robot?`<rect x="30" y="26" width="60" height="62" rx="18" fill="url(#${id}f)"/>`:`<ellipse cx="34" cy="62" rx="5" ry="7" fill="${Sd}"/><ellipse cx="86" cy="62" rx="5" ry="7" fill="${Sd}"/><path d="M60 28c17 0 28 13 28 31 0 20-12 34-28 34S32 79 32 59c0-18 11-31 28-31z" fill="url(#${id}f)"/>`;
+  const eyeC=a.eyes;
+  const eyes=`<g class="eyes"><ellipse cx="48" cy="60" rx="5.2" ry="5.6" fill="#fff"/><ellipse cx="72" cy="60" rx="5.2" ry="5.6" fill="#fff"/><circle cx="48.6" cy="60.6" r="3.6" fill="${eyeC}"/><circle cx="72.6" cy="60.6" r="3.6" fill="${eyeC}"/><circle cx="48.8" cy="60.8" r="1.8" fill="#111"/><circle cx="72.8" cy="60.8" r="1.8" fill="#111"/><circle cx="50" cy="59" r="1.1" fill="#fff"/><circle cx="74" cy="59" r="1.1" fill="#fff"/><path d="M42.5 58q5.5-5 11 0M66.5 58q5.5-5 11 0" stroke="${Sdd}" stroke-width="1" fill="none" opacity=".5"/></g>`;
+  const brows=`<g class="brows"><path d="M41 51q7-4.5 13-.5M66 50.5q6-4 13 .5" stroke="${a.brow||Hd}" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`;
+  const nose=robot?'':`<path d="M60 63c-1.5 5-3.5 8-3.5 9.5 0 1.6 2 2.4 3.5 2.4s3.5-.8 3.5-2.4" fill="none" stroke="${Sdd}" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>`;
+  const lip=a.lip||shade(S,-38);
+  const mouth=`<g class="mouth"><path class="m-closed" d="M51 80q9 6 18 0" stroke="${lip}" stroke-width="2.6" fill="none" stroke-linecap="round"/><g class="m-open"><path d="M51 79q9 11 18 0q-9 3-18 0z" fill="#7f1d1d"/><path d="M53 79.6q7 2.2 14 0v1.8q-7 1.6-14 0z" fill="#fff"/><path d="M55 85q5 2.5 10 0" stroke="#f87171" stroke-width="2.4" fill="none" stroke-linecap="round"/></g></g>`;
+  const extra=[];
+  if(a.freckles)extra.push(`<g fill="${Sdd}" opacity=".45"><circle cx="43" cy="69" r=".9"/><circle cx="46" cy="71" r=".9"/><circle cx="40" cy="71" r=".9"/><circle cx="77" cy="69" r=".9"/><circle cx="74" cy="71" r=".9"/><circle cx="80" cy="71" r=".9"/></g>`);
+  if(a.old)extra.push(`<path d="M38 64q2 2 4 2M82 64q-2 2-4 2M50 87q10 4 20 0" stroke="${Sdd}" stroke-width="1" fill="none" opacity=".5"/>`);
+  if(a.beard==='full')extra.push(`<path d="M33 66c2 18 12 30 27 30s25-12 27-30c-4 8-8 12-13 12-4-4-9-5-14-5s-10 1-14 5c-5 0-9-4-13-12z" fill="${H}"/><path d="M51 80q9 5 18 0" stroke="${lip}" stroke-width="2.4" fill="none"/>`);
+  if(a.beard==='stubble')extra.push(`<path d="M36 70c3 14 12 22 24 22s21-8 24-22c-3 6-8 9-12 9-4-2-8-3-12-3s-8 1-12 3c-4 0-9-3-12-9z" fill="${H}" opacity=".28"/>`);
+  if(a.beard==='mustache')extra.push(`<path d="M49 76q5-4 11-1q6-3 11 1q-5 2-11 0q-6 2-11 0z" fill="${H}"/>`);
+  if(a.glasses)extra.push(`<g fill="none" stroke="${a.glasses}" stroke-width="2"><rect x="39.5" y="53" width="17" height="14" rx="5"/><rect x="63.5" y="53" width="17" height="14" rx="5"/><path d="M56.5 59h7M39.5 58l-6-2M80.5 58l6-2"/></g>`);
+  if(a.earrings)extra.push(`<circle cx="33" cy="72" r="2.4" fill="${a.earrings}"/><circle cx="87" cy="72" r="2.4" fill="${a.earrings}"/>`);
+  const collar=`<path d="M48 96l12 12 12-12" fill="${shade(a.shirt,25)}"/>`;
+  s.innerHTML=`<defs><radialGradient id="${id}b" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${shade(a.bg,40)}"/><stop offset="1" stop-color="${a.bg}"/></radialGradient>
+  <radialGradient id="${id}f" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="${shade(S,14)}"/><stop offset=".65" stop-color="${S}"/><stop offset="1" stop-color="${Sd}"/></radialGradient>
+  <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(a.shirt,12)}"/><stop offset="1" stop-color="${shade(a.shirt,-15)}"/></linearGradient>
+  <clipPath id="${id}c"><circle cx="60" cy="60" r="54"/></clipPath></defs>
+  <circle class="halo" cx="60" cy="60" r="57" fill="none" stroke="#22c55e" stroke-width="4"/>
+  <circle cx="60" cy="60" r="54" fill="url(#${id}b)"/>
+  <g clip-path="url(#${id}c)"><g class="head">
+   ${back}
+   <path d="M18 122c3-20 20-30 42-30s39 10 42 30z" fill="url(#${id}s)"/>${a.style==='hijab'?'':collar}
+   <path d="M51 84h18v12c-3 3-6 4-9 4s-6-1-9-4z" fill="${Sd}"/>
    ${face}
-   <circle cx="40" cy="70" r="5" fill="#f87171" opacity=".35"/><circle cx="80" cy="70" r="5" fill="#f87171" opacity=".35"/>
-   <g class="eyes"><ellipse cx="48" cy="58" rx="4" ry="5" fill="#1f2937"/><ellipse cx="72" cy="58" rx="4" ry="5" fill="#1f2937"/><circle cx="49.5" cy="56.5" r="1.4" fill="#fff"/><circle cx="73.5" cy="56.5" r="1.4" fill="#fff"/></g>
-   <path d="M42 49q6-4 12 0M66 49q6-4 12 0" stroke="#1f2937" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>
-   <g class="mouth"><path d="M50 80q10 9 20 0q-10 4-20 0z" fill="#9f1239"/></g>
-   ${hairTop}
-  </g>`;
+   <ellipse cx="42" cy="73" rx="6" ry="3.6" fill="#fb7185" opacity=".22"/><ellipse cx="78" cy="73" rx="6" ry="3.6" fill="#fb7185" opacity=".22"/>
+   ${eyes}${brows}${nose}${mouth}${extra.join('')}
+   ${top}
+  </g></g>`;
   return s;
 }
+let mouthT=0;
+function mouthPulse(){if(!stageAv)return;stageAv.classList.add('w');clearTimeout(mouthT);mouthT=setTimeout(()=>stageAv&&stageAv.classList.remove('w'),160)}
 let stageAv=null,stageState=null;
 function setAv(state){
   if(stageState&&!stageAv)stageState.textContent={speaking:'מדבר…',listening:'מקשיב לך…',thinking:'חושב…'}[state]||'';
@@ -335,11 +405,16 @@ function setAv(state){
 
 /* ================= voice out ================= */
 let voiceWarned=false,enVoice=null;
-let voiceFor='';function pickVoice(){try{const loc=TUTOR.accent==='gb'?'en[-_]GB':'en[-_]US';const re=new RegExp(loc,'i');const vs=speechSynthesis.getVoices();enVoice=vs.find(v=>re.test(v.lang)&&/google/i.test(v.name))||vs.find(v=>re.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;voiceFor=TUTOR.id}catch{}}
+let voiceFor='',voiceProf=null;
+function curAcc(){return (voiceProf&&voiceProf.acc)||TUTOR.accent||'us'}
+function pickVoice(){try{const acc=curAcc();const loc={gb:'en[-_]GB',au:'en[-_]AU',us:'en[-_]US'}[acc]||'en[-_]US';const re=new RegExp(loc,'i');const vs=speechSynthesis.getVoices();const g=voiceProf&&voiceProf.g;
+  const byG=v=>!g||(g==='f'?/female|woman|samantha|karen|moira|tessa|fiona|victoria|zira|aria|jenny|libby|natasha/i.test(v.name):/\bmale\b|daniel|alex|fred|george|guy|ryan|william|david|mark/i.test(v.name));
+  const cand=vs.filter(v=>re.test(v.lang));enVoice=cand.find(v=>byG(v)&&/google/i.test(v.name))||cand.find(byG)||cand.find(v=>/google/i.test(v.name))||cand[0]||vs.find(v=>/^en/i.test(v.lang))||null;voiceFor=(voiceProf&&voiceProf.id)||TUTOR.id}catch{}}
+function voicePitch(){const v=voiceProf;if(!v)return 1;return v.kid?1.35:v.teen?1.15:v.age==='old'?(v.g==='f'?1:.85):(v.g==='f'?1.08:.9)}
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch{}}
 function deviceSay(text,rate){return new Promise((res,rej)=>{
   if(!('speechSynthesis' in window))return rej({code:'none'});
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voiceFor!==TUTOR.id)pickVoice();u.lang=TUTOR.accent==='gb'?'en-GB':'en-US';if(enVoice)u.voice=enVoice;u.rate=rate||1;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voiceFor!==((voiceProf&&voiceProf.id)||TUTOR.id))pickVoice();u.lang={gb:'en-GB',au:'en-AU',us:'en-US'}[curAcc()]||'en-US';if(enVoice)u.voice=enVoice;u.rate=rate||1;u.pitch=voicePitch();u.onboundary=()=>mouthPulse();
     let started=false;u.onstart=()=>started=true;u.onend=()=>res();u.onerror=e=>rej({code:e.error||'error'});
     speechSynthesis.speak(u);setTimeout(()=>{if(!started&&!speechSynthesis.speaking)rej({code:'silent'})},2500)}catch(e){rej({code:'error'})}})}
 async function say(text,rate){
@@ -429,7 +504,7 @@ function nextUnit(){const lv=prof.level||'A1';const units=allUnits();const start
 
 /* ================= shell ================= */
 function shell({title='TalkSpring',back=null,mode='tabs'}={}){
-  document.body.classList.remove('wiz-on');
+  document.body.classList.remove('wiz-on');voiceProf=null;document.body.classList.remove('vc-on');
   $('title').textContent=title;backTo=back;
   $('backBtn').classList.toggle('hidden',!back);
   const w=$('whoBtn');w.classList.toggle('hidden',!prof||mode!=='tabs');
@@ -543,7 +618,7 @@ async function todayTab(){
     (dueW+dueM)?{id:'review',e:'🔁',c:'c8',t:'חזרה: '+((dueW+dueM)===1?'פריט אחד':(dueW+dueM)+' פריטים'),d:'מילים וטעויות שמחכות לך היום',go:()=>reviewMix()}:null,
     {id:'lesson',e:'📘',c:'c1',t:'שיעור: '+u.t,d:u.level+' · '+u.grammar,go:()=>startLesson(u)},
     {id:'sound',e:'👂',c:'c7',t:'צליל היום: '+weakSound.t,d:'האזנה, אמירה והסבר איך לבטא',go:()=>lab(weakSound)},
-    {id:'talk',e:'💬',c:'c3',t:'שיחה של 5 דקות',d:'על '+((prof.interests||[])[0]||'מה שבא לך'),go:()=>startConv('chat')}
+    (()=>{const c=CAST[(Math.floor(Date.now()/864e5)+(prof.name||'').length)%CAST.length];return {id:'talk',e:'🎥',c:'c4',t:'שיחת וידאו עם '+c.he,d:c.role,go:()=>startConv('video',{char:c})}})()
   ].filter(Boolean);
   const nDone=tasks.filter(x=>done(x.id)).length;
   show([
@@ -586,6 +661,7 @@ function practiceTab(){
   tab='practice';shell({title:'תרגול חופשי',back:home});
   const groups=[
     ['לדבר',[
+      {e:'🎥',c:'c4',t:'שיחת וידאו',d:'30 דמויות לבחירה',go:pickCast},
       {e:'💬',c:'c1',t:'שיחה חופשית',d:'על כל נושא',go:()=>startConv('chat')},
       {e:'📞',c:'c2',t:'שיחת טלפון',d:'רק קול',go:()=>startConv('call')},
       {e:'🎭',c:'c3',t:'משחק תפקידים',d:'קפה, שדה תעופה, רופא',go:pickScene},
@@ -612,7 +688,7 @@ function pickDebate(){picker('על מה מתווכחים?',DEBATES[prof.age].map
 function pickSound(){picker('מעבדת הגייה',SOUNDS.map(s=>({...s,s:s.s,ic:'ear',c:'c7'})),s=>lab(s))}
 
 /* ================= tab: progress ================= */
-async function progressTab(){
+async function progressTab(sub){
   tab='progress';shell({title:'ההתקדמות שלי',back:home});
   const [words,mistakes,sessions]=await Promise.all([Words.all(prof.id).catch(()=>[]),Mistakes.all(prof.id).catch(()=>[]),Sessions.all(prof.id).catch(()=>[])]);
   const sk=prof.skills;
@@ -621,18 +697,22 @@ async function progressTab(){
   const max=Math.max(prof.daily||15,...days.map(d=>prof.log[d]||0));
   const unitsDone=Object.keys(prof.units).length;
   const fixed=mistakes.filter(m=>(m.box||0)>=3).length;
+  const skillsCard=el('div',{class:'card'},sk?Object.entries(names).map(([k,n])=>el('div',{class:'skill'},el('span',{class:'row',style:'gap:6px;flex-wrap:nowrap'},icon({pron:'mic',flu:'chat',gram:'layers',vocab:'cards',listen:'ear'}[k]),n),el('div',{class:'bar'},el('i',{style:'width:'+sk[k]+'%'})),el('b',{text:sk[k]}),prof.skills0&&el('span',{class:'delta '+(sk[k]-prof.skills0[k]>=0?'up':'down'),text:(sk[k]-prof.skills0[k]>=0?'+':'')+(sk[k]-prof.skills0[k])}))):el('p',{class:'muted',style:'margin:0',text:'המדדים יופיעו אחרי מבחן הרמה.'}),
+      sk&&el('p',{class:'small muted',style:'margin:8px 0 0',text:(prof.skills0?'המספר הקטן: השינוי מאז מבחן הרמה הראשון. ':'')+'הערכה של האפליקציה, לא ציון של מבחן מוסמך.'}));
+  const backP=()=>progressTab();
+  if(sub==='week'){shell({title:'השבוע שלי',back:backP,mode:'none'});show([el('div',{class:'card'},el('div',{class:'week'},days.map(d=>{const m=prof.log[d]||0;return el('div',{},el('span',{text:m||''}),el('i',{class:m>=(prof.daily||15)?'goal':'',style:'height:'+Math.max(3,Math.round(m/max*100))+'%'}),el('span',{text:dayName(d)}))})),el('p',{class:'small muted',style:'margin:8px 0 0',text:'דקות ביום. ירוק: הגעת ליעד של '+(prof.daily||15)+' דקות.'})),
+    el('div',{class:'mini-stats'},el('span',{class:'mini'},el('span',{class:'e',text:'📘'}),el('b',{text:String(unitsDone)}),'יחידות'),el('span',{class:'mini'},el('span',{class:'e',text:'🃏'}),el('b',{text:String(words.length)}),'מילים'),el('span',{class:'mini'},el('span',{class:'e',text:'✅'}),el('b',{text:fixed+'/'+mistakes.length}),'טעויות שתוקנו'))]);return}
+  if(sub==='history'){shell({title:'פעילות אחרונה',back:backP,mode:'none'});show([sessions.length?el('div',{class:'list'},sessions.sort((a,b)=>b.at-a.at).slice(0,12).map(s=>el('div',{class:'card'},el('b',{text:s.title||''}),s.summary&&el('div',{class:'small',text:s.summary}),s.next&&el('div',{class:'small muted',text:'הצעד הבא: '+s.next})))):el('div',{class:'card'},el('p',{class:'muted',style:'margin:0',text:'עוד אין פעילות. אחרי השיעור הראשון היא תופיע כאן.'}))]);return}
+  if(sub==='facts'){shell({title:'מה '+TUTOR.name+' זוכר/ת',back:backP,mode:'none'});show([el('p',{class:'wiz-sub',text:'כדי שהשיחות ימשיכו מאיפה שעצרתם. אפשר למחוק כל פרט.'}),(prof.facts||[]).length?el('div',{class:'card'},el('ul',{class:'clean'},prof.facts.map(f=>el('li',{class:'row',style:'justify-content:space-between'},el('span',{class:'ltr',text:f}),el('button',{class:'ghost small','aria-label':'למחוק',onclick:async e=>{prof.facts=prof.facts.filter(x=>x!==f);await save();e.currentTarget.closest('li').remove()}},'מחיקה'))))):el('div',{class:'card'},el('p',{class:'muted',style:'margin:0',text:'עוד אין פרטים. הם נאספים מהשיחות.'}))]);return}
+  const row=(e,t,sub2,go)=>el('button',{class:'item set-row','data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub2&&el('small',{text:sub2})),icon('left'));
   show([
     el('section',{class:'hero'},el('div',{class:'ring',style:'--p:'+((LEVELS.indexOf(prof.level||'A1')+1)/6*100)},el('div',{},el('b',{text:prof.level||'?'}))),el('div',{},el('p',{class:'muted small',style:'margin:0',text:'הרמה שלך'}),el('h2',{style:'margin:2px 0',text:prof.level?LEVEL_HE[prof.level]:'עוד לא נבחנו'}),el('p',{class:'muted small',style:'margin:0',text:(prof.minutes||0)+' דקות תרגול בסך הכול'}))),
-    el('div',{class:'stats'},el('div',{class:'stat'},el('b',{text:unitsDone}),el('span',{text:'יחידות'})),el('div',{class:'stat'},el('b',{text:words.length}),el('span',{text:'מילים'})),el('div',{class:'stat'},el('b',{text:fixed+'/'+mistakes.length}),el('span',{text:'טעויות שתוקנו'}))),
-    el('h3',{text:'המיומנויות שלך'}),
-    el('div',{class:'card'},sk?Object.entries(names).map(([k,n])=>el('div',{class:'skill'},el('span',{class:'row',style:'gap:6px;flex-wrap:nowrap'},icon({pron:'mic',flu:'chat',gram:'layers',vocab:'cards',listen:'ear'}[k]),n),el('div',{class:'bar'},el('i',{style:'width:'+sk[k]+'%'})),el('b',{text:sk[k]}),prof.skills0&&el('span',{class:'delta '+(sk[k]-prof.skills0[k]>=0?'up':'down'),text:(sk[k]-prof.skills0[k]>=0?'+':'')+(sk[k]-prof.skills0[k])}))):el('p',{class:'muted',style:'margin:0',text:'המדדים יופיעו אחרי מבחן הרמה.'}),
-      sk&&el('p',{class:'small muted',style:'margin:8px 0 0',text:(prof.skills0?'המספר הקטן: השינוי מאז מבחן הרמה הראשון. ':'')+'הציונים מתעדכנים מכל תרגול. הם הערכה של האפליקציה, לא ציון של מבחן מוסמך.'})),
-    el('h3',{text:'השבוע'}),
-    el('div',{class:'card'},el('div',{class:'week'},days.map(d=>{const m=prof.log[d]||0;return el('div',{},el('span',{text:m||''}),el('i',{class:m>=(prof.daily||15)?'goal':'',style:'height:'+Math.max(3,Math.round(m/max*100))+'%'}),el('span',{text:dayName(d)}))})),el('p',{class:'small muted',style:'margin:8px 0 0',text:'דקות ביום. ירוק: הגעת ליעד.'})),
-    el('h3',{text:'פעילות אחרונה'}),
-    sessions.length?el('div',{class:'list'},sessions.sort((a,b)=>b.at-a.at).slice(0,8).map(s=>el('div',{class:'card'},el('b',{text:s.title||''}),s.summary&&el('div',{class:'small',text:s.summary}),s.next&&el('div',{class:'small muted',text:'הצעד הבא: '+s.next})))):el('p',{class:'muted',text:'עוד אין פעילות.'}),
-    (prof.facts||[]).length&&el('section',{},el('h3',{text:'מה המורה זוכר עליך'}),el('div',{class:'card'},el('p',{class:'small muted',style:'margin-top:0',text:'כדי שהשיחות ימשיכו מאיפה שעצרתם. אפשר למחוק כל פרט.'}),el('ul',{class:'clean'},prof.facts.map(f=>el('li',{class:'row',style:'justify-content:space-between'},el('span',{class:'ltr',text:f}),el('button',{class:'ghost small','aria-label':'למחוק',onclick:async e=>{prof.facts=prof.facts.filter(x=>x!==f);await save();e.currentTarget.closest('li').remove()}},'מחיקה')))))),
-    el('div',{class:'row',style:'margin-top:16px'},el('button',{class:'outline',onclick:()=>editProfile(prof)},'עריכת הפרופיל'))
+    el('h3',{class:'sec',text:'המיומנויות שלך'}),skillsCard,
+    el('div',{class:'list',style:'margin-top:18px'},
+      row('📅','השבוע שלי',(days.reduce((a,d)=>a+(prof.log[d]||0),0))+' דקות השבוע',()=>progressTab('week')),
+      row('🕘','פעילות אחרונה',sessions.length?sessions.length+' פעילויות':'עוד אין',()=>progressTab('history')),
+      row('🧠','מה '+TUTOR.name+' זוכר/ת',(prof.facts||[]).length+' פרטים',()=>progressTab('facts')),
+      row('✏️','עריכת הפרופיל','שם, גיל, מטרה, מורה',()=>editProfile(prof)))
   ]);
 }
 
@@ -774,6 +854,7 @@ async function lessonDone(L){
 function convChar(){
   if(conv.mode==='roleplay')return {name:conv.scene.t,av:conv.scene.av};
   if(conv.mode==='character')return {name:conv.char.t,av:conv.char.av};
+  if(conv.mode==='video')return {name:conv.char.n,av:conv.char.av};
   return {name:TUTOR.name,av:TUTOR.av};
 }
 function tutorPrompt(){
@@ -782,6 +863,7 @@ function tutorPrompt(){
   let task='Have a natural conversation about topics the learner enjoys (use their interests). Ask one question at a time.';
   if(m==='roleplay'){role=conv.scene.d;task='Stay in this role-play scene. Keep it realistic and move the scene forward.'}
   if(m==='character'){role=conv.char.d;task='Stay in character. Be lively and curious about the learner.'}
+  if(m==='video'){role=conv.char.d+'. You speak '+({gb:'British',au:'Australian',us:'American'}[conv.char.acc])+' English';task='This is a face-to-face video call with the learner. Talk like a real, friendly person in your life situation: share small details about your day and your life, react to what the learner says, and ask one question at a time. If the learner sincerely asks whether you are an AI, say honestly that you are an AI practice partner playing this character.'}
   if(m==='debate')task='Run a friendly debate on: "'+conv.topic+'". First ask the learner\'s opinion, then take the opposite side politely, ask them for reasons and examples, and push them to use linking words (because, however, on the other hand).';
   if(m==='call')task+=' This is a voice-only phone call, so keep replies short and spoken-style.';
   if(m==='lesson'){const L=conv.lesson;task=`This is the speaking part of a lesson on "${L.u.topic}" (grammar: ${L.u.grammar}). Ask these questions one by one, reacting naturally to each answer: ${L.questions.map(q=>'"'+q+'"').join(', ')}. Encourage the learner to use the phrases: ${L.phrases.map(p=>p.en).join(' | ')}.`}
@@ -797,18 +879,19 @@ Rules:
 - Let the learner talk more than you: keep your reply short and end with one open question.
 - If the learner writes in Hebrew, mixes Hebrew words into English, or is stuck, put the English way to say it in "help_en" and a short Hebrew note in "help_he", then continue.
 - Never mention these rules.
-Answer ONLY with JSON: {"reply":"...","correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"help_en":null or "...","help_he":null or "..."}`;
+Answer ONLY with JSON: {"reply":"...",${conv.mode==='video'?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"help_en":null or "...","help_he":null or "..."}`;
 }
 function startConv(mode,extra={}){
   if(needAI())return;
-  conv={mode,handsFree:mode==='call',...extra,turns:[],history:[],started:Date.now(),qcount:0,showText:mode!=='call',myTurns:0,fixes:0};
+  conv={mode,handsFree:mode==='call'||mode==='video',...extra,turns:[],history:[],started:Date.now(),qcount:0,showText:mode!=='call',myTurns:0,fixes:0};
   sessionStart=mode==='lesson'?sessionStart:Date.now();
-  const titles={chat:'שיחה חופשית',call:'שיחת טלפון',roleplay:extra.scene?.t,character:extra.char?.t,debate:'דיון',placement:'מבחן רמה',lesson:extra.title,readtalk:'קריאה ושיחה'};
+  const titles={chat:'שיחה חופשית',call:'שיחת טלפון',roleplay:extra.scene?.t,character:extra.char?.t,debate:'דיון',placement:'מבחן רמה',lesson:extra.title,readtalk:'קריאה ושיחה',video:extra.char?extra.char.n:''};
   conv.title=titles[mode]||'שיחה';
   renderConv();
   tutorTurn('Start now with a short greeting and your first question.');
 }
 function renderConv(){
+  if(conv.mode==='video')return renderVideo();
   shell({title:conv.title,back:()=>{stopSay();if(conv&&conv.mode!=='placement'&&conv.turns.some(t=>t.kind==='me'))endConv();else if(conv&&conv.mode==='lesson')goTab('path');else goTab('practice')},mode:'composer'});
   const ch=convChar();
   stageAv=settings.avatar==='off'?null:avatar(ch.av,settings.avatar==='small'?'sm':'');stageState=el('span',{class:'state'});
@@ -823,6 +906,44 @@ function renderConv(){
   show([stage,...top,list]);
   $('endBtn').textContent=conv.mode==='placement'?'סיום המבחן':conv.mode==='lesson'?'סיום השיעור':'סיום וסיכום';
   repaint();
+}
+
+function renderVideo(){
+  const ch=conv.char;
+  shell({title:ch.n,back:()=>{stopSay();cancelListening&&listening&&cancelListening();if(conv.turns.some(t=>t.kind==='me'))endConv();else goTab('practice')},mode:'none'});
+  document.body.classList.add('vc-on');
+  voiceProf={id:ch.id,acc:ch.acc,g:ch.g,age:ch.age,kid:ch.kid,teen:ch.teen};
+  stageAv=avatar(ch.av,'xl');stageState=el('span',{class:'state'});
+  const subEn=el('div',{class:'vc-en',id:'vcEn'}),subHe=el('div',{class:'vc-he'+(conv.showHe?'':' hidden'),id:'vcHe'}),mine=el('div',{class:'vc-me',id:'vcMe'});
+  const mic=el('button',{class:'mic vc-mic','aria-label':'לדבר',onclick:()=>{const p=listen(t=>{mine.textContent=t});if(p)p.then(t=>{if(t)sendText(t)})}},icon('mic'));
+  const typeBtn=el('button',{class:'vc-btn','data-noic':'1','aria-label':'לכתוב במקום לדבר',onclick:()=>{$('composer').classList.toggle('hidden');$('typeBox').focus()}},icon('keyb'),el('small',{text:'כתיבה'}));
+  const heBtn=el('button',{class:'vc-btn'+(conv.showHe?' on':''),'data-noic':'1','aria-label':'תרגום לעברית',onclick:e=>{conv.showHe=!conv.showHe;subHe.classList.toggle('hidden',!conv.showHe);e.currentTarget.classList.toggle('on',conv.showHe)}},icon('translate'),el('small',{text:'תרגום'}));
+  const end=el('button',{class:'vc-btn vc-end','data-noic':'1','aria-label':'סיום השיחה',onclick:()=>{stopSay();endConv()}},icon('phone'),el('small',{text:'סיום'}));
+  const again=el('button',{class:'vc-btn','data-noic':'1','aria-label':'להשמיע שוב',onclick:()=>{const t=[...conv.turns].reverse().find(x=>x.kind==='tutor');if(t)say(t.text)}},icon('repeat'),el('small',{text:'שוב'}));
+  show([el('div',{class:'vcall'},
+    el('div',{class:'vc-stage'},stageAv,el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+ACC_HE[ch.acc]})),stageState),
+    el('div',{class:'vc-subs'},subEn,subHe,mine,el('div',{id:'vcFix'})),
+    el('div',{class:'vc-bar'},end,heBtn,mic,again,typeBtn),
+    el('details',{class:'vc-log'},el('summary',{text:'כל השיחה בכתב'}),el('div',{class:'chat',id:'chat'})))]);
+  $('endBtn').textContent='סיום וסיכום';
+  repaint();
+}
+function updateVideo(){
+  const en=$('vcEn');if(!en)return;
+  const lastT=[...conv.turns].reverse().find(t=>t.kind==='tutor'),lastM=[...conv.turns].reverse().find(t=>t.kind==='me'),typing=conv.turns.some(t=>t.kind==='typing'),err=[...conv.turns].reverse().find(t=>t.kind==='error');
+  en.replaceChildren(typing?typingDots():document.createTextNode(lastT?lastT.text:''));
+  $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
+  if(lastM)$('vcMe').textContent='את/ה: '+lastM.text;
+  const fx=$('vcFix');fx.replaceChildren();
+  if(err)fx.append(el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:err.text}),err.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==err);err.retry()}},'לנסות שוב')));
+  else if(lastM&&lastM.fix)fx.append(el('div',{class:'fix vc-fix'},el('span',{class:'small',text:'אפשר לומר כך: '}),el('bdi',{class:'en',text:lastM.fix.native||lastM.fix.corrected}),el('div',{class:'small',text:lastM.fix.explain_he||''})));
+}
+function pickCast(){
+  shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
+  const age=prof&&prof.age;let list=[...CAST];
+  if(age==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
+  show([el('p',{class:'wiz-sub',text:'בוחרים עם מי לדבר. כל דמות מדברת אחרת ומספרת על החיים שלה.'}),
+    el('div',{class:'cast'},list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]}))))]);
 }
 function scrollDown(){requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
 function renderTurn(t){
@@ -842,7 +963,7 @@ function renderTurn(t){
   if(t.kind==='error')return el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:t.text}),t.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==t);t.retry()}},'לנסות שוב'));
   return null;
 }
-function repaint(){if(!conv)return;const c=$('chat');if(!c)return;c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean));scrollDown()}
+function repaint(){if(!conv)return;if(conv.mode==='video')updateVideo();const c=$('chat');if(!c)return;c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean));scrollDown()}
 async function tutorTurn(userText){
   const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
   const intro=tutorPrompt();
@@ -858,11 +979,11 @@ async function tutorTurn(userText){
       if(r.correction&&r.correction.corrected&&conv.mode!=='placement'){lastMe.fix=r.correction;conv.fixes++;skill('gram',40);
         await Mistakes.save(prof.id,{id:uid(),original:r.correction.original||lastMe.text,corrected:r.correction.native||r.correction.corrected,explain_he:r.correction.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
       else if(conv.mode!=='placement')skill('gram',90)}
-    const turn={kind:'tutor',text:String(r.reply||''),help_en:r.help_en||null,help_he:r.help_he||null};
+    const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null};
     conv.turns.push(turn);repaint();setAv('idle');
     if(conv.mode==='placement')conv.qcount++;
     await say(turn.text);
-    if(conv&&conv.mode==='call'&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}
+    if(conv&&(conv.mode==='call'||conv.mode==='video')&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}
   }catch(e){conv.turns=conv.turns.filter(t=>t!==typing);setAv('idle');conv.turns.push({kind:'error',text:errText(e),retry:()=>tutorTurn(userText)});repaint()}
 }
 async function sendText(text){
@@ -932,7 +1053,7 @@ Answer ONLY with JSON: {"summary_he":"2 sentences: what went well","takeaway_he"
     const nf=(r.facts||[]).filter(f=>typeof f==='string'&&f.length<120);
     if(nf.length){prof.facts=[...(prof.facts||[]).filter(f=>!nf.includes(f)),...nf].slice(-12);await save()}
     if(isLesson){const L=conv.lesson;L.summary=r.summary_he||'';L.takeaway=r.takeaway_he||'';L.next=r.takeaway_he||'';conv=null;return lessonDone(L)}
-    if(['chat','call','character','roleplay','readtalk','debate'].includes(conv.mode))markDone('talk');
+    if(['chat','call','character','roleplay','readtalk','debate','video'].includes(conv.mode))markDone('talk');
     await addMinutes();
     await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:conv.title,summary:r.summary_he||'',next:r.takeaway_he||''}).catch(()=>{});
     shell({title:'סיכום השיחה',back:()=>goTab('today'),mode:'none'});
@@ -1189,35 +1310,52 @@ async function shareApp(){
 }
 
 /* ================= settings ================= */
-function settingsScreen(){
-  const back=prof?()=>goTab(tab):home;
-  shell({title:'הגדרות',back,mode:'none'});
-  const st=(ok,yes,no)=>el('span',{style:'font-weight:600;color:'+(ok?'var(--ok)':'var(--bad)'),text:ok?yes:no});
-  const engine=el('div',{class:'card'},
-    el('div',{class:'list'},
-      el('div',{},el('b',{text:'מורה: '}),st(aiReady(),sampleFn?'Claude':'Gemini','לא מחובר')),
-      el('div',{},el('b',{text:'הקלטה: '}),st(canListen(),dict?'זיהוי דיבור של Claude':'זיהוי דיבור של Chrome',inClaude?'לא זמינה באפליקציית Claude':'לא זמינה בדפדפן הזה')),
-      el('div',{},el('b',{text:'קול: '}),st(!!(tts||('speechSynthesis' in window)),tts?'קול של Claude':'קול של המכשיר','לא זמין'))),
-    el('div',{class:'row',style:'margin-top:12px'},el('button',{class:'outline',onclick:()=>say('Hello! This is '+TUTOR.en+', your English tutor. Can you hear me?',1)},icon('vol'),'בדיקת קול')));
-  const seg=el('div',{class:'seg',role:'group','aria-label':'כמה לתקן בזמן שיחה'},[['all','כל טעות'],['important','רק חשובות'],['none','רק בסוף']].map(([v,t])=>el('button',{type:'button',class:settings.corr===v?'on':'',onclick:e=>{settings.corr=v;saveSettings();[...seg.children].forEach(c=>c.classList.remove('on'));e.currentTarget.classList.add('on')}},t)));
-  const avSeg=el('div',{class:'seg',role:'group','aria-label':'הדמות בשיחה'},[['big','גדולה'],['small','קטנה'],['off','בלי']].map(([v,t])=>el('button',{type:'button',class:settings.avatar===v?'on':'',onclick:e=>{settings.avatar=v;saveSettings();[...avSeg.children].forEach(c=>c.classList.remove('on'));e.currentTarget.classList.add('on')}},t)));
-  const rateSeg=prof&&el('div',{class:'seg',role:'group','aria-label':'מהירות הדיבור של המורה'},[[.8,'🐢 איטי'],[.9,'קצת איטי'],[1,'רגיל'],[1.1,'🐇 מהיר']].map(([v,t])=>el('button',{type:'button','data-noic':'1',class:+(prof.rate||1)===v?'on':'',onclick:async e=>{prof.rate=v;await save();[...rateSeg.children].forEach(c=>c.classList.remove('on'));e.currentTarget.classList.add('on');say('This is how fast I will speak.',v)}},t)));
-  const parts=[engine,prof&&el('h3',{text:'מהירות הדיבור של '+TUTOR.name}),rateSeg,el('h3',{text:'הדמות בשיחה'}),avSeg,el('h3',{text:'כמה לתקן בזמן שיחה'}),seg,el('p',{class:'small muted',text:'בכל מקרה מקבלים סיכום של כל הטעויות בסוף השיחה.'})];
-  if(!sampleFn){
-    const key=el('input',{id:'gKey',type:'password',autocomplete:'off',value:settings.key,placeholder:'AIza…',dir:'ltr'});
+function settingsScreen(page){
+  const backMain=prof?()=>goTab(tab):home;
+  const menu=()=>settingsScreen();
+  const seg=(label,opts,cur,onPick)=>{const box=el('div',{class:'opt-list',role:'radiogroup','aria-label':label});opts.forEach(([v,e,t,sub])=>{const b=el('button',{type:'button',class:'opt'+(cur()===v?' on':''),'data-noic':'1','aria-pressed':cur()===v?'true':'false',onclick:async()=>{await onPick(v);[...box.children].forEach((c,j)=>{const on=cur()===opts[j][0];c.classList.toggle('on',on);c.setAttribute('aria-pressed',on?'true':'false')})}},el('span',{class:'emo',text:e}),el('b',{text:t}),sub&&el('small',{text:sub}));box.append(b)});return box};
+  const st=(ok,yes,no)=>el('small',{style:'color:'+(ok?'var(--ok)':'var(--bad)'),text:ok?yes:no});
+  if(!page){
+    shell({title:'הגדרות',back:backMain,mode:'none'});
+    const row=(e,t,sub,go,extra)=>el('button',{class:'item set-row','data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),extra||icon('left'));
+    show([el('div',{class:'list'},
+      !sampleFn&&row('🔑','חיבור המורה',aiReady()?'מחובר: '+(settings.model||''):'צריך להדביק מפתח Gemini',()=>settingsScreen('key')),
+      row('🔊','קול ומהירות',prof?'מהירות: '+({0.8:'איטי',0.9:'קצת איטי',1:'רגיל',1.1:'מהיר'}[prof.rate||1]||'רגיל'):'בדיקת קול',()=>settingsScreen('voice')),
+      row('🧑‍🏫','הדמות בשיחה',{big:'גדולה',small:'קטנה',off:'מוסתרת'}[settings.avatar]||'גדולה',()=>settingsScreen('avatar')),
+      row('✏️','תיקונים בזמן שיחה',{all:'כל טעות',important:'רק חשובות',none:'רק בסוף'}[settings.corr]||'כל טעות',()=>settingsScreen('corr')),
+      row('📤','שליחה לבן משפחה או לחבר','וואטסאפ, מייל או קישור',()=>shareApp()),
+      !inClaude&&row('📲','התקנה במסך הבית','איך מתקינים בטלפון',()=>settingsScreen('install'))),
+      el('p',{class:'small muted',style:'margin-top:20px;text-align:center',text:'גרסה '+VERSION+(inClaude?' · בתוך Claude':' · גרסת Chrome')})]);
+    return;
+  }
+  const titles={key:'חיבור המורה',voice:'קול ומהירות',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
+  shell({title:titles[page],back:menu,mode:'none'});
+  if(page==='voice'){
+    show([el('div',{class:'card'},el('div',{class:'list'},
+        el('div',{},el('b',{text:'קול: '}),st(!!(tts||('speechSynthesis' in window)),tts?'הקול של Claude':'הקול של המכשיר','לא זמין')),
+        el('div',{},el('b',{text:'הקלטה: '}),st(canListen(),dict?'זיהוי הדיבור של Claude':'זיהוי הדיבור של Chrome',inClaude?'לא זמינה באפליקציית Claude':'לא זמינה בדפדפן הזה'))),
+        el('button',{class:'outline',style:'margin-top:12px',onclick:()=>say('Hello! This is '+TUTOR.en+', your English tutor. Can you hear me?')},icon('vol'),'בדיקת קול')),
+      prof&&el('h3',{text:'מהירות הדיבור של '+TUTOR.name}),
+      prof&&seg('מהירות',[[.8,'🐢','איטי'],[.9,'🚶','קצת איטי'],[1,'🙂','רגיל'],[1.1,'🐇','מהיר']],()=>+(prof.rate||1),async v=>{prof.rate=v;await save();say('This is how fast I will speak.',v)})]);
+    return;
+  }
+  if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>settings.avatar||'big',v=>{settings.avatar=v;saveSettings()})]);return}
+  if(page==='corr'){show([el('p',{class:'wiz-sub',text:'בסוף כל שיחה תמיד מקבלים סיכום של כל הטעויות'}),seg('תיקונים',[['all','✅','כל טעות','הכי הרבה למידה'],['important','⭐','רק טעויות חשובות','שיחה זורמת יותר'],['none','🏁','רק בסוף השיחה','בלי הפרעות']],()=>settings.corr||'all',v=>{settings.corr=v;saveSettings()})]);return}
+  if(page==='install'){show([el('div',{class:'card'},el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0'},el('li',{text:'פותחים את האתר ב־Chrome בטלפון.'}),el('li',{text:'בתפריט שלוש הנקודות בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".'}),el('li',{text:'האפליקציה נפתחת במסך מלא, עם האייקון של TalkSpring.'})))]);return}
+  if(page==='key'){
+    const key=el('input',{id:'gKey',type:'password',autocomplete:'off',value:settings.key,placeholder:'AQ… או AIza…',dir:'ltr'});
     const model=el('select',{id:'gModel'},[['gemini-3.8-flash','Gemini 3.8 Flash (מומלץ)'],['gemini-3.6-flash','Gemini 3.6 Flash'],['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite (חסכוני)'],['gemini-4-hydrogen','Gemini 4 Hydrogen']].map(([v,t])=>el('option',{value:v,selected:settings.model===v},t)));
-    const out=el('p',{class:'small'});
-    parts.push(el('h3',{text:'חיבור המורה (Gemini)'}),el('div',{class:'card'},
-      el('p',{class:'small muted',style:'margin-top:0',text:'פותחים מפתח ב־Google AI Studio בחשבון Google שלכם, ומדביקים כאן פעם אחת. המפתח נשמר רק במכשיר הזה. בשכבה החינמית Google עשויה להשתמש בשיחות כדי לשפר את המוצרים שלה.'}),
+    const out=el('p',{class:'small',id:'gTest'});
+    show([el('div',{class:'card'},
+      el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0 0 10px'},el('li',{text:'פותחים מפתח חינמי ב־Google AI Studio.'}),el('li',{text:'מעתיקים ומדביקים כאן. המפתח נשמר רק במכשיר הזה.'})),
       el('a',{href:'https://aistudio.google.com/apikey',target:'_blank',rel:'noopener',style:'font-weight:700;color:var(--primary)',text:'לפתיחת מפתח ב־Google AI Studio'}),
       el('label',{for:'gKey',text:'מפתח Gemini'}),key,
-      el('label',{for:'gModel',text:'מודל'}),model,
-      el('div',{class:'row',style:'margin-top:14px'},el('button',{class:'primary',onclick:async()=>{settings.key=key.value.replace(/\s+/g,'');settings.model=model.value;saveSettings();out.textContent='בודק…';out.style.color='';
-          askProgress=(m,at)=>{out.textContent='בודק עם '+m+(at?' (ניסיון שני)':'')+'… זה יכול לקחת עד חצי דקה.';out.style.color=''};try{const r=await ask('Reply ONLY with JSON: {"ok":true,"hello":"a one-line friendly hello in English"}');out.textContent='המורה מחובר: '+(r.hello||'OK')+'\nמודל: '+settings.model;out.style.color='var(--ok)'}catch(e){out.textContent=errText(e);out.style.color='var(--bad)'}finally{askProgress=null}}},'שמירה ובדיקה')),out));
+      el('details',{style:'margin-top:10px'},el('summary',{class:'small',text:'מודל (מתקדם)'}),model),
+      el('p',{class:'small muted',text:'בשכבה החינמית Google עשויה להשתמש בשיחות כדי לשפר את המוצרים שלה.'})),
+      out,
+      el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:async()=>{settings.key=key.value.replace(/\s+/g,'');settings.model=model.value;saveSettings();out.textContent='בודק…';out.style.color='';
+          askProgress=(m,at)=>{out.textContent='בודק עם '+m+(at?' (ניסיון שני)':'')+'… זה יכול לקחת עד חצי דקה.';out.style.color=''};try{const r=await ask('Reply ONLY with JSON: {"ok":true,"hello":"a one-line friendly hello in English"}');out.textContent='המורה מחובר: '+(r.hello||'OK')+'\nמודל: '+settings.model;out.style.color='var(--ok)'}catch(e){out.textContent=errText(e);out.style.color='var(--bad)'}finally{askProgress=null}}},'שמירה ובדיקה')))]);
   }
-  if(!inClaude)parts.push(el('h3',{text:'התקנה במסך הבית'}),el('div',{class:'card small'},'ב־Chrome באנדרואיד: תפריט שלוש הנקודות ← "הוספה למסך הבית" או "התקנת אפליקציה". האפליקציה תיפתח במסך מלא, עם אייקון משלה.'));
-  parts.push(el('p',{class:'small muted',style:'margin-top:20px',text:'גרסה '+VERSION+(inClaude?' · בתוך Claude':' · גרסת Chrome')}));
-  show(parts);
 }
 
 /* ================= composer ================= */
