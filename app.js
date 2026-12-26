@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.1.0';
+const VERSION='3.1.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -963,7 +963,7 @@ function renderTurn(t){
   if(t.kind==='error')return el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:t.text}),t.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==t);t.retry()}},'לנסות שוב'));
   return null;
 }
-function repaint(){if(!conv)return;if(conv.mode==='video')updateVideo();const c=$('chat');if(!c)return;c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean));scrollDown()}
+function repaint(){if(!conv)return;const c=$('chat');if(c)c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean));if(conv.mode==='video'){updateVideo();return}if(c)scrollDown()}
 async function tutorTurn(userText){
   const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
   const intro=tutorPrompt();
