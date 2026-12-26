@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='2.3.0';
+const VERSION='2.3.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
