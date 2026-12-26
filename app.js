@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='2.3.2';
+const VERSION='2.3.3';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1205,7 +1205,7 @@ $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 /* ================= Chrome app: offline + updates ================= */
 function setupPWA(){
   if(inClaude||!('serviceWorker' in navigator)||location.protocol!=='https:')return;
-  navigator.serviceWorker.register('sw.js').then(reg=>{
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{try{reg.update()}catch(e){}
     reg.addEventListener('updatefound',()=>{const nw=reg.installing;nw&&nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){
       const b=el('div',{class:'toast'},el('div',{class:'row',style:'justify-content:space-between'},el('span',{text:'יש גרסה חדשה'}),el('button',{class:'primary',style:'min-height:40px',onclick:()=>location.reload()},'לעדכן')));document.body.append(b)}})});
   }).catch(()=>{});
