@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='2.2.1';
+const VERSION='2.3.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -201,25 +201,79 @@ async function ask(prompt,{json=true,tier='default'}={}){
   }
   if(!settings.key)throw {code:'no_ai'};
   const msgs=typeof prompt==='string'?[{role:'user',content:prompt}]:prompt;
+  const first=settings.model||GEMINI_MODELS[0];
+  const chain=[first,...GEMINI_MODELS.filter(m=>m!==first)];
+  let last=null;
+  let tried=0;
+  for(const model of chain){
+    if(++tried>3&&last&&(last.code==='server'||last.code==='parse'))break;
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const out=await geminiCall(model,msgs,json,json&&!(last&&last.code==='parse'&&last.model===model));
+        if(model!==settings.model){settings.model=model;saveSettings();toast('המודל '+first+' לא ענה, אז עברתי ל־'+model+'. אפשר להחליף בהגדרות.',6000)}
+        return out;
+      }catch(e){
+        last={...e,model};
+        if(['bad_key','no_access','network','blocked','bad_request'].includes(e.code))throw last;
+        if(e.code==='server'||e.code==='parse'){if(attempt===0){await new Promise(r=>setTimeout(r,1200));continue}}
+        if(e.code==='rate_limited'&&!e.zero&&attempt===0){await new Promise(r=>setTimeout(r,4000));continue}
+        break; // try next model: bad_model, zero quota, repeated server/parse
+      }
+    }
+  }
+  if(last&&last.code==='bad_model')last.code='no_model';
+  throw last||{code:'server'};
+}
+const GEMINI_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-4-hydrogen','gemini-3-flash-preview'];
+async function geminiCall(model,msgs,json,mime){
   const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{temperature:.7}};
-  if(json)body.generationConfig.responseMimeType='application/json';
+  if(mime)body.generationConfig.responseMimeType='application/json';
   let res;
-  try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(settings.model||'gemini-3.8-flash')+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key},body:JSON.stringify(body)})}
-  catch(e){throw {code:'network'}}
-  if(!res.ok)throw {code:res.status===429?'rate_limited':(res.status===400||res.status===401||res.status===403)?'bad_key':res.status===404?'bad_model':'server'};
-  const data=await res.json();
-  const text=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
-  return json?parseJSON(text):text;
+  try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key.trim()},body:JSON.stringify(body)})}
+  catch(e){throw {code:'network',detail:String(e&&e.message||e).slice(0,120)}}
+  let data=null,raw='';
+  try{raw=await res.text();data=JSON.parse(raw)}catch{}
+  if(!res.ok){
+    const er=(data&&data.error)||{};const msg=String(er.message||raw||'').slice(0,200);
+    const reason=((er.details||[]).find(d=>d.reason)||{}).reason||er.status||'';
+    const detail='HTTP '+res.status+(reason?' '+reason:'')+(msg?': '+msg:'');
+    const s=res.status;
+    if(s===400&&/API_KEY_INVALID|API key not valid/i.test(reason+msg))throw {code:'bad_key',detail};
+    if(s===401||s===403){
+      if(/API_KEY|SERVICE_DISABLED|has not been used|disabled/i.test(reason+msg))throw {code:'no_access',detail};
+      if(/location|region|country/i.test(msg))throw {code:'region',detail};
+      throw {code:'no_access',detail}}
+    if(s===400&&/location|region|country/i.test(msg))throw {code:'region',detail};
+    if(s===404||/not found|is not supported|no longer available/i.test(msg))throw {code:'bad_model',detail};
+    if(s===429)throw {code:'rate_limited',zero:/limit: 0|limit:0|free_tier/i.test(msg),detail};
+    if(s>=500)throw {code:'server',detail};
+    throw {code:'bad_request',detail};
+  }
+  const cand=data&&data.candidates&&data.candidates[0];
+  if(!cand){const br=data&&data.promptFeedback&&data.promptFeedback.blockReason;throw {code:br?'blocked':'parse',detail:br?'blocked: '+br:'empty answer'}}
+  const text=((cand.content&&cand.content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
+  if(!text)throw {code:cand.finishReason==='SAFETY'?'blocked':'parse',detail:'finishReason '+(cand.finishReason||'none')};
+  if(!json)return text;
+  try{return parseJSON(text)}catch{throw {code:'parse',detail:'not JSON: '+text.slice(0,80)}}
 }
 function errText(e){
-  const c=e&&e.code;
-  if(c==='no_ai')return 'המורה עוד לא מחובר. בהגדרות אפשר להדביק מפתח Gemini חינמי.';
-  if(c==='not_granted')return 'לא אושרה גישה למורה. אפשר לאשר בפעם הבאה שנשאלים.';
-  if(c==='rate_limited')return 'יותר מדי בקשות בזמן קצר. נסו שוב בעוד דקה.';
-  if(c==='bad_key')return 'מפתח ה־Gemini לא התקבל. כדאי לבדוק אותו בהגדרות.';
-  if(c==='bad_model')return 'המודל שנבחר בהגדרות לא זמין. כדאי לבחור מודל אחר.';
-  if(c==='network')return 'אין חיבור לאינטרנט כרגע. נסו שוב.';
-  return 'משהו השתבש בתשובה של המורה. נסו שוב.'}
+  const c=e&&e.code;let t;
+  if(c==='no_ai')t='המורה עוד לא מחובר. בהגדרות אפשר להדביק מפתח Gemini חינמי.';
+  else if(c==='not_granted')t='לא אושרה גישה למורה. אפשר לאשר בפעם הבאה שנשאלים.';
+  else if(c==='rate_limited')t=e.zero?'במפתח הזה אין מכסה חינמית למודלים של Gemini. כדאי לפתוח מפתח חדש ב־Google AI Studio, בפרויקט חדש.':'הגעת למכסת הבקשות של המפתח החינמי לדקה או ליום. נסו שוב בעוד דקה, ואם זה חוזר, מחר.';
+  else if(c==='bad_key')t='Google לא מכיר את המפתח הזה. כדאי להעתיק אותו שוב מ־Google AI Studio, בלי רווחים, ולהדביק בהגדרות.';
+  else if(c==='no_access')t='המפתח תקין, אבל אין לו הרשאה להשתמש ב־Gemini. ב־Google AI Studio כדאי ליצור מפתח חדש עם Create API key, בפרויקט חדש.';
+  else if(c==='region')t='Google לא מאפשר את Gemini מהמקום שבו המכשיר נמצא כרגע.';
+  else if(c==='bad_model'||c==='no_model')t='אף אחד מהמודלים של Gemini לא זמין למפתח הזה כרגע. נסו שוב מאוחר יותר.';
+  else if(c==='server')t='השרתים של Google עמוסים כרגע. ניסיתי שוב וגם מודל אחר. נסו שוב בעוד דקה.';
+  else if(c==='blocked')t='Google חסם את התשובה הזאת. נסו לנסח אחרת.';
+  else if(c==='network')t='אין חיבור לאינטרנט כרגע, או שהדפדפן חסם את הבקשה. נסו שוב.';
+  else if(c==='parse')t='המורה ענה בפורמט לא צפוי. נסו שוב.';
+  else if(c==='bad_request')t='Google דחה את הבקשה.';
+  else t='משהו השתבש בתשובה של המורה. נסו שוב.';
+  if(e&&e.detail)t+='\nפרטים: '+(e.model?e.model+' · ':'')+e.detail;
+  else if(e&&e.message&&!c)t+='\nפרטים: '+String(e.message).slice(0,120);
+  return t}
 const learnerCtx=()=>`The learner is a native Hebrew speaker from Israel learning spoken standard ${TUTOR.accent==='gb'?'British':'American'} English. Age group: ${AGES[prof.age]}. CEFR level about ${prof.level||'A2'}. Goal: ${GOALS[prof.goal||'daily']}. Interests: ${(prof.interests||[]).join(', ')||'general'}.${(prof.facts||[]).length?' Things the learner told you in earlier sessions (use them naturally, do not list them): '+prof.facts.join('; ')+'.':''}`;
 
 /* ================= avatar ================= */
@@ -1114,7 +1168,7 @@ function settingsScreen(){
   const parts=[engine,el('h3',{text:'הדמות בשיחה'}),avSeg,el('h3',{text:'כמה לתקן בזמן שיחה'}),seg,el('p',{class:'small muted',text:'בכל מקרה מקבלים סיכום של כל הטעויות בסוף השיחה.'})];
   if(!sampleFn){
     const key=el('input',{id:'gKey',type:'password',autocomplete:'off',value:settings.key,placeholder:'AIza…',dir:'ltr'});
-    const model=el('select',{id:'gModel'},[['gemini-3.8-flash','Gemini 3.8 Flash (מומלץ)'],['gemini-3.6-flash','Gemini 3.6 Flash'],['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite (חסכוני)']].map(([v,t])=>el('option',{value:v,selected:settings.model===v},t)));
+    const model=el('select',{id:'gModel'},[['gemini-3.8-flash','Gemini 3.8 Flash (מומלץ)'],['gemini-3.6-flash','Gemini 3.6 Flash'],['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite (חסכוני)'],['gemini-4-hydrogen','Gemini 4 Hydrogen']].map(([v,t])=>el('option',{value:v,selected:settings.model===v},t)));
     const out=el('p',{class:'small'});
     parts.push(el('h3',{text:'חיבור המורה (Gemini)'}),el('div',{class:'card'},
       el('p',{class:'small muted',style:'margin-top:0',text:'פותחים מפתח ב־Google AI Studio בחשבון Google שלכם, ומדביקים כאן פעם אחת. המפתח נשמר רק במכשיר הזה. בשכבה החינמית Google עשויה להשתמש בשיחות כדי לשפר את המוצרים שלה.'}),
