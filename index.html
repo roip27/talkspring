@@ -6,9 +6,9 @@
 <title>TalkSpring · אנגלית מדוברת</title>
 <meta name="claude:search" content="אפליקציה משפחתית ללימוד אנגלית מדוברת מעברית: מסלול של 40 יחידות לפי רמות CEFR, שיעורים בחמישה שלבים, שיחה קולית עם דמות מונפשת, מעבדת הגייה, מחברת טעויות, כרטיסיות עם חזרה מרווחת ומדדי מיומנות. מסך נקי ומודרני עם סרגל לשוניות, בדומה לאפליקציות מורה AI לשפות.">
 <meta name="theme-color" content="#f6f4ff">
-<link rel="manifest" href="manifest3.webmanifest?v=3.1.1">
-<link rel="icon" href="icon3-192.png?v=3.1.1">
-<link rel="apple-touch-icon" href="apple-touch-icon3.png?v=3.1.1">
+<link rel="manifest" href="manifest3.webmanifest?v=3.1.2">
+<link rel="icon" href="icon3-192.png?v=3.1.2">
+<link rel="apple-touch-icon" href="apple-touch-icon3.png?v=3.1.2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -311,16 +311,16 @@ body.wiz-on .top{display:none}
 .avatar.thinking .brows{transform:translateY(-1.5px) rotate(-2deg);transform-origin:60px 50px}
 .avatar .head{transform-origin:60px 104px}
 .avatar .eyes{transform-origin:60px 60px}
-.avatar.xl{width:min(54vw,230px);height:min(54vw,230px);filter:drop-shadow(0 18px 36px rgb(79 70 229/.25))}
+.avatar.xl{width:min(54vw,230px,30vh);height:min(54vw,230px,30vh);filter:drop-shadow(0 18px 36px rgb(79 70 229/.25))}
 .avatar.xl .head{animation:bob 5.5s ease-in-out infinite}
 .avatar.xl.speaking .head{animation:bob 2.2s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(1.4deg) translateY(-.8px)}70%{transform:rotate(-1.2deg) translateY(.5px)}}
 /* video call */
 body.vc-on main{padding-top:8px}
 .vcall{display:flex;flex-direction:column;gap:10px;max-width:560px;margin:0 auto;min-height:calc(100dvh - 90px)}
-.vc-stage{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0 4px;border-radius:32px;background:radial-gradient(closest-side,rgb(255 255 255/.9),rgb(255 255 255/0))}
+.vc-stage{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 0;border-radius:32px;background:radial-gradient(closest-side,rgb(255 255 255/.9),rgb(255 255 255/0))}
 .vc-name{display:flex;flex-direction:column;align-items:center}.vc-name b{font-size:22px}.vc-name span{font-size:14px;color:var(--muted)}
-.vc-subs{background:var(--surface);border-radius:24px;padding:16px 18px;box-shadow:var(--shadow);min-height:110px;text-align:center}
+.vc-subs{background:var(--surface);border-radius:24px;padding:14px 16px;box-shadow:var(--shadow);min-height:110px;text-align:center}
 .vc-en{direction:ltr;font-size:19px;font-weight:600;line-height:1.45;color:var(--ink)}
 .vc-he{margin-top:8px;color:var(--muted);font-size:16px}
 .vc-me{margin-top:10px;font-size:14px;color:var(--primary);direction:auto}
@@ -379,7 +379,7 @@ body.vc-on main{padding-top:8px}
 </div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="curriculum.js?v=3.1.1"></script>
-<script src="app.js?v=3.1.1"></script>
+<script src="curriculum.js?v=3.1.2"></script>
+<script src="app.js?v=3.1.2"></script>
 </body>
 </html>
