@@ -134,6 +134,36 @@
     "shirt": "#f97316",
     "eyes": "#3f2a1d"
    }
+  },
+  {
+   "id": "grace",
+   "v": 1,
+   "file": "avatars/grace.lock",
+   "engine": "page",
+   "n": "Grace",
+   "he": "גרייס",
+   "g": "f",
+   "acc": "gb",
+   "voice": "bf_emma",
+   "speed": 0.9,
+   "role": "בת 45, בריטית מנוסה, דקדוק והגייה",
+   "d": "Grace, 45, an experienced British English teacher who is precise and kind, and especially good at grammar and pronunciation",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/grace-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#e0f2fe",
+    "skin": "#e8b896",
+    "hair": "#3b2a20",
+    "style": "bob",
+    "shirt": "#1e3a5f",
+    "eyes": "#4b3a2a"
+   }
   }
  ]
 }

@@ -1,4 +1,4 @@
-const CACHE='talkspring-v3.20.6';
+const CACHE='talkspring-v3.20.7';
 const SHELL=['./','./index.html','./app.js','./curriculum.js','./kids.js','./manifest3.webmanifest','./icon4-192.png','./icon4-512.png','./icon4-maskable-192.png','./icon4-maskable-512.png','./apple-touch-icon4.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
