@@ -571,7 +571,7 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
   function slog(msg){
     syncLog.push(msg);
     if (syncLog.length > 60) syncLog.shift();
-    if (window.__mayaDebug && window.console) console.log("[lipsync] " + msg);
+    if (window.console) console.log("[lipsync] " + msg);
   }
 
   /* relative phoneme durations (weight units ~ ms at reference rate) */
@@ -941,9 +941,55 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
     }, left);
   }
   function extEnd(){ clearTimeout(extTimer); if (session) endSession("done"); }
+  /* real AI voice: the audio itself drives timing and mouth opening */
+  function sayAudio(text, buf, actx){
+    text = (text || "").trim();
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    if (session && session.src) try { session.src.onended = null; session.src.stop(); } catch(e) {}
+    stopSpeaking(); clearTimeout(extTimer);
+    if (!ready || !buf) return Promise.resolve("notready");
+    var phrases = buildPhrases(text);
+    if (!phrases.length) return Promise.resolve("empty");
+    /* one continuous track: all phrases end to end */
+    var all = { text:text, segs:[], wordSpans:[], punct:"", pauseAfter:0 }, off = 0, ci = 0;
+    phrases.forEach(function(ph, pi){
+      ph.segs.forEach(function(g){ all.segs.push({ v:g.v, w0:g.w0+off, w1:g.w1+off, amp:g.amp }); });
+      ph.wordSpans.forEach(function(ws){ all.wordSpans.push({ text:ws.text, charStart:ws.charStart+ci,
+        w0:ws.w0+off, w1:ws.w1+off, globalIdx:ws.globalIdx }); });
+      off += ph.totalW; ci += ph.text.length + 1;
+      if (pi < phrases.length-1){ all.segs.push({ v:"sil", w0:off, w1:off+PH_W.sil, amp:0 }); off += PH_W.sil; }
+    });
+    all.totalW = off;
+    setSubtitleWords([all]);
+    /* loudness envelope at 100 frames/s, normalised */
+    var data = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.max(1, Math.round(sr/100));
+    var n = Math.ceil(data.length / hop), env = new Float32Array(n);
+    for (var f=0; f<n; f++){ var sum=0, c=0; for (var j=f*hop; j<Math.min(data.length,(f+1)*hop); j++){ sum += data[j]*data[j]; c++; } env[f] = Math.sqrt(sum/Math.max(1,c)); }
+    var sorted = Array.from(env).sort(function(a,b){return a-b;}), ref = sorted[Math.floor(n*0.95)] || 1;
+    for (f=0; f<n; f++) env[f] = Math.min(1.3, env[f] / (ref || 1));
+    /* text advances only while there is voice: pauses in the audio hold it */
+    var V = new Float32Array(n+1);
+    for (f=0; f<n; f++) V[f+1] = V[f] + (env[f] > 0.1 ? 1 : 0);
+    var Vt = V[n] || 1;
+    var src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
+    var t0 = actx.currentTime + 0.06;
+    function frame(){ var t = actx.currentTime - t0 + (LEAD_MS - syncOffset)/1000; return Math.floor(t*100); }
+    var P = new Promise(function(res){ pendingRes = res; });
+    session = { phrases:[all], active:all, phraseStart:performance.now(), msPerUnit:1, ext:true,
+      lastEvent:performance.now(), startedAny:true, spokeAt:performance.now(), onEnd:pendingRes, src:src,
+      wposFn:function(){ var i = frame(); if (session) session.lastEvent = performance.now();
+        if (i < 0) return -100; if (i >= n) return all.totalW + 100; return V[i] / Vt * all.totalW; },
+      envFn:function(){ var i = frame(); return (i >= 0 && i < n) ? env[i] : 0; } };
+    src.onended = function(){ if (session && session.src === src) endSession("done"); };
+    src.start(t0);
+    return P;
+  }
   var ext = {
+    sayAudio: sayAudio,
     speak: extSpeak, boundary: extBoundary, end: extEnd, say: selfSay,
-    stopSay: function(){ if ("speechSynthesis" in window) speechSynthesis.cancel(); stopSpeaking(); },
+    stopSay: function(){ if ("speechSynthesis" in window) speechSynthesis.cancel();
+      if (session && session.src) try { session.src.onended = null; session.src.stop(); } catch(e) {}
+      stopSpeaking(); },
     setOffset: function(ms){ syncOffset = +ms || 0; },
     get voiceName(){ return voice ? voice.name : null; },
     get calib(){ return calib; }, get log(){ return syncLog.slice(); },
@@ -1237,7 +1283,7 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
     if (speaking){
       var ph = session.active;
       var elapsed = now - session.phraseStart + LEAD_MS - syncOffset;
-      var wPos = elapsed / session.msPerUnit;
+      var wPos = session.wposFn ? session.wposFn() : elapsed / session.msPerUnit;
       var wSum = 0, jawAcc = 0, envAcc = 0, envW = 0;
       var ampScale = 0.74 + 0.36 * speechEnv;
       if (wPos >= -40 && wPos <= ph.totalW + 70){
@@ -1283,6 +1329,13 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
         morphTgt.mouthPressLeft = 0.24;
         morphTgt.mouthPressRight = 0.24;
         jaw = 0;
+      }
+      if (session && session.envFn){
+        /* loudness of the real audio opens and closes the mouth */
+        var ae = session.envFn(), kk = Math.min(1.15, ae * 1.55);
+        MORPH_KEYS.forEach(function(mk){ if (mk.indexOf("viseme_") === 0) morphTgt[mk] *= kk; });
+        jaw *= kk;
+        if (ae < 0.07){ jaw = 0; morphTgt.mouthPressLeft = morphTgt.mouthPressRight = 0.22; }
       }
     }
     speechEnv += (envTarget - speechEnv) *
@@ -1511,6 +1564,7 @@ export function speak(t, r){ if (api) api.speak(t, r); }
 export function boundary(ci){ if (api) api.boundary(ci); }
 export function end(){ if (api) api.end(); }
 export function say(t, o){ return api ? api.say(t, o) : Promise.resolve("noapi"); }
+export function sayAudio(t, buf, ctx){ return api ? api.sayAudio(t, buf, ctx) : Promise.resolve("noapi"); }
 export function stopSay(){ if (api) api.stopSay(); }
 export function setOffset(ms){ if (api) api.setOffset(ms); }
 export function word(w, ms){ if (api) api.word(w, ms); }
