@@ -18,8 +18,8 @@ function headGeometry(L) {
   const m = L.g === 'm';
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
-    let x = v.x * (m ? .88 : .85), y = v.y * 1.08, z = v.z * .94;
-    if (y < 0) { const k = Math.min(1, -y); x *= 1 - (m ? .14 : .22) * k ** 1.25; z = z > 0 ? z * (1 + .05 * k) : z * (1 - .2 * k); y *= 1 - .08 * k * k }
+    let x = v.x * (m ? .84 : .8), y = v.y * 1.1, z = v.z * .94;
+    if (y < 0) { const k = Math.min(1, -y); x *= 1 - (m ? .18 : .28) * k ** 1.15; z = z > 0 ? z * (1 + .05 * k) : z * (1 - .2 * k); y *= 1 - .08 * k * k }
     const P = { x, y, z };
     let d = 0;
     d += bump(P, [0, -.17, .93], [.11, .2, .2], .16);
@@ -167,10 +167,10 @@ function buildCharacter(look) {
     for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const th = s * (1 + R() * .9), ph = .7 + R() * .6, p0 = scalpPt(th, ph, .99); hair.add(lock([p0, p0.clone().add(V3(.05 * s, -.18, -.06)), p0.clone().add(V3(.06 * s, -.32, -.12))], .08, pick())) }
   } else {
     const part = .28;
-    for (let i = 0; i < 16; i++) {
-      const t = i / 15, x1 = -.78 + t * 1.25, root = V3(part + (R() - .5) * .06, 1.0, .25 + R() * .06);
+    for (let i = 0; i < 30; i++) {
+      const t = i / 29, x1 = -.74 + t * 1.2, root = V3(part + (R() - .5) * .06, 1.0, .25 + R() * .06);
       const mid = V3((root.x + x1) / 2, .93, .66 + R() * .05), tip = V3(x1 * 1.05, .52 + Math.abs(x1) * .1 + R() * .06, .84 - Math.abs(x1) * .12);
-      const m = streakM && i >= 2 && i <= 4 ? streakM[i % 2] : pick(); hair.add(lock([root, mid, tip], .1 + R() * .03, m));
+      const m = streakM && i >= 4 && i <= 9 ? streakM[i % 2] : pick(); hair.add(lock([root, mid, tip], .12 + R() * .03, m));
     }
     if (L.style === 'long' || L.style === 'pony') {
       for (const s of [-1, 1]) for (let i = 0; i < 16; i++) {
