@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.11.2';
+const VERSION='3.11.3';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -229,6 +229,7 @@ const norm=w=>w.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9']/g,'');
 const tokens=s=>String(s||'').split(/\s+/).map(w=>({raw:w,n:norm(w)})).filter(t=>t.n);
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
+const enOK=t=>typeof t==='string'&&t.trim()&&!/[\u0590-\u05FF]/.test(t);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let toastT=0;
 function toast(t,ms=4200){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.add('hidden'),ms)}
@@ -911,7 +912,8 @@ Answer ONLY with JSON:
 "listening":[{"en":"a natural sentence on the topic","options_he":["the correct Hebrew meaning","wrong option","wrong option","wrong option"]}],
 "questions":["a short question the tutor will ask the learner about the topic"]}
 Exactly 4 phrases, 3 fills, 3 listening items (correct option always first), 3 questions.`);
-    const L={u,intro:r.intro_he||'',phrases:(r.phrases||[]).slice(0,4),pattern:r.pattern||null,listening:(r.listening||[]).slice(0,3).map(x=>({en:x.en,opts:shuffle((x.options_he||[]).map((o,i)=>({t:o,ok:i===0})))})),questions:(r.questions||[]).slice(0,3),scores:[],listenOk:0,listenN:0};
+    if(r.pattern&&(!enOK(r.pattern.frame)||!/_{2,}/.test(r.pattern.frame)))r.pattern=null;if(r.pattern)r.pattern.fills=(r.pattern.fills||[]).filter(f=>enOK(f.en));
+    const L={u,intro:r.intro_he||'',phrases:(r.phrases||[]).filter(p=>enOK(p.en)).slice(0,4),pattern:r.pattern||null,listening:(r.listening||[]).filter(x=>enOK(x.en)&&(x.options_he||[]).length>=2).slice(0,3).map(x=>({en:x.en,opts:shuffle((x.options_he||[]).map((o,i)=>({t:o,ok:i===0})))})),questions:(r.questions||[]).slice(0,3),scores:[],listenOk:0,listenN:0};
     const t=today();
     L.warm=(await Mistakes.all(prof.id).catch(()=>[])).filter(m=>(m.due||t)<=t).slice(0,2);
     L.steps=[...(L.warm.length?['warm']:[]),'learn','recall',...(L.pattern&&L.pattern.fills?.length?['pattern']:[]),...(L.listening.length?['listen']:[]),'talk'];
@@ -1343,24 +1345,39 @@ Answer ONLY with JSON: {"cefr":"A1|A2|B1|B2|C1|C2: the CEFR level the learner's 
 }
 
 /* ================= pronunciation lab ================= */
+/* pronunciation lab: our own checked content, no AI needed, so every pair is a real English word pair */
+const LAB={
+ th:{how:'שמים את קצה הלשון בין השיניים הקדמיות ונושפים אוויר. ב־think הצליל בלי קול, וב־this עם קול, כלומר עם רטט בגרון. דוברי עברית אומרים לרוב ס או ט במקום th, ואז think נשמע כמו sink.',
+  pairs:[['think','sink'],['three','tree'],['thin','tin'],['mouth','mouse'],['they','day'],['thank','tank']],words:['think','three','mother','bath'],
+  stress:[['birthday',['birth','day'],0],['thirty',['thir','ty'],0],['together',['to','geth','er'],1]],sentence:'I think three of them are thirsty.'},
+ wv:{how:'ב־w מעגלים את השפתיים כמו לנשיקה, בלי לגעת בשיניים, ופותחים אותן אל התנועה הבאה. ב־v השיניים העליונות נוגעות בשפה התחתונה. בעברית אין w אמיתי, ולכן west יוצא לפעמים כמו vest.',
+  pairs:[['west','vest'],['wet','vet'],['wine','vine'],['worse','verse'],['wheel','veal'],['while','vile']],words:['water','very','window','voice'],
+  stress:[['wonderful',['won','der','ful'],0],['November',['No','vem','ber'],1],['vacation',['va','ca','tion'],1]],sentence:'We visited the village every winter.'},
+ ii:{how:'ב־ee של sheep התנועה ארוכה ומתוחה, עם שפתיים בחיוך. ב־i של ship התנועה קצרה ורפויה. בעברית יש רק צליל "אי" אחד, ולכן ship ו־sheep נשמעים אצלנו אותו דבר.',
+  pairs:[['ship','sheep'],['live','leave'],['sit','seat'],['fill','feel'],['hit','heat'],['bit','beat']],words:['sheep','ship','green','big'],
+  stress:[['difficult',['dif','fi','cult'],0],['between',['be','tween'],1],['finish',['fin','ish'],0]],sentence:'Please sit in this seat.'},
+ ae:{how:'ב־cat פותחים את הפה רחב ומורידים את הלסת, צליל שבין "א" ל"אֶ". ב־cut זה "א" קצר ורפוי, והפה פתוח פחות. דוברי עברית אומרים את שניהם כמו "א" רגיל.',
+  pairs:[['cat','cut'],['bag','bug'],['hat','hut'],['cap','cup'],['ran','run'],['match','much']],words:['apple','black','cup','sun'],
+  stress:[['happy',['hap','py'],0],['family',['fam','i','ly'],0],['umbrella',['um','brel','la'],1]],sentence:'The black cat ran under the bus.'},
+ r:{how:'ב־r האמריקאי מסלסלים את קצה הלשון אחורה בלי לגעת בחך, והגרון לא משתתף. ה־ר העברית נאמרת בגרון, ולכן היא נשמעת זרה באנגלית. בסוף מילה כמו car האמריקאים מבטאים r רך, והבריטים כמעט לא מבטאים אותו.',
+  pairs:[['right','light'],['read','lead'],['rock','lock'],['road','load'],['grass','glass'],['pray','play']],words:['red','car','three','bird'],
+  stress:[['tomorrow',['to','mor','row'],1],['remember',['re','mem','ber'],1],['library',['li','brar','y'],0]],sentence:'Robert drove the red car to the river.'},
+ ed:{how:'אחרי צליל בלי קול, כמו p, k, s, sh או ch, הסיומת ed נשמעת כמו t: walked. אחרי צליל עם קול היא נשמעת כמו d: played. רק אחרי t או d מוסיפים הברה: wanted, needed. הטעות הנפוצה היא להוסיף הברה לכל מילה, כמו walk-ed.',
+  endings:{opts:[['t','/t/','כמו ט, בלי הברה נוספת'],['d','/d/','כמו ד, בלי הברה נוספת'],['id','/ɪd/','הברה נוספת: אִד']],items:[['played','d'],['walked','t'],['wanted','id'],['cleaned','d'],['watched','t'],['needed','id']]},
+  words:['played','worked','started','lived'],stress:[['visited',['vis','it','ed'],0],['decided',['de','ci','ded'],1],['finished',['fin','ished'],0]],sentence:'I walked home, cooked dinner and watched a movie.'},
+ s:{how:'אחרי צליל בלי קול, כמו t, k או p, הסיומת s נשמעת כמו ס: cats. אחרי צליל עם קול היא נשמעת כמו ז: dogs. אחרי s, z, sh או ch מוסיפים הברה: boxes, watches.',
+  endings:{opts:[['s','/s/','כמו ס'],['z','/z/','כמו ז'],['iz','/ɪz/','הברה נוספת: אִז']],items:[['cats','s'],['dogs','z'],['boxes','iz'],['books','s'],['cars','z'],['buses','iz']]},
+  words:['cats','dogs','watches','plays'],stress:[['oranges',['or','an','ges'],0],['potatoes',['po','ta','toes'],1],['glasses',['glass','es'],0]],sentence:'She buys apples, bananas and peaches.'},
+ stress:{how:'בעברית ההטעמה היא בדרך כלל בסוף המילה. באנגלית היא זזה, ובהרבה מילים היא בהתחלה. ההברה המוטעמת ארוכה, חזקה וגבוהה יותר, והשאר מתקצרות. הטעמה במקום הלא נכון מקשה להבין אותך יותר מצליל לא מדויק.',
+  words:['banana','hotel','computer','photograph'],stress:[['photograph',['pho','to','graph'],0],['photography',['pho','tog','ra','phy'],1],['banana',['ba','na','na'],1],['computer',['com','pu','ter'],1],['hotel',['ho','tel'],1],['interesting',['in','ter','est','ing'],0]],sentence:'The hotel has a computer and a piano.'}
+};
 async function lab(sound){
-  if(needAI())return;
   sessionStart=Date.now();
-  ld('מעבדת הגייה: '+sound.t,'מכין תרגול…',()=>goTab('practice'));
-  try{
-    const r=await ask(`${learnerCtx()}
-Build a pronunciation drill for this sound or contrast that is hard for Hebrew speakers: ${sound.t} (${sound.s}).
-Answer ONLY with JSON:
-{"how_he":"2-3 Hebrew sentences: exactly how to make the sound (tongue, lips, teeth, voice, vowel length) and the typical Hebrew-speaker mistake",
-"pairs":[{"a":"word","b":"minimal-pair word"}],
-"words":["word with the sound"],
-"stress":[{"word":"a 2-3 syllable word","syllables":["syl","la","ble"],"stressed":0}],
-"sentence":"one short natural sentence full of the sound"}
-5 pairs (for a non-contrast sound, pair a correct and a typical wrong pronunciation spelling-alike word), 4 words, 3 stress items, ${['A1','A2'].includes(prof.level||'A2')?'simple':'everyday'} vocabulary.`);
-    const S={sound,how:r.how_he||'',pairs:(r.pairs||[]).slice(0,5),words:(r.words||[]).slice(0,4),stress:(r.stress||[]).filter(x=>x&&x.syllables&&x.syllables.length>1).slice(0,3),sentence:r.sentence||'',stage:0,i:0,ok:0,n:0};
-    S.stages=['intro',...(S.pairs.length?['pairs']:[]),...(S.words.length?['words']:[]),...(S.stress.length?['stress']:[]),...(S.sentence?['sentence']:[])];
-    labStep(S);
-  }catch(e){shell({title:'מעבדת הגייה',back:()=>goTab('practice'),mode:'none'});show([el('div',{class:'card'},el('p',{class:'err',text:errText(e)}),el('button',{class:'primary',onclick:()=>lab(sound)},'לנסות שוב'))])}
+  const D=LAB[sound.id]||LAB.th;const ok=w=>/^[a-z' ]+$/i.test(w);
+  const pairs=shuffle((D.pairs||[]).filter(([a,b])=>ok(a)&&ok(b)&&a!==b)).slice(0,5).map(([a,b])=>({a,b}));
+  const S={sound,how:D.how,pairs,endings:D.endings?{opts:D.endings.opts,items:shuffle(D.endings.items).slice(0,5)}:null,words:D.words.filter(ok),stress:shuffle(D.stress.map(([word,syllables,stressed])=>({word,syllables,stressed}))).slice(0,3),sentence:D.sentence,stage:0,i:0,ok:0,n:0};
+  S.stages=['intro',...(S.pairs.length?['pairs']:[]),...(S.endings?['endings']:[]),'words',...(S.stress.length?['stress']:[]),'sentence'];
+  labStep(S);
 }
 function labStep(S){
   const st=S.stages[S.stage];
@@ -1378,6 +1395,13 @@ function labStep(S){
     const f=foot('המשך',()=>nextI(S.pairs.length),false);
     const ch=el('div',{class:'grid2',style:'grid-template-columns:repeat(2,minmax(0,1fr))'},['a','b'].map(k=>el('button',{class:'mode',style:'min-height:90px;align-items:center;justify-content:center',onclick:e=>{if(ch.dataset.done)return;ch.dataset.done=1;S.n++;const b=e.currentTarget;if(k===target){S.ok++;b.style.background='var(--okbg)';skill('listen',95)}else{b.style.background='var(--badbg)';skill('listen',30);ch.children[target==='a'?0:1].style.background='var(--okbg)'}f.btn.disabled=false}},el('b',{class:'ltr',style:'font-size:24px',text:p[k]}))));
     show([bar,el('b',{text:'איזו מילה שמעתם?'}),el('div',{class:'flash',style:'min-height:140px'},el('div',{class:'row center'},el('button',{class:'primary',onclick:()=>say(word,.85)},icon('vol'),'להשמיע'),el('button',{class:'outline',onclick:()=>say(word,.65)},icon('slow'),'לאט')),el('div',{class:'small muted',text:'זוג '+(S.i+1)+' מתוך '+S.pairs.length})),el('div',{style:'margin-top:14px'},ch),f.node]);
+    setTimeout(()=>say(word,.85),300);return;
+  }
+  if(st==='endings'){
+    const it=S.endings.items[S.i];const [word,ans]=it;
+    const f=foot('המשך',()=>nextI(S.endings.items.length),false);
+    const ch=el('div',{class:'list'},S.endings.opts.map(([k,ipa,he])=>el('button',{class:'opt','data-noic':'1',onclick:e=>{if(ch.dataset.done)return;ch.dataset.done=1;S.n++;const b=e.currentTarget;if(k===ans){S.ok++;b.classList.add('on');b.style.background='var(--okbg)';skill('listen',95)}else{b.style.background='var(--badbg)';skill('listen',30);[...ch.children][S.endings.opts.findIndex(o=>o[0]===ans)].style.background='var(--okbg)'}say(word,.85);f.btn.disabled=false}},el('b',{dir:'ltr',text:ipa}),el('small',{text:he}))));
+    show([bar,el('b',{text:'איך נשמעת הסיומת?'}),el('div',{class:'flash',style:'min-height:140px'},el('div',{class:'en',style:'font-size:34px',text:word}),el('div',{class:'row center'},el('button',{class:'primary',onclick:()=>say(word,.85)},icon('vol'),'להשמיע'),el('button',{class:'outline',onclick:()=>say(word,.6)},icon('slow'),'לאט')),el('div',{class:'small muted',text:'מילה '+(S.i+1)+' מתוך '+S.endings.items.length})),el('div',{style:'margin-top:14px'},ch),f.node]);
     setTimeout(()=>say(word,.85),300);return;
   }
   if(st==='words'){
@@ -1478,7 +1502,7 @@ async function newWords(topic,btn){
   try{
     const have=(await Words.all(prof.id).catch(()=>[])).map(w=>w.en).slice(-60).join(', ');
     const r=await ask(`${learnerCtx()} Give 8 useful spoken American English words or short phrases about "${topic}". Avoid these: ${have||'none'}. Answer ONLY with JSON: {"words":[{"en":"...","he":"Hebrew meaning","example":"short natural English example sentence"}]}`);
-    let n=0;for(const w of (r.words||[]))if(await addWord(w))n++;
+    let n=0;for(const w of (r.words||[]).filter(w=>enOK(w.en)))if(await addWord(w))n++;
     toast('נוספו '+n+' מילים על '+topic);cards();
   }catch(e){btn.textContent=topic;btn.disabled=false;toast(errText(e))}
 }
@@ -1491,7 +1515,7 @@ async function sentences(opt={}){
   ld('קריאה בקול','מכין משפטים…',()=>goTab('practice'));
   try{
     const r=await ask(`${learnerCtx()} Write 5 short natural American English sentences about "${st.topic}", useful in daily speech, getting slightly harder. Answer ONLY with JSON: {"sentences":[{"en":"...","he":"Hebrew translation"}]}`);
-    st.list=(r.sentences||[]).filter(s=>s&&s.en).slice(0,5);
+    st.list=(r.sentences||[]).filter(x=>enOK(x.en)).filter(s=>s&&s.en).slice(0,5);
     if(!st.list.length)throw {code:'empty'};
     sentenceStep(st);
   }catch(e){shell({title:'קריאה בקול',back:()=>goTab('practice'),mode:'none'});show([el('div',{class:'card'},el('p',{class:'err',text:errText(e)}),el('button',{class:'primary',onclick:()=>sentences(opt)},'לנסות שוב'))])}
