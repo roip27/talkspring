@@ -21,15 +21,16 @@ button.g{background:#2f2443}
 <button data-t="Great job! Your pronunciation is really improving.">כל הכבוד</button>
 <button class="g" id="lis">מקשיבה</button>
 </div>
-<div class="row"><label>מקור הקול: <select id="mode" style="min-height:40px"><option value="dev">קול המכשיר (חינם, בלי מפתח)</option><option value="ai">קול AI של Gemini</option></select></label></div>
+<div class="row"><label>מקור הקול: <select id="mode" style="min-height:40px"><option value="kokoro">הקול של מאיה (Kokoro af_heart)</option><option value="dev">קול המכשיר (חינם, בלי מפתח)</option><option value="ai">קול AI של Gemini</option></select></label></div>
 <div class="row" id="airow" hidden><label>קול: <select id="gv" style="min-height:40px"><option>Kore</option><option>Aoede</option><option>Leda</option><option>Zephyr</option><option>Despina</option><option>Sulafat</option></select></label>
 <label id="keyrow" hidden>מפתח Gemini: <input type="password" id="key" autocomplete="off" style="min-height:40px" placeholder="רק אם אין מפתח שמור"></label></div>
 <div class="row"><label>קול: <select id="vs" style="min-height:40px;max-width:260px"></select></label></div>
 <div class="row"><label>כיוונון שפתיים: <input type="range" id="off" min="-250" max="250" step="10" value="0"> <output id="offv">0 ms</output></label></div>
 <div class="row" id="pick" hidden><label>קובץ המודל (‎.glb‎): <input type="file" id="f" accept=".glb"></label></div></div>
 <script type="module">
-import * as M from '../maya.js?v=6';
+import * as M from '../maya.js?v=7';
 import {speakBuffer} from '../gtts.js?v=1';
+import * as K from '../ktts.js?v=1';
 const st=document.getElementById('st');
 function go(url){const t0=performance.now();st.textContent='טוען…';
  M.mount(document.getElementById('stage'),{url}).then(()=>{st.textContent='מוכנה ('+Math.round(performance.now()-t0)+'ms)';window.__ok=true})
@@ -45,7 +46,7 @@ document.getElementById('off').oninput=e=>{M.setOffset(+e.target.value);document
 let actx=null;const cache=new Map();
 function savedKey(){try{return (JSON.parse(localStorage.getItem('fluent-settings-v1')||'{}').key)||''}catch(e){return ''}}
 const modeSel=document.getElementById('mode');
-modeSel.onchange=()=>{const ai=modeSel.value==='ai';document.getElementById('airow').hidden=!ai;document.getElementById('keyrow').hidden=!ai||!!savedKey();document.getElementById('vs').parentNode.parentNode.hidden=ai};
+modeSel.onchange=()=>{const ai=modeSel.value==='ai';if(modeSel.value==='kokoro')prepK();document.getElementById('airow').hidden=!ai;document.getElementById('keyrow').hidden=!ai||!!savedKey();document.getElementById('vs').parentNode.parentNode.hidden=ai};
 async function sayAI(text){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')await actx.resume();
  const voice=document.getElementById('gv').value,key=savedKey()||document.getElementById('key').value;
  if(!key){st.textContent='צריך מפתח Gemini. אפשר להקליד אותו בשדה למעלה, הוא לא נשמר.';return}
@@ -53,7 +54,14 @@ async function sayAI(text){actx=actx||new (window.AudioContext||window.webkitAud
  try{let r=cache.get(ck);if(!r){r=await speakBuffer(actx,text,{key,voice});cache.set(ck,r)}
   st.textContent='מדברת ('+r.model+', '+Math.round(performance.now()-t0)+'ms)';await M.sayAudio(text,r.buf,actx);st.textContent='קול AI: '+voice+' · '+r.model}
  catch(e){st.textContent='הקול של Gemini לא הגיע: '+(e.code||'')+' '+(e.detail||e.message||'');window.__ttsErr=e}}
-function say(text){if(modeSel.value==='ai')return sayAI(text);st.textContent='מדברת…';M.say(text,{voice:chosen,rate:.97}).then(()=>{const d=M._dbg();st.textContent='קול: '+((chosen&&chosen.name)||(d&&d.voiceName)||'ברירת מחדל')})}
+let kStat={};function prepK(){const t0=performance.now();K.onProgress(p=>{if(p<100)st.textContent='מורידה את הקול של מאיה… '+p+'%'});
+ K.load().then(()=>{kStat.load=Math.round(performance.now()-t0);st.textContent='הקול של מאיה מוכן ('+(kStat.load/1000).toFixed(1)+' שניות)';window.__kStat=kStat}).catch(e=>{st.textContent='הקול של מאיה לא נטען: '+(e.message||e);window.__kErr=String(e)})}
+async function sayK(text){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')await actx.resume();
+ const parts=K.sentences(text);let next=null;const gen=s=>{const t0=performance.now();return K.speakBuffer(actx,s,{voice:'af_heart',speed:.92}).then(b=>{(kStat.gen=kStat.gen||[]).push([Math.round(performance.now()-t0),Math.round(b.duration*1000)]);window.__kStat=kStat;return b})};
+ st.textContent='מכינה…';next=gen(parts[0]);
+ for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?gen(parts[i+1]):null;st.textContent='מדברת';await M.sayAudio(parts[i],buf,actx)}
+ st.textContent='הקול של מאיה · Kokoro af_heart'}
+function say(text){if(modeSel.value==='kokoro')return sayK(text).catch(e=>{st.textContent='שגיאה: '+(e.message||e)});if(modeSel.value==='ai')return sayAI(text);st.textContent='מדברת…';M.say(text,{voice:chosen,rate:.97}).then(()=>{const d=M._dbg();st.textContent='קול: '+((chosen&&chosen.name)||(d&&d.voiceName)||'ברירת מחדל')})}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>say(b.dataset.t));
 document.getElementById('lis').onclick=()=>M.state('listening');
 window.__M=M;window.__say=say;
