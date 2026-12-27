@@ -6,9 +6,9 @@
 <title>TalkSpring · אנגלית מדוברת</title>
 <meta name="claude:search" content="אפליקציה משפחתית ללימוד אנגלית מדוברת מעברית: מסלול של 40 יחידות לפי רמות CEFR, שיעורים בחמישה שלבים, שיחה קולית עם דמות מונפשת, מעבדת הגייה, מחברת טעויות, כרטיסיות עם חזרה מרווחת ומדדי מיומנות. מסך נקי ומודרני עם סרגל לשוניות, בדומה לאפליקציות מורה AI לשפות.">
 <meta name="theme-color" content="#f6f4ff">
-<link rel="manifest" href="manifest3.webmanifest?v=3.4.1">
-<link rel="icon" href="icon3-192.png?v=3.4.1">
-<link rel="apple-touch-icon" href="apple-touch-icon3.png?v=3.4.1">
+<link rel="manifest" href="manifest3.webmanifest?v=3.5.0">
+<link rel="icon" href="icon3-192.png?v=3.5.0">
+<link rel="apple-touch-icon" href="apple-touch-icon3.png?v=3.5.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -356,6 +356,14 @@ body.vc-on main{padding-top:8px}
 .sheet-bg{position:fixed;inset:0;z-index:60;background:rgb(15 23 42/.45);display:flex;align-items:flex-end}
 .sheet-bg .sheet{background:var(--bg,#f6f4ff);width:100%;max-height:88dvh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
 .sheet-bg .sheet h3{margin:0;text-align:center}
+.bridge{align-self:stretch;background:#fff7ed;border:2px solid #fdba74;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;text-align:start}
+.bridge.ok{background:#ecfdf5;border-color:#6ee7b7}
+.bridge .en.big{direction:ltr;text-align:left;font-size:20px;font-weight:700;color:var(--ink);display:block;margin:2px 0}
+.bridge .chip{display:inline-block;margin:4px 0 0 6px;padding:2px 10px;border-radius:99px;background:var(--surface);border:1px solid var(--line)}
+.bridge .st{font-weight:700;color:#9a3412;margin-top:6px}.bridge.ok .st{color:#047857}
+.bridge .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.bridge .tools button{min-height:44px}
+.retry-ask{color:var(--primary);font-weight:700;margin:6px 0 0}
+.vc-fix.ok{color:#047857;font-weight:700}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/","talkinghead":"https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.8.2/modules/talkinghead.mjs"}}</script>
 </head>
@@ -397,7 +405,7 @@ body.vc-on main{padding-top:8px}
 </div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="curriculum.js?v=3.4.1"></script>
-<script src="app.js?v=3.4.1"></script>
+<script src="curriculum.js?v=3.5.0"></script>
+<script src="app.js?v=3.5.0"></script>
 </body>
 </html>

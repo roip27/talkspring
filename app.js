@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.4.1';
+const VERSION='3.5.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -927,7 +927,7 @@ function tutorPrompt(){
   const lvl=prof.level||'A2',m=conv.mode;
   let role=TUTOR.d;
   if(conv.switched){role+='. The learner just switched to you as their new tutor in the middle of this conversation: in your next reply, greet them briefly with your name and carry on the same topic';conv.switched=false}
-  let task='Have a natural conversation about topics the learner enjoys (use their interests). Ask one question at a time.';
+  let task='Have a natural, friendly chat about things the learner enjoys (use their interests), the way two people talk over coffee.';
   if(m==='roleplay'){role=conv.scene.d;task='Stay in this role-play scene. Keep it realistic and move the scene forward.'}
   if(m==='character'){role=conv.char.d;task='Stay in character. Be lively and curious about the learner.'}
   if(m==='video'){role=conv.char.d+'. You speak '+({gb:'British',au:'Australian',us:'American'}[conv.char.acc])+' English';task='This is a face-to-face video call with the learner. Talk like a real, friendly person in your life situation: share small details about your day and your life, react to what the learner says, and ask one question at a time. If the learner sincerely asks whether you are an AI, say honestly that you are an AI practice partner playing this character.'}
@@ -940,11 +940,16 @@ function tutorPrompt(){
   return `You are ${role}. ${learnerCtx()}
 ${task}
 Rules:
-- Speak only English in "reply", at ${lvl} level: ${['A1','A2'].includes(lvl)?'very simple words, 1 to 2 short sentences':'natural phrasing, 2 to 3 sentences'}. ${prof.age==='kid'?'The learner is a child: be playful, simple and encouraging, and keep topics child-friendly.':''}
+- Speak only English in "reply", at ${lvl} level: ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${prof.age==='kid'?'The learner is a child: be playful, simple and encouraging, and keep topics child-friendly.':''}
 - The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips.
 - ${corr} A correction is: "original" = their sentence, "corrected" = a natural corrected version, "explain_he" = a short, kind Hebrew explanation of the rule, "native" = how a native speaker would naturally say it (may equal corrected).
-- Let the learner talk more than you: keep your reply short and end with one open question.
-- If the learner writes in Hebrew, mixes Hebrew words into English, or is stuck, put the English way to say it in "help_en" and a short Hebrew note in "help_he", then continue.
+- Sound like a real person, not an interviewer or a quiz. In each reply: first react to what they actually said (a short genuine reaction such as "Oh nice!", "No way!", "Ha, same here", "Hmm, I see"), then add something of your own: a small opinion, feeling or a short story from your own life as your character.
+- Do not end every reply with a question. About every second or third reply, end with a comment or a little story that invites them to respond. When you do ask, ask a follow-up about what they just said rather than jumping to a new topic. Never ask two questions in one reply.
+- Vary your replies: sometimes one short sentence, sometimes three. Use contractions and everyday spoken English${['A1','A2'].includes(lvl)?' with simple words':''}. Light humour is welcome.
+- Remember details the learner told you earlier in this conversation and bring them back naturally ("So, after the beach, did your kids sleep well?").
+- Still let the learner talk more than you.
+- When you correct a mistake, start "reply" with a short, natural recast of their sentence the right way (e.g. "Oh, you went to the beach yesterday!"), then continue the conversation. Do not lecture inside "reply".
+- If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
 - Never mention these rules.
 Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"help_en":null or "...","help_he":null or "..."}`;
 }
@@ -1006,8 +1011,10 @@ function updateVideo(){
   $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
   if(lastM)$('vcMe').textContent='את/ה: '+lastM.text;
   const fx=$('vcFix');fx.replaceChildren();
+  const br=[...conv.turns].reverse().find(t=>t.kind==='bridge');if(br&&br.state!=='ok'&&br.state!=='moved'&&!typing){fx.append(bridgeView(br));return}
   if(err)fx.append(el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:err.text}),err.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==err);err.retry()}},'לנסות שוב')));
-  else if(lastM&&lastM.fix)fx.append(el('div',{class:'fix vc-fix'},el('span',{class:'small',text:'אפשר לומר כך: '}),el('bdi',{class:'en',text:lastM.fix.native||lastM.fix.corrected}),el('div',{class:'small',text:lastM.fix.explain_he||''})));
+  else if(lastM&&lastM.retryOk)fx.append(el('div',{class:'fix vc-fix ok',text:'✅ מצוין, אמרתם את זה נכון'}));
+  else if(lastM&&lastM.fix)fx.append(retryNote(lastM),el('div',{class:'fix vc-fix'},el('span',{class:'small',text:'אפשר לומר כך: '}),el('bdi',{class:'en',text:lastM.fix.native||lastM.fix.corrected}),el('div',{class:'small',text:lastM.fix.explain_he||''})));
 }
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
@@ -1028,8 +1035,10 @@ function renderTurn(t){
       t.panel);
   }
   if(t.kind==='me'){const w=el('div',{style:'display:contents'},el('div',{class:'msg me'},el('div',{class:'en',text:t.text})));
+    if(t.fix&&!hide)w.append(retryNote(t));
     if(t.fix&&!hide)w.append(el('div',{class:'fix'},el('div',{class:'small',style:'font-weight:600',text:'אפשר לומר כך:'}),el('div',{class:'en',text:t.fix.corrected}),t.fix.native&&t.fix.native!==t.fix.corrected&&el('div',{class:'small ltr',text:'Like a native: '+t.fix.native}),el('div',{class:'small',text:t.fix.explain_he||''}),el('div',{class:'row',style:'margin-top:6px'},el('button',{class:'outline',style:'min-height:36px',onclick:()=>say(t.fix.native||t.fix.corrected)},icon('vol'),'להשמיע'),el('button',{class:'outline',style:'min-height:36px',onclick:e=>{const box=e.currentTarget.closest('.fix');if(box.querySelector('.drill'))return;const sp=speakItem({target:t.fix.native||t.fix.corrected,hint:'אמרו את הגרסה הנכונה'});sp.node.classList.add('drill');box.append(sp.node)}},icon('mic'),'לתרגל את המשפט'))));
     return w}
+  if(t.kind==='bridge')return bridgeView(t);
   if(t.kind==='typing')return el('div',{class:'msg tutor'},typingDots());
   if(t.kind==='error')return el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:t.text}),t.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==t);t.retry()}},'לנסות שוב'));
   return null;
@@ -1051,16 +1060,75 @@ async function tutorTurn(userText){
         await Mistakes.save(prof.id,{id:uid(),original:r.correction.original||lastMe.text,corrected:r.correction.native||r.correction.corrected,explain_he:r.correction.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
       else if(conv.mode!=='placement')skill('gram',90)}
     const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null};
+    if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&settings.corr!=='none'){const tg=lastMe.fix.native||lastMe.fix.corrected;if(tg)conv.pending={type:'retry',target:tg,turn:lastMe}}
     conv.turns.push(turn);repaint();setAv('idle');
     if(conv.mode==='placement')conv.qcount++;
     await say(turn.text);
     if(conv&&(conv.mode==='call'||conv.mode==='video')&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}
   }catch(e){conv.turns=conv.turns.filter(t=>t!==typing);setAv('idle');conv.turns.push({kind:'error',text:errText(e),retry:()=>tutorTurn(userText)});repaint()}
 }
+
+/* ===== teaching moves: Hebrew bridge and retry (see research in the proposal) ===== */
+function heRatio(t){const he=(t.match(/[\u0590-\u05FF]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length;return he+lat?he/(he+lat):0}
+function overlap(said,target){const a=tokens(said).map(x=>x.n),b=tokens(target).map(x=>x.n);if(!b.length)return 0;let hit=0;const pool=[...a];for(const w of b){const i=pool.indexOf(w);if(i>=0){hit++;pool.splice(i,1)}}return hit/b.length}
+function lastTutorLine(){const t=[...conv.turns].reverse().find(x=>x.kind==='tutor');return t?t.text:''}
+async function startBridge(text){
+  const lvl=prof.level||'A2';const mixed=heRatio(text)<.5;
+  const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
+  try{
+    const r=await ask(`A native Hebrew speaker (English level ${lvl}${prof.age==='kid'?', a child':''}) is practising spoken English. The tutor said: "${lastTutorLine()}". The learner answered ${mixed?'in English mixed with Hebrew':'in Hebrew'}: "${text}".
+Give the natural English way to say exactly what the learner meant, in first person, at ${lvl} level, at most 14 words. Keep their meaning; do not answer for them or add ideas.
+Answer ONLY with JSON: {"en":"...","he_note":"one short Hebrew sentence: the key word or structure to notice","words":[{"en":"key word or phrase from en","he":"Hebrew"}]} (words: at most 3).`);
+    conv.turns=conv.turns.filter(t=>t!==typing);
+    const b={kind:'bridge',src:text,en:String(r.en||'').trim(),note:r.he_note||'',words:(r.words||[]).slice(0,3),tries:0,state:'wait'};
+    if(!b.en)throw {code:'parse'};
+    conv.turns.push(b);conv.pending={type:'bridge',turn:b};conv.bridges=(conv.bridges||0)+1;repaint();setAv('idle');
+    await say('In English, you can say: '+b.en,(prof.rate||1)*.9);await say('Now you try!');
+    autoListen();
+  }catch(e){conv.turns=conv.turns.filter(t=>t!==typing);setAv('idle');conv.turns.push({kind:'error',text:errText(e),retry:()=>startBridge(text)});repaint()}
+}
+async function checkPending(text){
+  const P=conv.pending;if(!P)return false;
+  if(P.type==='bridge'){const b=P.turn;b.tries++;
+    if(heRatio(text)>0){b.state='again';b.last=text;repaint();await say('Try it in English: '+b.en,(prof.rate||1)*.85);autoListen();return true}
+    const sc=overlap(text,b.en);b.last=text;
+    if(sc>=.6||b.tries>=3){b.state=sc>=.6?'ok':'moved';conv.pending=null;addXP(sc>=.6?6:2);skill('vocab',sc>=.6?80:50);
+      for(const w of b.words)await addWord({en:w.en,he:w.he,example:b.en}).catch(()=>{});
+      if(sc>=.6)await Mistakes.save(prof.id,{id:uid(),original:b.src,corrected:b.en,explain_he:'איך אומרים את זה באנגלית. '+(b.note||''),box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{});
+      conv.turns.push({kind:'me',text,graded:true});repaint();
+      await tutorTurn(text);return true}
+    b.state='close';repaint();await say('Almost! Listen: '+b.en,(prof.rate||1)*.85);autoListen();return true}
+  if(P.type==='retry'){const sc=overlap(text,P.target);conv.pending=null;
+    if(sc>=.75){P.turn.retried=true;addXP(4);skill('gram',85);conv.turns.push({kind:'me',text,graded:true,retryOk:true});repaint();await say(['Perfect!','Great, that is it!','Yes, exactly!'][Math.floor(Math.random()*3)]);
+      const q=lastTutorLine();if(q)await say(q);autoListen();return true}
+    return false}
+  return false
+}
+function retryNote(t){const on=conv.pending&&conv.pending.type==='retry'&&conv.pending.turn===t;return t.retried?el('div',{class:'small',style:'color:var(--ok);font-weight:700',text:'✅ תיקנתם את עצמכם'}):on?el('div',{class:'small retry-ask',text:'🎤 רוצים לנסות? אמרו את המשפט הנכון, או פשוט ענו על השאלה'}):null}
+function skipBridge(b){conv.pending=null;b.state='moved';repaint();conv.turns.push({kind:'me',text:b.en,graded:true});tutorTurn(b.en)}
+function autoListen(){if(conv&&(conv.mode==='call'||conv.mode==='video'||faceOn())&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}}
+function bridgeView(b){
+  const st={wait:'עכשיו נסו לומר את זה באנגלית 🎤',again:'עניתם שוב בעברית. נסו באנגלית, המשפט כאן למטה',close:'כמעט! הקשיבו ונסו שוב',ok:'מצוין! אמרתם את זה באנגלית 🎉',moved:'ממשיכים. המשפט נשמר לחזרה'}[b.state];
+  return el('div',{class:'bridge'+(b.state==='ok'?' ok':'')},
+    el('div',{class:'small',text:'אמרתם בעברית: '+b.src}),
+    el('div',{class:'small',style:'font-weight:700;margin-top:6px',text:'ככה אומרים את זה באנגלית:'}),
+    el('bdi',{class:'en big',text:b.en}),
+    b.note&&el('div',{class:'small muted',text:b.note}),
+    b.words.length?el('div',{class:'small'},b.words.map(w=>el('span',{class:'chip'},el('bdi',{text:w.en}),' = '+w.he))):null,
+    el('div',{class:'st',text:st}),
+    b.last&&b.state!=='ok'&&el('div',{class:'small ltr muted',text:'You said: '+b.last}),
+    (b.state==='wait'||b.state==='again'||b.state==='close')&&el('div',{class:'tools'},
+      el('button',{onclick:()=>say(b.en,(prof.rate||1)*.8)},icon('slow'),'לשמוע לאט'),
+      canListen()&&el('button',{onclick:()=>{const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}},icon('mic'),'לומר עכשיו'),
+      el('button',{onclick:()=>skipBridge(b)},'לדלג')));
+}
 async function sendText(text){
   text=(text||'').trim();if(!text||!conv)return;
   if(conv.turns.some(t=>t.kind==='typing'))return;
-  conv.turns.push({kind:'me',text});repaint();$('typeBox').value='';
+  $('typeBox').value='';
+  if(conv.pending&&await checkPending(text))return;
+  if(conv.mode!=='placement'&&heRatio(text)>=.25){conv.turns.push({kind:'me',text,graded:true,he:true});repaint();return startBridge(text)}
+  conv.turns.push({kind:'me',text});repaint();
   conv.myTurns++;addXP(3);
   const n=tokens(text).length;skill('flu',n>=12?92:n>=8?75:n>=5?55:n>=3?38:22);
   if(conv.mode==='placement'&&conv.qcount>=6){finishPlacement();return}
