@@ -51,7 +51,7 @@ function headGeometry(L) {
 }
 
 function skinMat(c, vc) {
-  return new THREE.MeshPhysicalMaterial({ color: vc ? '#ffffff' : col(c), vertexColors: !!vc, roughness: .55, sheen: .5, sheenRoughness: .6, sheenColor: col('#ffd2c2'), specularIntensity: .35, envMapIntensity: .55 });
+  return new THREE.MeshPhysicalMaterial({ color: vc ? '#ffffff' : col(c), vertexColors: !!vc, roughness: .58, sheen: .25, sheenRoughness: .7, sheenColor: col('#ffcbb5'), specularIntensity: .3 });
 }
 const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: col(c), roughness: .7, ...o });
 
@@ -89,7 +89,7 @@ function lock(points, w, m) {
 
 function hairMats(c, n = 4) {
   const b = col(c), out = [];
-  for (let i = 0; i < n; i++) { const h = b.clone().offsetHSL(0, 0, (i - n / 2) * .025); out.push(new THREE.MeshPhysicalMaterial({ color: h, roughness: .42, sheen: 1, sheenRoughness: .35, sheenColor: h.clone().lerp(col('#ffffff'), .35), envMapIntensity: .6 })) }
+  for (let i = 0; i < n; i++) { const h = b.clone().offsetHSL(0, 0, (i - n / 2) * .025); out.push(new THREE.MeshPhysicalMaterial({ color: h, roughness: .5, sheen: .45, sheenRoughness: .4, sheenColor: h.clone().lerp(col('#ffffff'), .12) })) }
   return out;
 }
 
@@ -99,7 +99,7 @@ function buildCharacter(look) {
   const root = new THREE.Group(), body = new THREE.Group(), headPivot = new THREE.Group(), head = new THREE.Group();
   root.add(body); body.add(headPivot); headPivot.position.set(0, 1.58, 0); headPivot.add(head);
   const skinV = skinMat(L.skin, true), skin = skinMat(L.skin), HM = hairMats(L.hair);
-  const shirtM = new THREE.MeshPhysicalMaterial({ color: col(L.shirt), roughness: .9, sheen: .8, sheenRoughness: .9, sheenColor: col(L.shirt).lerp(col('#ffffff'), .3) });
+  const shirtM = new THREE.MeshPhysicalMaterial({ color: col(L.shirt), roughness: .88, sheen: .25, sheenRoughness: .9, sheenColor: col(L.shirt).lerp(col('#ffffff'), .15) });
 
   const prof = [[0, -1.2], [1.0, -1.2], [1.12, -.6], [1.08, .05], [.92, .38], [.55, .58], [.3, .66], [0, .68]].map(([r, y]) => new THREE.Vector2(r, y));
   const torso = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), shirtM); torso.scale.set(1, 1, .58); torso.position.set(0, .2, -.05); body.add(torso);
@@ -113,9 +113,9 @@ function buildCharacter(look) {
   }
 
   const eyes = [], lids = [];
-  const sclera = new THREE.MeshPhysicalMaterial({ color: col('#f6f1ea'), roughness: .35, envMapIntensity: .4 });
+  const sclera = new THREE.MeshPhysicalMaterial({ color: col('#efe8df'), roughness: .4 });
   const irisM = new THREE.MeshStandardMaterial({ map: irisTexture(L.iris), roughness: .5 });
-  const cornea = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: .12, roughness: 0, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.2, depthWrite: false });
+  const cornea = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: .05, roughness: 0, clearcoat: 1, clearcoatRoughness: 0, depthWrite: false });
   const lashM = std('#120c0a', { roughness: .6 });
   const lidSkin = skinMat(col(L.skin).multiplyScalar(.97));
   for (const s of [-1, 1]) {
@@ -205,11 +205,11 @@ export class Toon {
   constructor(el, look) {
     this.el = el; this.look = look;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
+    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .95;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     el.appendChild(r.domElement); r.domElement.style.cssText = 'width:100%;height:100%;display:block';
     const sc = this.scene = new THREE.Scene();
-    const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
+    const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture; sc.environmentIntensity = .28; pm.dispose();
     this.camera = new THREE.PerspectiveCamera(22, 1, .1, 50); this.camera.position.set(0, 1.55, 9.6); this.camera.lookAt(0, 1.32, 0);
     sc.add(new THREE.HemisphereLight(0xfff4ea, 0x5d5078, .55));
     const key = new THREE.DirectionalLight(0xfff0e2, 2.6); key.position.set(2.2, 4.2, 5.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -2.2, bottom: -2.2, right: 2.2, top: 2.2, near: 2, far: 14 }); key.shadow.camera.updateProjectionMatrix(); key.shadow.radius = 6; key.shadow.bias = -.0008; key.shadow.normalBias = .02; sc.add(key);
