@@ -121,8 +121,8 @@ function buildCharacter(look) {
     const eye = new THREE.Group(); eye.position.set(.31 * s, .04, .65); head.add(eye);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(.215, 48, 36), sclera); eye.add(ball);
     const look = new THREE.Group(); eye.add(look);
-    const iris = new THREE.Mesh(new THREE.CircleGeometry(.125, 56), irisM); iris.position.z = .2; look.add(iris);
-    const glint = new THREE.Mesh(new THREE.CircleGeometry(.02, 20), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .95 })); glint.position.set(.045, .055, .205); look.add(glint);
+    const iris = new THREE.Mesh(new THREE.CircleGeometry(.125, 56), irisM); iris.position.z = .217; look.add(iris);
+    const glint = new THREE.Mesh(new THREE.CircleGeometry(.02, 20), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .95 })); glint.position.set(.045, .055, .22); look.add(glint);
     const lidPivot = new THREE.Group(); eye.add(lidPivot);
     const upper = new THREE.Mesh(new THREE.SphereGeometry(.227, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), lidSkin); upper.rotation.x = -1.15; lidPivot.add(upper);
     const lash = new THREE.Mesh(new THREE.TorusGeometry(.228, L.g === 'f' ? .014 : .009, 8, 48, Math.PI), lashM); lash.rotation.x = -1.15 + Math.PI / 2; lidPivot.add(lash);
