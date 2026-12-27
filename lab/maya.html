@@ -23,7 +23,7 @@ button.g{background:#2f2443}
 </div>
 <div class="row" id="pick" hidden><label>קובץ המודל (‎.glb‎): <input type="file" id="f" accept=".glb"></label></div></div>
 <script type="module">
-import * as M from '../maya.js?v=1';
+import * as M from '../maya.js?v=2';
 const st=document.getElementById('st');
 function go(url){const t0=performance.now();st.textContent='טוען…';
  M.mount(document.getElementById('stage'),{url}).then(()=>{st.textContent='מוכנה ('+Math.round(performance.now()-t0)+'ms)';window.__ok=true})

@@ -1373,6 +1373,7 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
       renderer.render(scene, camera);
       lastRender = now;
     }
+  }
   resize();
   animate();
   var loader = new THREE.GLTFLoader();
