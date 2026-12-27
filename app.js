@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.20.4';
+const VERSION='3.20.5';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -607,7 +607,7 @@ async function say(text,rate){
   setAv('speaking');
   try{
     if((myLive&&MY)||(conv&&conv.mode==='video'&&conv.char&&conv.char.maya)){if(!myLive&&liveMountP){setAv('thinking');await Promise.race([liveMountP,new Promise(r=>setTimeout(r,30000))])}await mayaSay(text,rate);return}
-    {const lt=!voiceProf&&!(conv&&['video','character','roleplay'].includes(conv.mode))&&liveTutor();if(lt){liveCh=lt;mayaPreload(lt.voice);await voiceGate(lt);await mayaSay(text,rate);return}}
+    {const lt=voiceProf?liveFor().find(c=>c.id===voiceProf.id&&liveEntry(modelsMan,c.id)):!(conv&&['video','character','roleplay'].includes(conv.mode))&&liveTutor();if(lt)vlog('live voice',(conv&&conv.mode||'-')+' '+lt.id);if(lt){liveCh=lt;mayaPreload(lt.voice);await voiceGate(lt);await mayaSay(text,rate);return}}
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
     try{await deviceSay(text,rate)}catch(e){if(!voiceWarned){voiceWarned=true;toast(inClaude?'הקול לא זמין בתוך אפליקציית Claude במכשיר הזה. בגרסת Chrome הקול עובד.':'הקול של המכשיר לא זמין. כדאי לבדוק שהעוצמה פתוחה ושמותקן קול באנגלית.',7000)}}
   }finally{setAv('idle')}
