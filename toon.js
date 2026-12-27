@@ -44,7 +44,7 @@ function headGeometry(g) {
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     let x = v.x * .9, y = v.y * (g === 'm' ? 1.06 : 1.03), z = v.z * .93;
-    if (y < 0) { const k = Math.min(1, -y); x *= 1 - .22 * k ** 1.6; z = z > 0 ? z * (1 + .1 * k) : z * (1 - .25 * k) }
+    if (y < 0) { const k = Math.min(1, -y); x *= 1 - .13 * k ** 1.4; z = z > 0 ? z * (1 + .06 * k) : z * (1 - .2 * k) }
     let push = 0;
     for (const s of [-1, 1]) push += bump({ x, y, z }, .42 * s, -.3, .62, .42, .07);
     push += bump({ x, y, z }, 0, -.86, .5, .3, .05) - bump({ x, y, z }, 0, .05, .85, .28, .02);
@@ -74,7 +74,6 @@ function buildCharacter(look) {
     blush.position.set(.46 * s, -.27, .83); blush.lookAt(blush.position.clone().multiplyScalar(2)); head.add(blush);
   }
   const nose = new THREE.Mesh(new THREE.SphereGeometry(.1, 32, 24), skin); nose.scale.set(1, .85, 1.1); nose.position.set(0, -.2, .93); head.add(nose);
-  const bridge = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .2, 8, 16), skin); bridge.position.set(0, -.05, .9); bridge.rotation.x = -.25; head.add(bridge);
 
   // eyes: sclera, iris with painted texture, eyelids that blink, lashes, highlight
   const eyes = [], lids = [];
@@ -108,8 +107,8 @@ function buildCharacter(look) {
   const teeth = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, .04, 4, 2, 2), mat('#fbf8f2', { roughness: .3 })); teeth.position.set(0, .03, .02); mouth.add(teeth);
   const tongue = new THREE.Mesh(new THREE.SphereGeometry(.08, 24, 16), mat('#c55a62', { roughness: .6 })); tongue.scale.set(1.2, .4, 1); tongue.position.set(0, -.04, -.01); mouth.add(tongue);
   const lipM = new THREE.MeshPhysicalMaterial({ color: col(L.lips), roughness: .45, clearcoat: L.g === 'f' ? .5 : .1 });
-  const upperLip = taperTube([V3(-.19, -.01, -.03), V3(-.08, .035, .03), V3(0, .02, .045), V3(.08, .035, .03), V3(.19, -.01, -.03)], .01, .03, lipM); mouth.add(upperLip);
-  const lowerLip = taperTube([V3(-.17, -.01, -.03), V3(-.07, -.045, .03), V3(.07, -.045, .03), V3(.17, -.01, -.03)], .01, .036, lipM); mouth.add(lowerLip);
+  const upperLip = taperTube([V3(-.2, .025, -.04), V3(-.09, .03, .03), V3(0, .018, .045), V3(.09, .03, .03), V3(.2, .025, -.04)], .01, .03, lipM); mouth.add(upperLip);
+  const lowerLip = taperTube([V3(-.18, .02, -.04), V3(-.08, -.04, .03), V3(.08, -.04, .03), V3(.18, .02, -.04)], .01, .036, lipM); mouth.add(lowerLip);
   const chin = new THREE.Group(); chin.position.set(0, -.72, .62); head.add(chin);
 
   // beard for some men
@@ -201,7 +200,7 @@ export class Toon {
     // blink
     if (t > this.blinkAt && this.blinkT < 0) { this.blinkT = t; this.blinkAt = t + 1.8 + Math.random() * 3.5; if (Math.random() < .15) this.blinkAt = t + .35 }
     let close = 0; if (this.blinkT >= 0) { const k = (t - this.blinkT) / .16; close = k < .5 ? k * 2 : Math.max(0, 2 - k * 2); if (k >= 1) this.blinkT = -1 }
-    const lidBase = .26 + this.gaze.y * -.25;
+    const lidBase = .17 + this.gaze.y * -.25;
     for (const l of U.lids) l.pivot.rotation.x = lidBase + close * 1.05;
     // brows lift a little while talking
     for (const e of U.eyes) if (e.brow) e.brow.position.y = (talking ? Math.max(0, Math.sin(t * 2.7)) * .025 : 0) + this.gaze.y * .02;
