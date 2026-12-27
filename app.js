@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.19.2';
+const VERSION='3.19.3';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -532,7 +532,7 @@ function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;mayaPreload(ch.voice);const nm
     const url=URL.createObjectURL(blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
       return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
    .then(()=>{if(conv!==myConv||!slot.isConnected){MY.destroy();MY=null;return}
-     [...slot.children].forEach(c=>{if(c!==box&&!c.classList.contains('maya-voice'))c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
+     [...slot.children].forEach(c=>{if(c!==box&&!c.classList.contains('maya-voice'))c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';if(MY&&MY.snapshot){const cid=ch.id;setTimeout(()=>{if(MY&&MY.snapshot&&myLive)MY.snapshot().then(b=>{if(b)MayaStore.put(b,{src:'pic'},'pic-'+cid)}).catch(()=>{})},2500)}const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
    .catch(e=>{if(e)console.warn('Maya',e);fail(e?'הדמות של '+nm+' לא נטענה במכשיר הזה. ממשיכים עם ציור.':'')});
 }
 function mountFace3d(ch,slot){
@@ -1257,12 +1257,15 @@ function mayaRow(){const st=el('span',{class:'small',text:'בודק…'});
     el('button',{class:'ghost small','data-noic':'1',style:'margin:6px 0',onclick:()=>settingsScreen('famcode')},'🔑 קוד המשפחה נמצא בהגדרות הכלליות'),st,
   el('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},(()=>{const inp=el('input',{type:'file',accept:'.glb,model/gltf-binary',class:'maya-file',id:'mayaFile','aria-label':'קובץ הדמות של מאיה'});const lab=el('label',{class:'ghost small btnlike',for:'mayaFile'},'📂 לטעון או להחליף את קובץ הדמות',inp);const arm=()=>pickMayaFile(inp).then(ok=>{if(ok)upd();arm()});arm();return lab})(),el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{await MayaStore.del();mayaHas=false;upd()}},'🗑️ להסיר')));
   const upd=()=>MayaStore.get().then(r=>{st.textContent=r?(r.src==='lock'?'✓ מאיה נפתחה עם קוד המשפחה ונשמרה במכשיר':'✓ קובץ הדמות שמור ('+(r.size/1048576).toFixed(1)+'MB)'):'מאיה עוד לא נפתחה במכשיר הזה'});upd();return box}
+/* a live teacher's card shows a still of the real 3D face, taken on this device during the first call */
+function livePic(c){const a=avatar(c.av,'sm');MayaStore.get('pic-'+c.id).then(r=>{if(r&&r.blob&&a.isConnected){const im=el('img',{class:'avatar sm live-photo',alt:'',src:URL.createObjectURL(r.blob)});a.replaceWith(im)}}).catch(()=>{});return a}
+const replacedByLive=c=>LIVE.some(l=>l.id!=='maya'&&(l.replaces===c.id||l.id===c.id||String(l.n).toLowerCase()===String(c.n).toLowerCase()));
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
-  const age=prof&&prof.age;let list=[...CAST];
+  const age=prof&&prof.age;let list=CAST.filter(c=>!replacedByLive(c));
   if(ageGroup(age)==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
   show([el('p',{class:'wiz-sub',text:'בוחרים עם מי לדבר. כל דמות מדברת אחרת ומספרת על החיים שלה.'}),
-    el('div',{class:'cast'},(ageGroup(age)==='kid'?[]:LIVE.map(c=>el('button',{class:'cast-card maya-card','data-noic':'1',onclick:()=>startLive(c)},avatar(c.av,'sm'),el('b',{text:c.n+' ✨'}),el('small',{text:c.id==='maya'&&LIVE.length===1?'תלת־ממד חי וקול AI · פיילוט':'תלת־ממד חי וקול AI'}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]||'🇺🇸'})))).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))))]);
+    el('div',{class:'cast'},(ageGroup(age)==='kid'?[]:LIVE.map(c=>el('button',{class:'cast-card maya-card','data-noic':'1',onclick:()=>startLive(c)},livePic(c),el('b',{text:c.n+' ✨'}),el('small',{text:c.id==='maya'&&LIVE.length===1?'תלת־ממד חי וקול AI · פיילוט':'תלת־ממד חי וקול AI'}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]||'🇺🇸'})))).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))))]);
 }
 function scrollDown(){requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
 function renderTurn(t){
