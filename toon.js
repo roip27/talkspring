@@ -68,9 +68,9 @@ function buildCharacter(look) {
   const lashM = mat('#1a1210', { roughness: .6 });
   for (const s of [-1, 1]) {
     const eye = new THREE.Group(); eye.position.set(.33 * s, .04, .7); head.add(eye);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(.21, 48, 36), sclera); eye.add(ball);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.21, 48, 36), sclera); ball.scale.z = .9; eye.add(ball);
     const look = new THREE.Group(); eye.add(look);
-    const iris = new THREE.Mesh(new THREE.CircleGeometry(.118, 48), irisM); iris.position.z = .197; look.add(iris);
+    const iris = new THREE.Mesh(new THREE.CircleGeometry(.118, 48), irisM); iris.position.z = .195; look.add(iris);
     const glint = new THREE.Mesh(new THREE.CircleGeometry(.032, 20), new THREE.MeshBasicMaterial({ color: '#fff' })); glint.position.set(.05 * s + .02, .07, .205); eye.add(glint);
     const glint2 = new THREE.Mesh(new THREE.CircleGeometry(.014, 16), new THREE.MeshBasicMaterial({ color: '#fff' })); glint2.position.set(-.04 * s, -.05, .208); eye.add(glint2);
     // upper lid (a shell of skin that rotates down) and a lower lid
@@ -107,7 +107,7 @@ function buildCharacter(look) {
 
   // hair
   const hair = new THREE.Group(); head.add(hair);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(1.04, 64, 48, 0, Math.PI * 2, 0, Math.PI * .52), hairM); cap.scale.set(.93, 1.02, .98); cap.rotation.x = .12; cap.position.set(0, .1, -.06); hair.add(cap);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1.04, 64, 48, 0, Math.PI * 2, 0, Math.PI * .52), hairM); cap.scale.set(.93, 1.02, .98); cap.rotation.x = -.62; cap.position.set(0, .08, -.05); hair.add(cap);
   const back = new THREE.Mesh(new THREE.SphereGeometry(1.03, 48, 36), hairM); back.scale.set(.9, .98, .8); back.position.set(0, .06, -.34); hair.add(back);
   const strands = [];
   if (L.style === 'short' || L.style === 'buzz') {
