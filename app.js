@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.19.9';
+const VERSION='3.20.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -225,7 +225,17 @@ async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice);const m
     if(liveEntry(man,ch.id)){if(!settings.famCode){toast('כדי לפתוח את '+(ch.he||ch.n)+' צריך להקליד פעם אחת את קוד המשפחה',6000);return openAvatarSettings()}}
     else if(ch.id==='maya'){const ok=await pickMayaFile();if(!ok)return}
     else{toast((ch.he||ch.n)+' עוד לא עלה לאתר',5000);return}}
-  startConv('video',{char:ch})}
+  const nm=ch.he||ch.n;shell({title:ch.n,back:()=>goTab('practice'),mode:'none'});
+  const st=el('p',{class:'wiz-sub',role:'status','aria-live':'polite',text:'מכין את '+nm+'…'});
+  show([el('div',{class:'live-wait'},livePic(ch),el('div',{class:'live-spin','aria-hidden':'true'}),st,el('p',{class:'small',text:'השיחה תתחיל ברגע שהפנים והקול מוכנים.'}))]);
+  let face=false,voice=false;const upd=t=>{if(st.isConnected)st.textContent=t};
+  const vt=setInterval(()=>{if(!voice&&face&&KT&&!KT.ready())upd('מוריד את הקול של '+nm+' פעם אחת… '+KT.progress()+'%')},700);
+  try{await Promise.race([Promise.all([
+      mayaBlob(ch.id,(ph,pc)=>{if(!face)upd(ph==='download'?'מוריד את '+nm+' פעם אחת… '+pc+'%':ph==='open'?'פותח את '+nm+'…':'מכין את '+nm+'…')}).then(()=>{face=true;if(!voice)upd('מכין את הקול של '+nm+'…')}),
+      voiceReady(ch.voice).then(()=>{voice=true})]),new Promise(r=>setTimeout(r,240000))])}
+  catch(e){clearInterval(vt);if(e&&e.code==='badcode'){toast('קוד המשפחה לא פותח את '+nm+'. אפשר לבדוק אותו בהגדרות',6000);return openAvatarSettings()}toast('לא הצלחתי להכין את '+nm+'. כדאי לבדוק את החיבור ולנסות שוב',6000);return goTab('practice')}
+  clearInterval(vt);if(!st.isConnected)return;
+  armLive();startConv('video',{char:ch})}
 function startMaya(){return startLive(MAYA)}
 function openAvatarSettings(){try{settingsScreen('famcode')}catch{try{settingsScreen()}catch{}}}
 let MCTX=null;function mayaCtx(){try{if(!MCTX)MCTX=new (window.AudioContext||window.webkitAudioContext)();if(MCTX.state==='suspended')MCTX.resume()}catch{}return MCTX}
@@ -530,17 +540,18 @@ function look3d(ch){
   return {url:'./avatars/woman1.glb',skin:ch.av&&ch.av.skin,hair:ch.av&&ch.av.hair,shirt:ch.av&&(ch.av.shirt||ch.av.bg)};
 }
 let MY=null,myLive=false;
-let liveCh=MAYA;
-function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;mayaPreload(ch.voice);const nm=ch.he||ch.n;
+let liveCh=MAYA,liveMountP=null,liveMountRes=null;
+function armLive(){liveMountP=new Promise(r=>liveMountRes=r)}
+function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;if(!liveMountRes)armLive();const mdone=()=>{const r=liveMountRes;liveMountRes=null;if(r)r()};mayaPreload(ch.voice);const nm=ch.he||ch.n;
   const myConv=conv;const box=el('div',{class:'vc-3d maya3d'});
-  slot.classList.add('loading3d');slot.dataset.load='טוען פנים בתלת־ממד…';const fail=m=>{if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
+  slot.classList.add('loading3d');slot.dataset.load='טוען פנים בתלת־ממד…';const fail=m=>{mdone();if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
   const onp=(ph,pc)=>{slot.dataset.load=ph==='download'?'מוריד את '+nm+' פעם אחת… '+pc+'%':ph==='open'?'פותח את '+nm+'…':'מכין את '+nm+'…'};
   mayaBlob(ch.id,onp).catch(e=>{fail(e&&e.code==='badcode'?'קוד המשפחה לא פותח את '+nm+'. אפשר לבדוק אותו בהגדרות ← קוד המשפחה':e&&e.code==='nocode'?'צריך להקליד את קוד המשפחה בהגדרות ← קוד המשפחה':'');throw e&&e.code?0:e}).then(blob=>{if(!blob){fail('קובץ הדמות של '+nm+' לא נמצא באתר');throw 0}
     if(/html/.test(blob.type)){onp('prep');/* a page needs to be in the document to start: load it under the drawing, show it when ready */box.style.opacity='0';box.style.position='absolute';box.style.inset='0';slot.append(box);return import('./live3d.js?v='+VERSION).then(m=>{MY=m;return m.mount(box,{blob})}).catch(e=>{box.remove();throw e})}
     const url=URL.createObjectURL(blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
       return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
-   .then(()=>{if(conv!==myConv||!slot.isConnected){MY.destroy();MY=null;return}
-     [...slot.children].forEach(c=>{if(c!==box&&!c.classList.contains('maya-voice'))c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
+   .then(()=>{if(conv!==myConv||!slot.isConnected){mdone();MY.destroy();MY=null;return}
+     [...slot.children].forEach(c=>{if(c!==box&&!c.classList.contains('maya-voice'))c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));mdone();slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
    .catch(e=>{if(e)console.warn('Maya',e);fail(e?'הדמות של '+nm+' לא נטענה במכשיר הזה. ממשיכים עם ציור.':'')});
 }
 function mountFace3d(ch,slot){
@@ -595,7 +606,7 @@ async function say(text,rate){
   if(!text)return;rate=rate||prof?.rate||(prof&&(AGE_RATE[prof.age]||LEVEL_RATE[prof.level]))||1;text=speakable(String(text).replace(/\p{Extended_Pictographic}/gu,'')).trim();if(!text)return;
   setAv('speaking');
   try{
-    if((myLive&&MY)||(conv&&conv.mode==='video'&&conv.char&&conv.char.maya)){await mayaSay(text,rate);return}
+    if((myLive&&MY)||(conv&&conv.mode==='video'&&conv.char&&conv.char.maya)){if(!myLive&&liveMountP){setAv('thinking');await Promise.race([liveMountP,new Promise(r=>setTimeout(r,30000))])}await mayaSay(text,rate);return}
     {const lt=!voiceProf&&!(conv&&['video','character','roleplay'].includes(conv.mode))&&liveTutor();if(lt){liveCh=lt;mayaPreload(lt.voice);await mayaSay(text,rate);return}}
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
     try{await deviceSay(text,rate)}catch(e){if(!voiceWarned){voiceWarned=true;toast(inClaude?'הקול לא זמין בתוך אפליקציית Claude במכשיר הזה. בגרסת Chrome הקול עובד.':'הקול של המכשיר לא זמין. כדאי לבדוק שהעוצמה פתוחה ושמותקן קול באנגלית.',7000)}}
@@ -603,16 +614,17 @@ async function say(text,rate){
 }
 const mayaCache=new Map();let GT=null,mayaAIoff=false,KT=null,kokoroOff=false,kokoroNoted=false,kokoroSlow=false;
 /* Maya's own voice: Kokoro af_heart, made on the device (WebGPU when the device has it) */
-let kokoroStarted=false,kokoroPrimed=new Set();
+let kokoroStarted=false,kokoroPrimed=new Set(),kokoroP=null;
+function voiceReady(voice){mayaPreload(voice);if(!kokoroP||kokoroOff||kokoroSlow)return Promise.resolve();return kokoroP.then(()=>{if(KT&&!kokoroOff&&!kokoroSlow)return KT.warm(voice||'af_heart').catch(()=>{})})}
 function mayaPreload(voice){voice=voice||'af_heart';if(kokoroOff||settings.mayaVoice==='gemini')return;
   if(kokoroStarted){if(KT&&!kokoroPrimed.has(voice)){kokoroPrimed.add(voice);KT.load().then(()=>KT.prime(['Hi there.','Try again.','Can you say it?','Perfect!'],{voice})).catch(()=>{})}return}
-  kokoroStarted=true;kokoroPrimed.add(voice);import('./ktts.js?v='+VERSION).then(K=>{KT=K;return K.load().then(()=>K.warm(voice)).then(async()=>{
+  kokoroStarted=true;kokoroPrimed.add(voice);kokoroP=import('./ktts.js?v='+VERSION).then(K=>{KT=K;return K.load().then(()=>K.warm(voice)).then(async()=>{
     /* a device that needs more than ~1.5s per short phrase would leave silent gaps: use the fast voice there */
     /* measured twice: the first try can run while the teacher's 3D page is still loading and the phone is busy */
     const ac=mayaCtx()||new (window.AudioContext||window.webkitAudioContext)();let ms=0;
     for(const [i,ph] of ['Sounds good.','Okay, let us begin.'].entries()){if(i)await new Promise(r=>setTimeout(r,5000));const t0=performance.now();await K.speakBuffer(ac,ph,{voice});ms=performance.now()-t0;if(ms<=1500)break}
     window.__mayaVoice={device:K.config().device,phraseMs:Math.round(ms)};if(ms>1500){kokoroSlow=true;voiceTag();return}
-    return K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!'],{voice})})}).catch(e=>{console.warn('Kokoro',e);kokoroOff=true})}
+    K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!'],{voice}).catch(()=>{})})}).catch(e=>{console.warn('Kokoro',e);kokoroOff=true})}
 async function kokoroSay(text,rate,ctx){const g=sayGen,t0=performance.now();const parts=KT.chunks(text),speed=(liveCh.speed||.92)*Math.max(.75,Math.min(1.1,rate||1)),voice=liveCh.voice||'af_heart';let next=KT.speakBuffer(ctx,parts[0],{speed,voice});next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
   for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next){const nt=parts[i+1];next.then(b=>{if(MY&&MY.prep)MY.prep(nt,b)}).catch(()=>{})}if(g!==sayGen)return;setAv('speaking');await playLive(parts[i],buf,ctx)}}
 /* the teacher's own voice plays even when the 3D face could not start on this device */
