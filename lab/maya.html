@@ -26,7 +26,7 @@ button.g{background:#2f2443}
 <label id="keyrow" hidden>מפתח Gemini: <input type="password" id="key" autocomplete="off" style="min-height:40px" placeholder="רק אם אין מפתח שמור"></label></div>
 <div class="row"><label>קול: <select id="vs" style="min-height:40px;max-width:260px"></select></label></div>
 <div class="row"><label>כיוונון שפתיים: <input type="range" id="off" min="-250" max="250" step="10" value="0"> <output id="offv">0 ms</output></label></div>
-<div class="row" id="codebox" hidden style="background:#2f2443;border-radius:14px;padding:12px;flex-direction:column;align-items:stretch">
+<div class="row" id="codebox" hidden style="position:absolute;inset-inline:12px;top:50%;transform:translateY(-50%);z-index:5;background:rgba(36,27,52,.94);border:1px solid #6d5a8f;border-radius:16px;padding:14px;flex-direction:column;align-items:stretch;gap:4px">
 <b>🔑 כדי לפתוח את מאיה צריך את קוד המשפחה</b>
 <span style="color:#cdbfe0;font-size:14px">בדפדפן הזה עוד לא נשמר קוד. הוא יישמר כאן וגם ב־TalkSpring בדפדפן הזה.</span>
 <div style="display:flex;gap:8px;margin-top:8px"><input type="password" id="code" autocomplete="off" style="flex:1;min-height:46px;border-radius:12px;border:1px solid #4b3d66;background:#171126;color:#fff;padding:0 12px;font:inherit" aria-label="קוד המשפחה"><button id="codeGo">לפתוח</button></div>
@@ -40,7 +40,7 @@ if((/[?&]mt=1/.test(location.search)||/[?&]voice=kokoro/.test(location.search))&
 import * as M from '../maya.js?v=7';
 import {speakBuffer} from '../gtts.js?v=1';
 import * as K from '../ktts.js?v=1';
-const st=document.getElementById('st');
+const st=document.getElementById('st');document.getElementById('stage').append(document.getElementById('codebox'));
 function go(url){const t0=performance.now();st.textContent='טוען…';
  M.mount(document.getElementById('stage'),{url}).then(()=>{st.textContent='מוכנה ('+Math.round(performance.now()-t0)+'ms)';window.__ok=true})
  .catch(e=>{window.__noModel=true;st.textContent='מאיה עוד לא נפתחה בדפדפן הזה';document.getElementById('codebox').hidden=false;document.getElementById('pick').hidden=false;window.__err=String(e)})}
