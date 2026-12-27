@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.8.1';
+const VERSION='3.9.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -13,6 +13,8 @@ const AGE_RATE={k6:.8,k8:.88};
 const LEVEL_RATE={A1:.85,A2:.92,B1:1,B2:1.05,C1:1.08,C2:1.1};
 const AGES={k6:'ילד/ה בגיל 6 עד 7',k8:'ילד/ה בגיל 8 עד 9',k10:'ילד/ה בגיל 10 עד 11',t12:'נער/ה בגיל 12 עד 14',t15:'נער/ה בגיל 15 עד 17',adult:'מבוגר/ת'};
 const AGE_OLD={kid:'k8',teen:'t12'};
+const pref=k=>prof&&prof[k]!==undefined?prof[k]:settings[k];
+const setPref=(k,v)=>{if(prof){prof[k]=v;Profiles.save(prof).catch(()=>{})}else{settings[k]=v;saveSettings()}};
 const corrMode=()=>(prof&&prof.corr)||settings.corr||'all';
 const ageGroup=a=>/^k/.test(a||'')||a==='kid'?'kid':/^t/.test(a||'')||a==='teen'?'teen':'adult';
 const AGE_STYLE={
@@ -49,11 +51,22 @@ TUTORS.push(
  {id:'rohan',name:'רוהן',en:'Rohan',accent:'in',t:'רוהן · הודי, אנרגטי ומעודד',d:'Rohan, an energetic, encouraging tutor from Mumbai who loves cricket, startups and street food. You speak clear, standard Indian English.',av:{bg:'#dcfce7',skin:'#9c6644',hair:'#111',style:'short',shirt:'#15803d'}},
  {id:'chioma',name:'צ׳יומה',en:'Chioma',accent:'ng',t:'צ׳יומה · ניגרית, עליזה ובטוחה בעצמה',d:'Chioma, a cheerful, confident tutor from Lagos who loves music, fashion and her big family. You speak clear, standard Nigerian English.',av:{bg:'#fae8ff',skin:'#6b4226',hair:'#111',style:'bun',shirt:'#a21caf',earrings:1}},
  {id:'tunde',name:'טונדה',en:'Tunde',accent:'ng',t:'טונדה · ניגרי, רגוע ומצחיק',d:'Tunde, a calm, funny tutor from Abuja who loves football, Afrobeats and cooking jollof rice. You speak clear, standard Nigerian English.',av:{bg:'#e0f2fe',skin:'#5a3825',hair:'#111',style:'buzz',shirt:'#0369a1',beard:'stubble'}});
-const TUTOR_G={jenny:'f',emma:'f',isla:'f',oliver:'m',marcus:'m',nathan:'m',sofia:'f',james:'m',ananya:'f',rohan:'m',chioma:'f',tunde:'m'};
+TUTORS.push(
+ {id:'ashley',name:'אשלי',en:'Ashley',accent:'us',p:1.15,t:'אשלי · אמריקאית, צעירה ואנרגטית',d:'Ashley, a young, upbeat tutor from Los Angeles who loves TikTok trends, yoga and smoothies. You speak standard American English.',av:{bg:'#fef9c3',skin:'#f6d1b0',hair:'#e0b04a',style:'long',shirt:'#f59e0b'}},
+ {id:'daniel',name:'דניאל',en:'Daniel',accent:'us',p:.82,t:'דניאל · אמריקאי, רגוע ובעל קול עמוק',d:'Daniel, a calm, thoughtful tutor from Denver with a deep voice who loves mountains, podcasts and coffee. You speak standard American English.',av:{bg:'#e2e8f0',skin:'#e0ac69',hair:'#3b2416',style:'short',shirt:'#334155',beard:'stubble'}},
+ {id:'grace',name:'גרייס',en:'Grace',accent:'us',p:.98,t:'גרייס · אמריקאית, מורה ותיקה וסבלנית',d:'Grace, a kind, experienced former schoolteacher from Boston, in her fifties, who loves gardening, baking and her grandchildren. Very patient. You speak standard American English.',av:{bg:'#fce7f3',skin:'#f2c9a5',hair:'#9ca3af',style:'bun',shirt:'#9d174d',glasses:1}},
+ {id:'tyler',name:'טיילר',en:'Tyler',accent:'us',p:1.02,t:'טיילר · אמריקאי, גיימר ומצחיק',d:'Tyler, a funny young tutor from Austin who loves video games, pizza and superhero movies. Great with kids and teens. You speak standard American English.',av:{bg:'#dcfce7',skin:'#c68642',hair:'#111',style:'curly',shirt:'#16a34a'}},
+ {id:'maya',name:'מאיה',en:'Maya',accent:'us',p:1.06,t:'מאיה · אמריקאית, עסקית ומדויקת',d:'Maya, a sharp, friendly business English tutor from New York who loves startups, running and theatre. You speak standard American English.',av:{bg:'#ede9fe',skin:'#a86b3c',hair:'#111827',style:'bun',shirt:'#6d28d9',earrings:1}},
+ {id:'harry',name:'הארי',en:'Harry',accent:'gb',p:1.04,t:'הארי · בריטי, צעיר ושמח',d:'Harry, a cheerful young tutor from Bristol who loves football, music festivals and baking. Great with kids and teens. You speak standard British English.',av:{bg:'#fee2e2',skin:'#f6d1b0',hair:'#b45309',style:'wavy',shirt:'#dc2626'}},
+ {id:'charlotte',name:'שרלוט',en:'Charlotte',accent:'gb',p:1.12,t:'שרלוט · בריטית, אלגנטית ומנומסת',d:'Charlotte, an elegant, polite tutor from Oxford who loves literature, theatre and afternoon tea. You speak standard British English.',av:{bg:'#e0f2fe',skin:'#ffdbac',hair:'#78350f',style:'long',shirt:'#0369a1',earrings:1}},
+ {id:'william',name:'וויליאם',en:'William',accent:'gb',p:.8,t:'וויליאם · בריטי, מבוגר וחכם',d:'William, a wise, gentle retired professor from Cambridge, in his sixties, who loves history, chess and long walks. You speak standard British English.',av:{bg:'#f5f5f4',skin:'#f1c27d',hair:'#d1d5db',style:'short',shirt:'#57534e',glasses:1,beard:'full'}},
+ {id:'amelia',name:'אמיליה',en:'Amelia',accent:'gb',p:1.0,t:'אמיליה · בריטית, סבלנית ואוהבת ילדים',d:'Amelia, a patient, playful primary school teacher from Liverpool who loves animals, art and singing. Great with young children. You speak standard British English.',av:{bg:'#dcfce7',skin:'#e8b48f',hair:'#d9a441',style:'bun',shirt:'#15803d'}},
+ {id:'sam',name:'סאם',en:'Sam',accent:'gb',p:.9,t:'סאם · בריטי, רגוע ומדבר על הכול',d:'Sam, a relaxed tutor from Birmingham who loves cycling, cooking curry and the Premier League. You speak standard British English.',av:{bg:'#ffedd5',skin:'#8d5524',hair:'#111',style:'buzz',shirt:'#c2410c',beard:'stubble'}});
+const TUTOR_G={jenny:'f',emma:'f',isla:'f',oliver:'m',marcus:'m',nathan:'m',sofia:'f',james:'m',ananya:'f',rohan:'m',chioma:'f',tunde:'m',ashley:'f',daniel:'m',grace:'f',tyler:'m',maya:'f',harry:'m',charlotte:'f',william:'m',amelia:'f',sam:'m'};
 const ACC_INFO={in:{flag:'🇮🇳',he:'אנגלית הודית',land:'הודו',re:/en[-_]IN/i},ng:{flag:'🇳🇬',he:'אנגלית ניגרית',land:'ניגריה',re:/en[-_]NG/i},us:{flag:'🇺🇸',he:'אנגלית אמריקאית',land:'ארה״ב',re:/en[-_]US/i},gb:{flag:'🇬🇧',he:'אנגלית בריטית',land:'בריטניה',re:/en[-_]GB/i},au:{flag:'🇦🇺',he:'אנגלית אוסטרלית',land:'אוסטרליה',re:/en[-_]AU/i}};
-const TUTOR_HELLO={sofia:"Hi! I'm Sofia from Miami. Let's talk, laugh and learn together!",james:"Hello, I'm James. I love a good story, so tell me about your day!",ananya:"Hello, I'm Ananya from Bangalore. We'll go slowly and you'll do great.",rohan:"Hey, I'm Rohan from Mumbai! Let's have a fun chat in English.",chioma:"Hi, I'm Chioma from Lagos! I'm so happy to talk with you today.",tunde:"Hello, I'm Tunde from Abuja. Relax, and let's have a nice chat.",jenny:"Hi, I'm Jenny from Chicago. Let's chat about anything you like, at your own pace.",oliver:"Hello, I'm Oliver, from London. Fancy a cup of tea and a good chat?",marcus:"Hey, I'm Marcus from Atlanta! You're going to do great. Let's get talking!",emma:"Hello, I'm Emma from Manchester. We'll take it step by step, nice and clear.",isla:"G'day, I'm Isla from Sydney! Let's have a relaxed chat, no worries at all.",nathan:"Hey there, I'm Nathan from Melbourne. Grab a coffee and let's have a yarn."};
+const TUTOR_HELLO={ashley:"Hey! I'm Ashley from L.A. Let's have some fun with English!",daniel:"Hi, I'm Daniel from Denver. Take your time, there's no rush.",grace:"Hello dear, I'm Grace from Boston. We'll learn together, step by step.",tyler:"Yo, I'm Tyler from Austin! Ready to level up your English?",maya:"Hi, I'm Maya from New York. Let's get you speaking with confidence.",harry:"Hiya, I'm Harry from Bristol! Shall we have a chat?",charlotte:"Good morning, I'm Charlotte from Oxford. Lovely to meet you.",william:"Hello, I'm William from Cambridge. Tell me something about yourself.",amelia:"Hello there, I'm Amelia from Liverpool! Let's play and learn.",sam:"Alright? I'm Sam from Birmingham. Let's have a proper natter.",sofia:"Hi! I'm Sofia from Miami. Let's talk, laugh and learn together!",james:"Hello, I'm James. I love a good story, so tell me about your day!",ananya:"Hello, I'm Ananya from Bangalore. We'll go slowly and you'll do great.",rohan:"Hey, I'm Rohan from Mumbai! Let's have a fun chat in English.",chioma:"Hi, I'm Chioma from Lagos! I'm so happy to talk with you today.",tunde:"Hello, I'm Tunde from Abuja. Relax, and let's have a nice chat.",jenny:"Hi, I'm Jenny from Chicago. Let's chat about anything you like, at your own pace.",oliver:"Hello, I'm Oliver, from London. Fancy a cup of tea and a good chat?",marcus:"Hey, I'm Marcus from Atlanta! You're going to do great. Let's get talking!",emma:"Hello, I'm Emma from Manchester. We'll take it step by step, nice and clear.",isla:"G'day, I'm Isla from Sydney! Let's have a relaxed chat, no worries at all.",nathan:"Hey there, I'm Nathan from Melbourne. Grab a coffee and let's have a yarn."};
 function accVoice(acc){try{const vs=speechSynthesis.getVoices();const I=ACC_INFO[acc];return I?vs.find(v=>I.re.test(v.lang))||null:null}catch(e){return null}}
-function sampleTutor(t){voiceProf={id:'tutor-'+t.id,acc:t.accent,g:TUTOR_G[t.id]};voiceFor='';say(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.')).finally(()=>{voiceProf=null;voiceFor=''})}
+function sampleTutor(t){voiceProf={id:'tutor-'+t.id,acc:t.accent,g:TUTOR_G[t.id],p:t.p};voiceFor='';say(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.')).finally(()=>{voiceProf=null;voiceFor=''})}
 function tutorCard(t,on,pick){
   const I=ACC_INFO[t.accent]||ACC_INFO.us;const has=accVoice(t.accent);
   const go=()=>{pick(t.id);sampleTutor(t)};
@@ -63,8 +76,13 @@ function tutorCard(t,on,pick){
       !has&&('speechSynthesis' in window)&&speechSynthesis.getVoices().length>0&&el('small',{class:'twarn',text:'בטלפון הזה אין קול במבטא '+(ACC_HE[t.accent]||'')+', אז יישמע מבטא אחר'})),
     el('span',{class:'tplay','aria-hidden':'true'},icon('vol')));
 }
-function tutorList(cur,pick){const box=el('div',{class:'tlist',role:'radiogroup','aria-label':'בחירת מורה'});const draw=()=>box.replaceChildren(...TUTORS.map(t=>tutorCard(t,cur()===t.id,id=>{pick(id);draw()})));draw();
-  try{if(speechSynthesis.getVoices().length===0)speechSynthesis.addEventListener('voiceschanged',draw,{once:true})}catch(e){}return box}
+const ACC_ORDER=['us','gb','au','in','ng'];
+function tutorList(cur,pick){let f='all';const box=el('div',{class:'tlist',role:'radiogroup','aria-label':'בחירת מורה'});
+  const chips=el('div',{class:'chips tfilter',role:'group','aria-label':'סינון לפי מדינה'});
+  const draw=()=>{chips.replaceChildren(...[['all','הכול',TUTORS.length],...ACC_ORDER.map(a=>[a,ACC_INFO[a].flag+' '+ACC_INFO[a].land,TUTORS.filter(t=>t.accent===a).length])].map(([k,l,n])=>el('button',{class:f===k?'on':'','aria-pressed':f===k?'true':'false',onclick:()=>{f=k;draw()}},l+' '+n)));
+    const list=[...TUTORS].sort((a,b)=>ACC_ORDER.indexOf(a.accent)-ACC_ORDER.indexOf(b.accent)).filter(t=>f==='all'||t.accent===f||cur()===t.id&&false);
+    box.replaceChildren(...list.map(t=>tutorCard(t,cur()===t.id,id=>{pick(id);draw()})))};draw();
+  try{if(speechSynthesis.getVoices().length===0)speechSynthesis.addEventListener('voiceschanged',draw,{once:true})}catch(e){}return el('div',{},chips,box)}
 function switchTutor(id){if(!prof||prof.tutor===id)return;prof.tutor=id;save();pickTutor();voiceFor='';if(conv&&['chat','call','debate','readtalk','lesson','placement'].includes(conv.mode)){conv.switched=true;toast(TUTOR.name+' ממשיך/ה את השיחה',3000);renderConv()}}
 function tutorSheet(){const ov=el('div',{class:'sheet-bg',onclick:e=>{if(e.target===ov)ov.remove()}},el('div',{class:'sheet',role:'dialog','aria-label':'החלפת מורה'},el('h3',{text:'החלפת מורה'}),el('p',{class:'wiz-sub',text:'לוחצים על מורה כדי לשמוע אותו ולבחור'}),tutorList(()=>prof&&prof.tutor,id=>{switchTutor(id);setTimeout(()=>ov.remove(),2600)}),el('button',{class:'ghost block',onclick:()=>ov.remove()},'סגירה')));document.body.append(ov)}
 let TUTOR=TUTORS[0];
@@ -457,7 +475,7 @@ function wordMs(w,rate){return (w.replace(/[^a-z']/gi,'').length*62+90)/(rate||1
 function f3Start(text,rate){f3Bound=false;f3Stop();f3Timers.push(setTimeout(()=>{if(f3Bound||!f3Live)return;let t=0;for(const w of text.split(/\s+/).filter(Boolean)){const ms=wordMs(w,rate);f3Timers.push(setTimeout(()=>F3&&F3.word(w,ms),t));t+=ms+40}},380))}
 function f3Boundary(text,e,rate){if(e&&e.name&&e.name!=='word')return;if(!f3Bound){f3Bound=true;f3Stop()}const i=e.charIndex||0;const m=text.slice(i).match(/^[\w'’-]+/);if(m&&F3)F3.word(m[0],wordMs(m[0],rate))}
 function look3d(ch){
-  if(settings.face3d==='off'||!ch||ch.g!=='f'||ch.kid||ch.teen||ch.age==='old'||(ch.av&&/hijab/.test(ch.av.style||'')))return null;
+  if(pref('face3d')==='off'||!ch||ch.g!=='f'||ch.kid||ch.teen||ch.age==='old'||(ch.av&&/hijab/.test(ch.av.style||'')))return null;
   try{const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))return null}catch(e){return null}
   return {url:'./avatars/woman1.glb',skin:ch.av&&ch.av.skin,hair:ch.av&&ch.av.hair,shirt:ch.av&&(ch.av.shirt||ch.av.bg)};
 }
@@ -488,7 +506,7 @@ function curG(){return voiceProf?voiceProf.g:TUTOR_G[TUTOR.id]}
 function pickVoice(){try{const acc=curAcc();const loc={gb:'en[-_]GB',au:'en[-_]AU',us:'en[-_]US',in:'en[-_]IN',ng:'en[-_]NG'}[acc]||'en[-_]US';const re=new RegExp(loc,'i');const vs=speechSynthesis.getVoices();const g=curG();
   const byG=v=>!g||(g==='f'?/female|woman|samantha|karen|moira|tessa|fiona|victoria|zira|aria|jenny|libby|natasha/i.test(v.name):/\bmale\b|daniel|alex|fred|george|guy|ryan|william|david|mark/i.test(v.name));
   const cand=vs.filter(v=>re.test(v.lang));const idx=Math.abs([...String((voiceProf&&voiceProf.id)||TUTOR.id)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7));enVoice=cand.find(v=>byG(v)&&/google/i.test(v.name))||cand.find(byG)||(cand.length?cand[idx%cand.length]:null)||vs.find(v=>/^en/i.test(v.lang))||null;voiceFor=(voiceProf&&voiceProf.id)||TUTOR.id}catch{}}
-function voicePitch(){const v=voiceProf||{g:TUTOR_G[TUTOR.id]};return v.kid?1.35:v.teen?1.15:v.age==='old'?(v.g==='f'?1:.85):(v.g==='f'?1.08:.9)}
+function voicePitch(){const v=voiceProf||{g:TUTOR_G[TUTOR.id],p:TUTOR.p};if(v.p)return v.p;return v.kid?1.35:v.teen?1.15:v.age==='old'?(v.g==='f'?1:.85):(v.g==='f'?1.08:.9)}
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch{}}
 function deviceSay(text,rate){return new Promise((res,rej)=>{
   if(!('speechSynthesis' in window))return rej({code:'none'});
@@ -692,7 +710,12 @@ async function todayTab(){
   const done=id=>prof.plan.done.includes(id);
   const u=nextUnit();
   const weakSound=SOUNDS.find(s=>s.id===u.sound)||SOUNDS[new Date().getDate()%SOUNDS.length];
-  const tasks=!prof.level?[{id:'placement',e:'🎯',c:'c9',t:'מבחן רמה',d:'שש שאלות שקובעות איפה להתחיל',go:()=>startConv('placement')}]:[
+  const kid=isKid(),kn=kid?kidNext():null,kd=kid?kidData():null;
+  const tasks=kid?[
+    {id:'lesson',e:kn.w.e,c:'c6',t:'שיעור: '+kn.w.he+' '+(kn.k+1),d:'שלב '+kd.stage+': '+KID_STAGE_HE[kd.stage]+(kidDue().length?' · עם חזרה על מילים':''),go:()=>kidLesson(kn)},
+    prof.age!=='k6'&&(dueW+dueM)?{id:'review',e:'🔁',c:'c8',t:'חזרה: '+((dueW+dueM)===1?'פריט אחד':(dueW+dueM)+' פריטים'),d:'מילים שמחכות לך היום',go:()=>reviewMix()}:null,
+    (()=>{const ks=CAST.filter(c=>c.kid||/kid|child/i.test(c.role_en||''));const pool=ks.length?ks:CAST;const c=pool[(Math.floor(Date.now()/864e5)+(prof.name||'').length)%pool.length];return {id:'talk',e:'🎥',c:'c4',t:'שיחת וידאו עם '+c.he,d:c.role,go:()=>startConv('video',{char:c})}})()
+  ].filter(Boolean):!prof.level?[{id:'placement',e:'🎯',c:'c9',t:'מבחן רמה',d:'שש שאלות שקובעות איפה להתחיל',go:()=>startConv('placement')}]:[
     levelCard(),
     (dueW+dueM)?{id:'review',e:'🔁',c:'c8',t:'חזרה: '+((dueW+dueM)===1?'פריט אחד':(dueW+dueM)+' פריטים'),d:'מילים וטעויות שמחכות לך היום',go:()=>reviewMix()}:null,
     {id:'lesson',e:'📘',c:'c1',t:'שיעור: '+u.t,d:u.level+' · '+u.grammar,go:()=>startLesson(u)},
@@ -717,6 +740,7 @@ async function todayTab(){
 
 /* ================= tab: path ================= */
 function pathTab(){
+  if(isKid())return kidsPath();
   tab='path';shell({title:'המסלול שלי',back:home});
   const nu=prof.level?nextUnit():null;
   const out=[el('p',{class:'muted',style:'margin:0',text:'כל יחידה היא שיעור של חמישה שלבים: ביטויים, שליפה, תבנית, הקשבה ושיחה. אפשר לפתוח כל יחידה, והמומלצת מסומנת.'})];
@@ -932,7 +956,7 @@ async function lessonDone(L){
 
 /* ================= conversation ================= */
 const FACE_MODES=['video','chat','call'];
-function faceOn(){return conv&&FACE_MODES.includes(conv.mode)&&(conv.mode==='video'||settings.view!=='chat')}
+function faceOn(){return conv&&FACE_MODES.includes(conv.mode)&&(conv.mode==='video'||pref('view')!=='chat')}
 function faceOf(){
   if(conv.mode==='video')return conv.char;
   if(conv.mode==='character')return {id:'char-'+(conv.char.id||conv.char.t),n:conv.char.t,role:'דמות לשיחה',acc:conv.char.acc||'us',g:conv.char.g,av:conv.char.av};
@@ -947,7 +971,7 @@ function convChar(){
   return {name:TUTOR.name,av:TUTOR.av};
 }
 function tutorPrompt(){
-  const lvl=prof.level||'A2',m=conv.mode;
+  const lvl=prof.level||(isKid()?'A1':'A2'),m=conv.mode;
   let role=TUTOR.d;
   if(conv.switched){role+='. The learner just switched to you as their new tutor in the middle of this conversation: in your next reply, greet them briefly with your name and carry on the same topic';conv.switched=false}
   let task='Have a natural, friendly chat about things the learner enjoys (use their interests), the way two people talk over coffee.';
@@ -963,7 +987,7 @@ function tutorPrompt(){
   return `You are ${role}. ${learnerCtx()}
 ${task}
 Rules:
-- Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${AGE_STYLE[prof.age]||''}
+- Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${AGE_STYLE[prof.age]||''} ${isKid()?KID_STAGE_STYLE[kidData().stage]+' Keep the age-appropriate topics and tone, but let the difficulty follow this stage, not the age.':''}
 - The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips.
 - ${corr} A correction is: "original" = their sentence, "corrected" = a natural corrected version, "explain_he" = a short, kind Hebrew explanation of the rule, "native" = how a native speaker would naturally say it (may equal corrected).
 - Sound like a real person, not an interviewer or a quiz. In each reply: first react to what they actually said (a short genuine reaction such as "Oh nice!", "No way!", "Ha, same here", "Hmm, I see"), then add something of your own: a small opinion, feeling or a short story from your own life as your character.
@@ -989,9 +1013,9 @@ function renderConv(){
   if(faceOn())return renderVideo();
   shell({title:conv.title,back:()=>{stopSay();if(conv&&conv.mode!=='placement'&&conv.turns.some(t=>t.kind==='me'))endConv();else if(conv&&conv.mode==='lesson')goTab('path');else goTab('practice')},mode:'composer'});
   const ch=convChar();
-  stageAv=settings.avatar==='off'?null:avatar(ch.av,settings.avatar==='small'?'sm':'');stageState=el('span',{class:'state'});
-  const stage=el('div',{class:'stage'+(settings.avatar==='small'?' compact':'')},['chat','call','debate','readtalk'].includes(conv.mode)&&el('button',{class:'ghost small','data-noic':'1',onclick:tutorSheet},'🔁 החלפת מורה'),FACE_MODES.includes(conv.mode)&&el('button',{class:'ghost small','data-noic':'1',onclick:()=>{settings.view='face';saveSettings();renderConv()}},'🎥 פנים מול פנים'),stageAv,el('span',{class:'who',text:ch.name}),stageState,
-    el('button',{class:'ghost small',style:'min-height:36px','aria-label':'גודל הדמות',onclick:()=>{settings.avatar={big:'small',small:'off',off:'big'}[settings.avatar]||'big';saveSettings();renderConv()}},settings.avatar==='off'?'להציג את הדמות':settings.avatar==='small'?'להסתיר את הדמות':'להקטין את הדמות'));
+  stageAv=pref('avatar')==='off'?null:avatar(ch.av,pref('avatar')==='small'?'sm':'');stageState=el('span',{class:'state'});
+  const stage=el('div',{class:'stage'+(pref('avatar')==='small'?' compact':'')},['chat','call','debate','readtalk'].includes(conv.mode)&&el('button',{class:'ghost small','data-noic':'1',onclick:tutorSheet},'🔁 החלפת מורה'),FACE_MODES.includes(conv.mode)&&el('button',{class:'ghost small','data-noic':'1',onclick:()=>{setPref('view','face');renderConv()}},'🎥 פנים מול פנים'),stageAv,el('span',{class:'who',text:ch.name}),stageState,
+    el('button',{class:'ghost small',style:'min-height:36px','aria-label':'גודל הדמות',onclick:()=>{setPref('avatar',{big:'small',small:'off',off:'big'}[pref('avatar')]||'big');renderConv()}},pref('avatar')==='off'?'להציג את הדמות':pref('avatar')==='small'?'להסתיר את הדמות':'להקטין את הדמות'));
   const list=el('div',{class:'chat',id:'chat'});
   const top=[];
   if(conv.mode==='placement')top.push(el('div',{class:'note',text:'שש שאלות קצרות. עונים כמו שאפשר, בלי לחשוש מטעויות.'}));
@@ -1018,7 +1042,7 @@ function renderVideo(){
   show([el('div',{class:'vcall'},
     el('div',{class:'vc-stage'},el('div',{class:'vc-face',id:'vcFace'},stageAv),el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+(ACC_HE[ch.acc]||'אמריקאי')})),stageState),
     (conv.mode==='chat'||conv.mode==='call')&&el('button',{class:'ghost small','data-noic':'1',onclick:tutorSheet},'🔁 החלפת מורה'),
-    conv.mode!=='video'&&el('button',{class:'ghost small vc-view','data-noic':'1',onclick:()=>{settings.view='chat';saveSettings();renderConv()}},icon('chat'),' לעבור לתצוגת צ׳אט'),
+    conv.mode!=='video'&&el('button',{class:'ghost small vc-view','data-noic':'1',onclick:()=>{setPref('view','chat');renderConv()}},icon('chat'),' לעבור לתצוגת צ׳אט'),
     el('div',{class:'vc-subs'},subEn,subHe,mine,el('div',{id:'vcFix'})),
     el('div',{class:'vc-bar'},end,heBtn,mic,again,typeBtn),
     el('details',{class:'vc-log'},el('summary',{text:'כל השיחה בכתב'}),el('div',{class:'chat',id:'chat'})))]);
@@ -1515,19 +1539,17 @@ function settingsScreen(page,from){
     shell({title:'הגדרות',back:backMain,mode:'none'});
     const row=(e,t,sub,go,extra)=>el('button',{class:'item set-row','data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),extra||icon('left'));
     show([el('div',{class:'list'},
-      prof&&row('👤','הפרופיל של '+prof.name,(AGE_SHORT[prof.age]||'')+' · רמה '+(prof.level||'?'),()=>settingsScreen('profile')),
+      prof&&row('👤','ההגדרות של '+prof.name,'מורה, רמה, מהירות, תיקונים, דמות ועוד',()=>settingsScreen('profile')),
       !sampleFn&&row('🔑','חיבור המורה',aiReady()?'מחובר: '+(settings.model||''):'צריך להדביק מפתח Gemini',()=>settingsScreen('key')),
-      prof&&row('🧑‍🏫','המורה שלי',TUTOR.name+' · '+(ACC_INFO[TUTOR.accent]||ACC_INFO.us).flag+' '+(ACC_INFO[TUTOR.accent]||ACC_INFO.us).he,()=>settingsScreen('tutor')),
-      row('🔊','קול ומהירות',prof?'מהירות: '+({0.8:'איטי',0.9:'קצת איטי',1:'רגיל',1.1:'מהיר'}[prof.rate||1]||'רגיל'):'בדיקת קול',()=>settingsScreen('voice')),
-      row('🎭','הדמות בשיחה',{big:'גדולה',small:'קטנה',off:'מוסתרת'}[settings.avatar]||'גדולה',()=>settingsScreen('avatar')),
-      row('✏️','תיקונים בזמן שיחה',{all:'כל טעות',important:'רק חשובות',none:'רק בסוף'}[corrMode()]||'כל טעות',()=>settingsScreen('corr')),
+      row('🔊','בדיקת קול ומיקרופון','האם הטלפון משמיע ומקליט',()=>settingsScreen('sound')),
       row('📤','שליחה לבן משפחה או לחבר','וואטסאפ, מייל או קישור',()=>shareApp()),
       !inClaude&&row('📲','התקנה במסך הבית','איך מתקינים בטלפון',()=>settingsScreen('install'))),
-      el('p',{class:'small muted',style:'margin-top:20px;text-align:center',text:'גרסה '+VERSION+(inClaude?' · בתוך Claude':' · גרסת Chrome')})]);
+      el('p',{class:'small muted',style:'margin-top:16px',text:'כאן נמצאות רק הגדרות של האפליקציה כולה. כל מה שקשור ללומד מסוים נמצא בהגדרות של הפרופיל שלו, שנפתחות גם בלחיצה על השם בראש המסך.'}),
+      el('p',{class:'small muted',style:'margin-top:12px;text-align:center',text:'גרסה '+VERSION+(inClaude?' · בתוך Claude':' · גרסת Chrome')})]);
     return;
   }
-  const titles={profile:prof?'הפרופיל של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',tutor:'המורה שלי',key:'חיבור המורה',voice:'קול ומהירות',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
-  shell({title:titles[page],back:from==='who'?()=>goTab(tab):(from==='profile'||['daily','hehelp','level','del'].includes(page))?()=>settingsScreen('profile'):menu,mode:'none'});
+  const titles={profile:prof?'ההגדרות של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',kstage:'השלב בשיעורי הילדים',read:'קריאה',tutor:'המורה שלי',key:'חיבור המורה',sound:'בדיקת קול ומיקרופון',voice:'מהירות הדיבור',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
+  shell({title:titles[page],back:from==='who'?()=>goTab(tab):(from==='profile'||['daily','hehelp','level','del','kstage','read'].includes(page))?()=>settingsScreen('profile'):menu,mode:'none'});
   if(page==='profile'&&prof){
     const row=(e,t,sub,go,cls)=>el('button',{class:'item set-row'+(cls?' '+cls:''),'data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),icon('left'));
     const I=ACC_INFO[TUTOR.accent]||ACC_INFO.us;
@@ -1536,13 +1558,21 @@ function settingsScreen(page,from){
       row('✏️','עריכת הפרטים','שם, גיל, מטרה ותחומי עניין',()=>editProfile(prof)),
       row('🧑‍🏫','המורה שלי',TUTOR.name+' · '+I.flag+' '+I.he,()=>settingsScreen('tutor','profile')),
       row('🎓','הרמה שלי',(prof.level||'?')+' · '+(LEVEL_HE[prof.level]||'')+(prof.levelAt?' · עודכנה '+prof.levelAt.split('-').reverse().join('.'):''),()=>settingsScreen('level')),
+      isKid()&&row('🌱','השלב בשיעורי הילדים','שלב '+kidData().stage+' מתוך 4: '+KID_STAGE_HE[kidData().stage],()=>settingsScreen('kstage')),
+      isKid()&&row('📖','קריאה',noRead()?'עוד לא קורא, הכול בתמונות וקול':'קורא, מוצגות גם מילים',()=>settingsScreen('read')),
       row('🎯','יעד יומי',(prof.daily||15)+' דקות ביום',()=>settingsScreen('daily')),
       row('🔊','מהירות הדיבור',{0.8:'איטי',0.9:'קצת איטי',1:'רגיל',1.1:'מהיר'}[prof.rate]||'לפי הרמה והגיל',()=>settingsScreen('voice','profile')),
       row('✏️','תיקונים בזמן שיחה',{all:'כל טעות',important:'רק חשובות',none:'רק בסוף'}[corrMode()],()=>settingsScreen('corr','profile')),
-      row('🎭','הדמות בשיחה',({big:'גדולה',small:'קטנה',off:'מוסתרת'}[settings.avatar]||'גדולה')+' · '+(settings.face3d==='off'?'ציור':'תלת־ממד כשיש'),()=>settingsScreen('avatar','profile')),
+      row('🎭','הדמות בשיחה',({big:'גדולה',small:'קטנה',off:'מוסתרת'}[pref('avatar')]||'גדולה')+' · '+(pref('face3d')==='off'?'ציור':'תלת־ממד כשיש'),()=>settingsScreen('avatar','profile')),
       row('🇮🇱','עזרה בעברית',{more:'תמיד להציג תרגום',less:'בלי תרגום מראש'}[prof.heHelp]||'לפי הרמה',()=>settingsScreen('hehelp')),
       row('🗑️','מחיקת הפרופיל','מוחק את ההתקדמות של '+prof.name,()=>settingsScreen('del'),'danger-row')),
       el('p',{class:'small muted',style:'margin-top:14px',text:'ההגדרות כאן שייכות רק ל'+prof.name+'. לכל בן משפחה יש הגדרות משלו.'})]);return}
+  if(page==='kstage'&&prof){const k=kidData();show([el('p',{class:'wiz-sub',text:'הגיל קבע את נקודת ההתחלה. מאז השלב עולה אחרי שני שיעורים טובים מאוד ויורד אחרי שני שיעורים קשים. אפשר גם לבחור ידנית.'}),
+      seg('שלב',[1,2,3,4].map(n=>[n,['','🌱','🌿','🌳','🚀'][n],'שלב '+n+': '+KID_STAGE_HE[n],KID_STAGE_SUB[n]]),()=>k.stage,async v=>{k.stage=v;k.stageAt=today();await save()}),
+      k.hist.length>0&&el('p',{class:'small muted',text:'השיעורים האחרונים: '+k.hist.slice(-5).map(h=>h.pct+'%').join(' · ')})]);return}
+  if(page==='read'&&prof){show([el('p',{class:'wiz-sub',text:'לילד שעוד לא קורא, ההוראות נאמרות בקול בעברית והמילים באנגלית מוסתרות עד השלבים המתקדמים.'}),
+      seg('קריאה',[[1,'🖼️','עוד לא קורא','תמונות וקול בלבד'],[0,'📖','קורא','מוצגות גם המילים']],()=>noRead()?1:0,async v=>{prof.noRead=!!v;await save()}),
+      !hasHe()&&el('div',{class:'note',text:'בטלפון הזה לא נמצא קול בעברית, אז את ההוראות בעברית כדאי שמבוגר יקרא. אפשר להוסיף קול עברית בהגדרות הטלפון, בהמרת טקסט לדיבור של Google.'})]);return}
   if(page==='daily'&&prof){show([el('p',{class:'wiz-sub',text:'כמה זמן ביום '+prof.name+' רוצה לתרגל'}),seg('יעד',DAILY_OPTS,()=>+(prof.daily||15),async v=>{prof.daily=v;await save()})]);return}
   if(page==='hehelp'&&prof){show([el('p',{class:'wiz-sub',text:'האם להציג תרגום לעברית בשיחות מראש. תמיד אפשר לפתוח אותו בכפתור "תרגום".'}),seg('עזרה בעברית',[['auto','🧭','לפי הרמה','תרגום ברמות A1 ו־A2 ולילדים צעירים'],['more','🇮🇱','תמיד להציג תרגום','הכי נוח בהתחלה'],['less','🇬🇧','בלי תרגום מראש','רק כשלוחצים']],()=>prof.heHelp||'auto',async v=>{prof.heHelp=v==='auto'?null:v;await save()})]);return}
   if(page==='level'&&prof){show([el('p',{class:'wiz-sub',text:'הרמה עולה מעצמה כשהשיחות מראות התקדמות. אפשר גם לבדוק עכשיו או לבחור ידנית.'}),
@@ -1551,16 +1581,15 @@ function settingsScreen(page,from){
   if(page==='del'&&prof){const name=prof.name;show([el('div',{class:'card'},el('p',{style:'margin:0 0 6px;font-weight:700',text:'למחוק את הפרופיל של '+name+'?'}),el('p',{class:'small',style:'margin:0',text:'יימחקו הרמה, השיעורים שהושלמו, המילים והטעויות של '+name+'. אי אפשר לשחזר אותם. שאר הפרופילים במכשיר לא ייפגעו.'})),
       el('div',{class:'footer'},el('div',{},el('button',{class:'danger block',onclick:async()=>{await deleteProfileAll(prof.id);toast('הפרופיל של '+name+' נמחק');prof=null;await loadProfiles();home()}},'כן, למחוק את '+name),el('button',{class:'outline block',onclick:()=>settingsScreen('profile')},'ביטול')))]);return}
   if(page==='tutor'){show([el('p',{class:'wiz-sub',text:'לוחצים על מורה כדי לשמוע אותו ולבחור'}),tutorList(()=>prof&&prof.tutor,id=>{prof.tutor=id;save();pickTutor();voiceFor=''})]);return}
-  if(page==='voice'){
+  if(page==='voice'&&prof){show([el('p',{class:'wiz-sub',text:'כמה מהר '+TUTOR.name+' ידבר עם '+prof.name}),seg('מהירות',[[0,'🧭','לפי הרמה והגיל','מומלץ'],[.8,'🐢','איטי'],[.9,'🚶','קצת איטי'],[1,'🙂','רגיל'],[1.1,'🐇','מהיר']],()=>+(prof.rate||0),async v=>{prof.rate=v||undefined;await save();say('This is how fast I will speak.',v||undefined)})]);return}
+  if(page==='sound'||page==='voice'){
     show([el('div',{class:'card'},el('div',{class:'list'},
         el('div',{},el('b',{text:'קול: '}),st(!!(tts||('speechSynthesis' in window)),tts?'הקול של Claude':'הקול של המכשיר','לא זמין')),
         el('div',{},el('b',{text:'הקלטה: '}),st(canListen(),dict?'זיהוי הדיבור של Claude':'זיהוי הדיבור של Chrome',inClaude?'לא זמינה באפליקציית Claude':'לא זמינה בדפדפן הזה'))),
-        el('button',{class:'outline',style:'margin-top:12px',onclick:()=>say('Hello! This is '+TUTOR.en+', your English tutor. Can you hear me?')},icon('vol'),'בדיקת קול')),
-      prof&&el('h3',{text:'מהירות הדיבור של '+TUTOR.name}),
-      prof&&seg('מהירות',[[.8,'🐢','איטי'],[.9,'🚶','קצת איטי'],[1,'🙂','רגיל'],[1.1,'🐇','מהיר']],()=>+(prof.rate||1),async v=>{prof.rate=v;await save();say('This is how fast I will speak.',v)})]);
+        el('button',{class:'outline',style:'margin-top:12px',onclick:()=>say('Hello! This is '+TUTOR.en+', your English tutor. Can you hear me?')},icon('vol'),'בדיקת קול'))]);
     return;
   }
-  if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>settings.avatar||'big',v=>{settings.avatar=v;saveSettings()}),seg('פנים בתלת־ממד',[['on','🧊','תלת־ממד','כשיש דמות כזו'],['off','🖼️','ציור','מהיר יותר בטלפון ישן']],()=>settings.face3d||'on',v=>{settings.face3d=v;saveSettings()})]);return}
+  if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>pref('avatar')||'big',v=>setPref('avatar',v)),seg('פנים בתלת־ממד',[['on','🧊','תלת־ממד','כשיש דמות כזו'],['off','🖼️','ציור','מהיר יותר בטלפון ישן']],()=>pref('face3d')||'on',v=>{setPref('face3d',v)})]);return}
   if(page==='corr'){show([el('p',{class:'wiz-sub',text:'בסוף כל שיחה תמיד מקבלים סיכום של כל הטעויות'}),seg('תיקונים',[['all','✅','כל טעות','הכי הרבה למידה'],['important','⭐','רק טעויות חשובות','שיחה זורמת יותר'],['none','🏁','רק בסוף השיחה','בלי הפרעות']],()=>corrMode(),v=>{if(prof){prof.corr=v;save()}else{settings.corr=v;saveSettings()}})]);return}
   if(page==='install'){show([el('div',{class:'card'},el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0'},el('li',{text:'פותחים את האתר ב־Chrome בטלפון.'}),el('li',{text:'בתפריט שלוש הנקודות בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".'}),el('li',{text:'האפליקציה נפתחת במסך מלא, עם האייקון של TalkSpring.'})))]);return}
   if(page==='key'){
@@ -1607,6 +1636,197 @@ function setupPWA(){
 }
 
 /* ================= boot ================= */
+/* ================= kids path ================= */
+/* each world has two lessons of four words */
+const KID_LESSONS=window.KIDS_WORLDS.flatMap(W=>[0,1].map(k=>({id:W.id+'-'+(k+1),w:W,k,words:W.words.slice(k*4,k*4+4)})));
+const KID_STAGE_HE={1:'מילים בודדות',2:'משפטים קצרים',3:'שאלה ותשובה',4:'שיחה קצרה'};
+const KID_STAGE_SUB={1:'שומעים, אומרים מילה ומצביעים על תמונה',2:'אומרים משפט של 3 עד 4 מילים',3:'עונים על שאלה של המורה במשפט',4:'עונים במשפט שלם ומספרים על עצמנו'};
+const KID_STAGE_STYLE={1:'Kid stage 1 of 4: the child knows only single words. Use single words and 2 to 3 word phrases, model every answer ("Say: dog!"), accept one-word answers with big praise.',
+ 2:'Kid stage 2 of 4: the child can say short frames like "It\'s a cat" and "I like dogs". Use sentences of up to 5 words and give a frame to copy when they get stuck.',
+ 3:'Kid stage 3 of 4: the child can answer simple questions with a short sentence. Use sentences of up to 8 words, ask what/who/where questions, give a model answer if they struggle.',
+ 4:'Kid stage 4 of 4: the child can talk in simple full sentences (about A1). Ask open but easy questions about their life and keep the language simple.'};
+const KID_START={k6:1,k8:2,k10:3};
+const isKid=()=>!!(prof&&/^k/.test(prof.age||''));
+function kidData(){
+  const k=prof.kid=prof.kid||{};
+  if(!k.stage){k.stage=KID_START[prof.age]||2;if(['A2','B1','B2','C1','C2'].includes(prof.level))k.stage=Math.min(4,k.stage+1);k.hist=[];k.done={};k.seen={};k.stickers=[];k.startAge=prof.age}
+  k.hist=k.hist||[];k.done=k.done||{};k.seen=k.seen||{};k.stickers=k.stickers||[];
+  return k;
+}
+const noRead=()=>prof&&(prof.noRead!==undefined?!!prof.noRead:prof.age==='k6');
+function kidNext(){const k=kidData();return KID_LESSONS.find(l=>!k.done[l.id])||KID_LESSONS[(Object.keys(k.done).length)%KID_LESSONS.length]}
+function kidDue(){const k=kidData(),t=today();return Object.entries(k.seen).filter(([w,s])=>(s.due||t)<=t).map(([w])=>kidWord(w)).filter(Boolean)}
+function kidWord(en){for(const W of window.KIDS_WORLDS){const x=W.words.find(w=>w[0]===en);if(x)return {en:x[0],he:x[1],pic:x[2],s2:x[3],W}}return null}
+const wobj=(x,W)=>({en:x[0],he:x[1],pic:x[2],s2:x[3],W});
+const art=w=>(/^[aeiou]/i.test(w)?'an ':'a ')+w;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function fill(t,w){return t.replace('{a}',art(w)).replace('{W}',cap(w)).replace('{w}',w)}
+function kidSentence(o){return o.s2||fill(o.W.f2,o.en)}
+function kidCommand(o){const a=o.W.act;if(a==='touch')return 'Touch your '+o.en+'!';if(a==='be')return 'Move like '+art(o.en)+'!';if(a==='do')return cap(o.en)+'!';if(a==='show')return 'Show me '+o.en+'!';return null}
+
+/* sounds that say right and wrong without words */
+let kidAC=null;
+function tone(seq){try{kidAC=kidAC||new (window.AudioContext||window.webkitAudioContext)();const t0=kidAC.currentTime;seq.forEach(([f,d,at])=>{const o=kidAC.createOscillator(),g=kidAC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+at);g.gain.exponentialRampToValueAtTime(.18,t0+at+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+at+d);o.connect(g).connect(kidAC.destination);o.start(t0+at);o.stop(t0+at+d+.05)})}catch(e){}}
+const yay=()=>tone([[660,.14,0],[880,.22,.12]]);
+const oops=()=>tone([[330,.25,0]]);
+const fanfare=()=>tone([[523,.12,0],[659,.12,.12],[784,.12,.24],[1047,.35,.36]]);
+/* Hebrew voice for instructions, so a child who can't read yet can follow */
+let heVoice;
+function sayHe(text){return new Promise(res=>{try{if(!('speechSynthesis' in window))return res();if(heVoice===undefined){const vs=speechSynthesis.getVoices();heVoice=vs.find(v=>/^(he|iw)/i.test(v.lang))||null}if(!heVoice&&!speechSynthesis.getVoices().length)heVoice=undefined;if(!heVoice)return res();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';u.voice=heVoice;u.rate=.95;u.onend=res;u.onerror=res;speechSynthesis.speak(u);setTimeout(res,9000)}catch(e){res()}})}
+const hasHe=()=>{try{return speechSynthesis.getVoices().some(v=>/^(he|iw)/i.test(v.lang))}catch(e){return false}};
+async function guide(he,en){if(noRead()||kidData().stage===1)await sayHe(he);if(en)await say(en)}
+function confetti(){const box=el('div',{class:'kconf','aria-hidden':'true'},...['⭐','🎉','✨','🌟','🎈'].flatMap(e=>[e,e]).map((e,i)=>el('span',{style:'--i:'+i,text:e})));document.body.append(box);setTimeout(()=>box.remove(),1600)}
+
+/* ============ path ============ */
+function kidsPath(){
+  tab='path';shell({title:'העולמות שלי',back:home});
+  const k=kidData(),nx=kidNext();
+  const out=[el('div',{class:'kstage'},el('span',{class:'kbig',text:['','🌱','🌿','🌳','🚀'][k.stage]}),el('div',{style:'flex:1'},el('b',{text:'שלב '+k.stage+' מתוך 4: '+KID_STAGE_HE[k.stage]}),el('div',{class:'small muted',text:KID_STAGE_SUB[k.stage]})),el('button',{class:'outline',style:'min-height:44px','aria-label':'שלבים ומדבקות',onclick:()=>kidAlbum()},'🏅 '+k.stickers.length))];
+  for(const W of window.KIDS_WORLDS){
+    const ls=KID_LESSONS.filter(l=>l.w===W);
+    out.push(el('div',{class:'kworld'},el('span',{class:'kw-e',text:W.e}),el('b',{style:'flex:1',text:W.he}),
+      ...ls.map(l=>{const st=k.done[l.id];return el('button',{class:'kl'+(st?' done':'')+(nx.id===l.id?' cur':''),onclick:()=>kidLesson(l),'aria-label':W.he+' שיעור '+(l.k+1)+(st?', הושלם':'')},el('span',{class:'kl-pics',text:l.words.map(w=>w[2].split('\n')[0].slice(0,2)).slice(0,2).join('')}),el('small',{text:st?'★'.repeat(st):(nx.id===l.id?'הבא':'שיעור '+(l.k+1))}))})));
+  }
+  show(out);
+}
+function kidAlbum(){
+  shell({title:'המדבקות שלי',back:()=>goTab('path'),mode:'none'});const k=kidData();
+  show([el('p',{class:'wiz-sub',text:k.stickers.length?'כל שיעור שמסיימים נותן מדבקה':'אחרי השיעור הראשון תקבלו כאן מדבקה'}),
+    el('div',{class:'kalbum'},k.stickers.map(s=>el('button',{class:'kstk','aria-label':s.en,onclick:()=>say(s.en)},s.pic.split('\n')[0]))),
+    el('h3',{class:'sec',text:'השלבים'}),
+    el('div',{class:'list'},[1,2,3,4].map(n=>el('div',{class:'item'+(n===k.stage?' on':''),'data-noic':'1'},el('span',{class:'emo-tile c6',text:['','🌱','🌿','🌳','🚀'][n]}),el('span',{style:'flex:1'},el('b',{text:'שלב '+n+': '+KID_STAGE_HE[n]}),el('small',{text:KID_STAGE_SUB[n]})),n===k.stage&&el('b',{text:'עכשיו'})))),
+    el('p',{class:'small muted',text:'השלב עולה אחרי שני שיעורים טובים מאוד ברצף, ויורד אחרי שני שיעורים קשים, כדי שהלימוד יתאים למה שהילד יודע ולא רק לגיל.'})]);
+}
+
+/* ============ lesson ============ */
+function kidLesson(l){
+  stopSay();sessionStart=sessionStart||Date.now();const k=kidData();
+  const nw=(k.stage===1?l.words.slice(0,3):l.words).map(x=>wobj(x,l.w));
+  const due=kidDue().filter(o=>!nw.some(n=>n.en===o.en));
+  const L={l,W:l.w,stage:k.stage,nw,review:shuffle(due).slice(0,2),first:0,total:0,wrongRun:0,rightRun:0,said:0,si:0,ii:0};
+  L.steps=[...(L.review.length?['review']:[]),'meet','tap',...(L.W.act?['move']:[]),'say',...(L.stage<=2?['chant']:[]),'check'];
+  kidStep(L);
+}
+const KSTEP={review:['🔁','חוזרים על מה שלמדנו','בואו נזכר במילים מהפעם הקודמת'],meet:['👋','מילים חדשות','מקשיבים לכל מילה ואומרים אותה'],tap:['👆','מקשיבים ומצביעים','לוחצים על התמונה הנכונה'],move:['🤸','זזים עם המורה','עושים מה שהמורה אומר'],say:['🎤','אומרים באנגלית','אומרים באנגלית למיקרופון'],chant:['🎵','שיר קטן','מקשיבים ושרים יחד'],check:['🏁','בדיקה קטנה','לוחצים על התמונה הנכונה']};
+function optN(L){let n={1:2,2:3,3:4,4:4}[L.stage];if(L.wrongRun>=2)n=Math.max(2,n-1);if(L.rightRun>=3&&n<4)n++;return n}
+function kidPool(L){const all=[...L.nw,...L.review];const more=L.W.words.map(x=>wobj(x,L.W)).filter(o=>!all.some(a=>a.en===o.en));return [...all,...more]}
+function kidStep(L){
+  const step=L.steps[L.si];const [e,title,he]=KSTEP[step];
+  shell({title:L.W.he,back:()=>{stopSay();goTab('path')},mode:'none'});
+  const bar=el('div',{class:'steps',role:'progressbar','aria-valuenow':L.si+1,'aria-valuemax':L.steps.length},L.steps.map((s,i)=>el('i',{class:i<L.si?'done':i===L.si?'on':''})));
+  const head=el('div',{class:'khead'},el('span',{class:'kbig',text:e}),el('b',{style:'flex:1',text:title}),el('button',{class:'outline kround','aria-label':'לשמוע את ההוראה',onclick:()=>sayHe(he)},'🔊'));
+  const next=()=>{L.ii=0;L.si++;if(L.si>=L.steps.length)return kidDone(L);kidStep(L)};
+  const nextItem=n=>{L.ii++;if(L.ii>=n)next();else kidStep(L)};
+  const go=(label,fn)=>el('div',{class:'footer'},el('div',{},el('button',{class:'primary block kgo',onclick:fn},label)));
+  const intro=L.ii===0;
+  if(step==='review'||step==='tap'||step==='check'){
+    const items=step==='review'?L.review:step==='tap'?(L.tapOrder=L.tapOrder||shuffle(L.nw)):(L.checkItems=L.checkItems||shuffle([...shuffle(L.nw).slice(0,2),...(L.review.length?L.review:shuffle(kidPool(L).slice(L.nw.length))).slice(0,1)]));
+    const it=items[L.ii];if(!it)return next();
+    const pool=kidPool(L).filter(o=>o.en!==it.en);const n=step==='check'?Math.max(3,optN(L)):optN(L);
+    let opts=shuffle([it,...shuffle(pool).slice(0,n-1)]);
+    if(L.lastPos!==undefined&&opts.length>1&&opts.indexOf(it)===L.lastPos){const j=(L.lastPos+1)%opts.length;[opts[L.lastPos],opts[j]]=[opts[j],opts[L.lastPos]]}
+    L.lastPos=opts.indexOf(it);
+    let tries=0;const nextBtn=go('הלאה ←',()=>nextItem(items.length));nextBtn.classList.add('hidden');
+    const grid=el('div',{class:'kgrid n'+opts.length},opts.map(o=>el('button',{class:'kpic','aria-label':noRead()?'תמונה':o.he,onclick:ev=>{
+      if(grid.dataset.done)return;const b=ev.currentTarget;
+      if(o===it){grid.dataset.done=1;b.classList.add('right');yay();if(tries===0){L.first++;L.rightRun++;L.wrongRun=0}L.total++;kidMark(it.en,tries===0);say(it.en);nextBtn.classList.remove('hidden');if(tries===0)setTimeout(()=>{if(grid.isConnected)nextItem(items.length)},1400)}
+      else{tries++;L.wrongRun++;L.rightRun=0;b.classList.add('wrong');b.disabled=true;oops();
+        if(tries>=2){grid.dataset.done=1;L.total++;kidMark(it.en,false);[...grid.children].forEach((c,i)=>{if(opts[i]===it)c.classList.add('right','hint')});sayHe('הנה זה').then(()=>say(it.en));nextBtn.classList.remove('hidden')}
+        else{sayHe('כמעט! נסו שוב').then(()=>say(it.en))}}
+    }},el('span',{class:'kp',text:o.pic}))));
+    show([bar,head,intro&&el('p',{class:'kinst',text:he}),el('div',{class:'kask'},el('button',{class:'primary kround big','aria-label':'לשמוע שוב',onclick:()=>say(it.en)},'🔊'),!noRead()&&L.stage>=3&&el('b',{dir:'ltr',class:'kword',text:it.en})),grid,nextBtn]);
+    (intro?guide(he):Promise.resolve()).then(()=>setTimeout(()=>say(it.en),250));
+    return;
+  }
+  if(step==='meet'){
+    const o=L.nw[L.ii];
+    const sp=kidSay({target:o.en,word:o.en,L,onDone:()=>{}});
+    show([bar,head,intro&&el('p',{class:'kinst',text:he}),
+      el('div',{class:'kcard'},el('button',{class:'kpic huge','aria-label':'לשמוע: '+o.en,onclick:()=>say(o.en)},el('span',{class:'kp',text:o.pic})),
+        el('b',{class:'kword',dir:'ltr',text:o.en}),el('button',{class:'ghost kheb',onclick:()=>sayHe(o.he),'aria-label':'לשמוע בעברית'},'🇮🇱 '+o.he)),
+      sp.node,go(L.ii<L.nw.length-1?'המילה הבאה ←':'הלאה ←',()=>nextItem(L.nw.length))]);
+    (intro?guide(he):Promise.resolve()).then(async()=>{await say(o.en);if(noRead()||L.stage===1){await sayHe(o.he);await say(o.en)}});
+    return;
+  }
+  if(step==='move'){
+    const list=L.nw.filter(o=>kidCommand(o)).slice(0,3);const o=list[L.ii];if(!o)return next();
+    const cmd=kidCommand(o);
+    show([bar,head,intro&&el('p',{class:'kinst',text:he}),el('div',{class:'kcard'},el('span',{class:'kp huge-e',text:o.pic}),el('b',{class:'kword',dir:'ltr',text:cmd}),el('button',{class:'outline',onclick:()=>say(cmd)},'🔊 עוד פעם')),
+      go('עשיתי! ✋',()=>{yay();addXP(1);nextItem(list.length)})]);
+    (intro?guide(he):Promise.resolve()).then(()=>say(cmd));
+    return;
+  }
+  if(step==='say'){
+    const o=L.nw[L.ii];
+    const target=L.stage===1?o.en:L.stage===2?kidSentence(o):L.stage===3?kidSentence(o):fill(o.W.f4,o.en);
+    const q=L.stage>=3?(L.stage===3?o.W.q3:o.W.q4):null;
+    const sp=kidSay({target,word:o.en,L,q});
+    show([bar,head,intro&&el('p',{class:'kinst',text:L.stage===1?'אומרים את המילה באנגלית':L.stage===2?'אומרים את המשפט באנגלית':'עונים למורה באנגלית'}),
+      el('div',{class:'kcard'},el('span',{class:'kp huge-e',text:o.pic}),q&&el('b',{class:'kq',dir:'ltr',text:q}),
+        L.stage>=2&&!noRead()&&el('div',{class:'kmodel',dir:'ltr'},el('span',{class:'small muted',text:L.stage===4?'למשל: ':''}),target),
+        el('button',{class:'outline',onclick:()=>say(q||target)},'🔊 '+(q?'השאלה':'לשמוע'))),
+      sp.node,go(L.ii<L.nw.length-1?'הבא ←':'הלאה ←',()=>nextItem(L.nw.length))]);
+    (intro?guide(L.stage===1?'מה זה באנגלית? אמרו בקול':L.stage===2?'אמרו את המשפט':'המורה שואלת, אתם עונים'):Promise.resolve()).then(()=>say(q||target));
+    return;
+  }
+  if(step==='chant'){
+    const lines=L.nw.map(o=>cap(o.en)+', '+o.en+'! '+kidSentence(o));
+    let i=0;const cur=el('b',{class:'kchant',dir:'ltr',text:lines[0]});
+    const play=async()=>{for(i=0;i<lines.length;i++){if(!cur.isConnected)return;cur.textContent=lines[i];pics.children[i]?.classList.add('on');await say(lines[i],.85);await new Promise(r=>setTimeout(r,1700))}};
+    const pics=el('div',{class:'krow'},L.nw.map(o=>el('span',{class:'kp',text:o.pic.split('\n')[0]})));
+    show([bar,head,el('p',{class:'kinst',text:'מקשיבים לשורה ושרים אותה אחרי המורה'}),el('div',{class:'kcard'},pics,cur,el('button',{class:'outline',onclick:()=>{[...pics.children].forEach(c=>c.classList.remove('on'));play()}},'🎵 עוד פעם')),go('הלאה ←',()=>{stopSay();next()})]);
+    guide('מקשיבים ושרים יחד').then(play);
+    return;
+  }
+}
+/* speaking for kids: every try counts, a model follows, the score is not shown to young children */
+function kidSay({target,word,L,q}){
+  const box=el('div',{class:'ksay'});const fb=el('div',{class:'kfb','aria-live':'polite'});let tries=0,ok=false;
+  const lenient=L.stage===1||prof.age==='k6';
+  const done=(good,heard)=>{
+    tries++;
+    if(good){ok=true;L.said++;yay();addXP(2);fb.replaceChildren(el('span',{class:'kbig',text:'👏'}),el('b',{text:['כל הכבוד!','מעולה!','יופי!'][tries%3]}));sayHe(['כל הכבוד','מעולה','יופי'][tries%3]).then(()=>say(target))}
+    else if(tries>=2){fb.replaceChildren(el('span',{class:'kbig',text:'🌟'}),el('b',{text:'ניסיון יפה! מקשיבים עוד פעם:'}),el('span',{dir:'ltr',class:'kmodel',text:target}));say(target,.8)}
+    else{fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:'כמעט! מקשיבים ומנסים שוב'}));sayHe('כמעט! הקשיבו ונסו שוב').then(()=>say(target,.8))}
+    if(heard&&!lenient)fb.append(el('div',{class:'small muted',dir:'ltr',text:'Heard: '+heard}));
+  };
+  const mic=el('button',{class:'mic big-mic kmic','aria-label':'לדבר',onclick:()=>{if(!canListen()){done(true);return}const p=listen();if(p)p.then(t=>{if(!t){if(t===null&&!canListen())done(true);return}
+    const g=grade(target,t),hit=tokens(t).some(x=>sim(x.n,norm(word.split(' ')[0]))>=.7);
+    const good=lenient?(hit||g.score>=40||tokens(t).length>0&&tries>=1):L.stage===4?(hit&&g.score>=35):(g.score>=60||hit&&g.score>=45);
+    if(!lenient)skill('pron',g.score);done(good,t)})}},icon('mic'));
+  box.append(el('div',{class:'row center'},mic),el('p',{class:'small muted',style:'text-align:center;margin:6px 0 0',text:canListen()?'לוחצים ומדברים':'אומרים בקול ולוחצים'}),
+    el('div',{class:'row center'},el('button',{class:'ghost small',onclick:()=>done(true)},'✋ אמרתי בקול')),fb);
+  return {node:box,ok:()=>ok};
+}
+function kidMark(en,good){const k=kidData();const s=k.seen[en]||{box:0};s.box=good?Math.min(6,(s.box||0)+1):Math.max(0,(s.box||0)-1);s.due=addDays(today(),INTERVALS[s.box]);k.seen[en]=s}
+async function kidDone(L){
+  stopSay();const k=kidData();
+  const pct=L.total?Math.round(L.first/L.total*100):100;
+  const stars=pct>=85?3:pct>=60?2:1;
+  for(const o of L.nw)if(!k.seen[o.en])kidMark(o.en,pct>=60);
+  k.done[L.l.id]=Math.max(stars,k.done[L.l.id]||0);
+  k.hist.push({at:today(),pct,stage:L.stage,id:L.l.id});while(k.hist.length>30)k.hist.shift();
+  const st=shuffle(L.nw)[0];k.stickers.push({en:st.en,pic:st.pic,at:today()});
+  const same=k.hist.filter(h=>h.stage===k.stage).slice(-2);let move=0;
+  if(same.length===2&&same.every(h=>h.pct>=85)&&k.stage<4){k.stage++;move=1}
+  else if(same.length===2&&same.every(h=>h.pct<=50)&&k.stage>1){k.stage--;move=-1}
+  if(move)k.stageAt=today();
+  addXP(20);markDone('lesson');
+  if(prof.age!=='k6')for(const o of L.nw)await addWord({en:o.en,he:o.he,example:kidSentence(o)});
+  await addMinutes();
+  await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:'שיעור: '+L.W.he+' '+(L.l.k+1)+' · '+'★'.repeat(stars),summary:'',next:''}).catch(()=>{});
+  await save();
+  shell({title:'כל הכבוד!',back:()=>goTab('path'),mode:'none'});
+  const nx=kidNext();
+  show([el('div',{class:'stage'},el('div',{class:'kstk big',text:st.pic.split('\n')[0]}),el('div',{style:'font-size:44px;color:var(--near);letter-spacing:6px',text:'★'.repeat(stars)+'☆'.repeat(3-stars)}),
+      el('h2',{style:'text-align:center',text:stars===3?'מושלם!':stars===2?'יפה מאוד!':'עשית את זה!'}),el('p',{class:'muted',text:'קיבלת מדבקה חדשה'})),
+    move===1&&el('div',{class:'note',text:'🚀 עולים לשלב '+k.stage+': '+KID_STAGE_HE[k.stage]+'. מעכשיו נתרגל '+KID_STAGE_SUB[k.stage].replace(/^./,c=>c)+'.'}),
+    move===-1&&el('div',{class:'note',text:'נתרגל עוד קצת בשלב '+k.stage+', '+KID_STAGE_HE[k.stage]+', עד שזה יהיה קל.'}),
+    el('div',{class:'krow'},L.nw.map(o=>el('button',{class:'kpic sm','aria-label':o.en,onclick:()=>say(o.en)},el('span',{class:'kp',text:o.pic.split('\n')[0]})))),
+    el('div',{class:'footer'},el('div',{},el('button',{class:'primary block kgo',onclick:()=>kidLesson(nx)},'לשיעור הבא: '+nx.w.e+' '+nx.w.he),el('button',{class:'outline block',onclick:()=>goTab('today')},'להיום')))]);
+  fanfare();confetti();sayHe(move===1?'כל הכבוד! עלית שלב':'כל הכבוד!');
+}
+
 const hot=window.claude?.hot;
 if(hot){hot.snapshot(()=>({pid:prof?.id||null,tab}))}
 async function boot(data){
