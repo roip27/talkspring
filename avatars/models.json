@@ -6,7 +6,11 @@
  "maya": {
   "v": 2,
   "file": "avatars/maya2.lock",
-  "engine": "page"
+  "engine": "page",
+  "pic": {
+   "file": "avatars/maya-pic.lock",
+   "v": 1
+  }
  },
  "chars": [
   {
@@ -33,6 +37,10 @@
     "shirt": "#115e59",
     "eyes": "#4b5563",
     "beard": "stubble"
+   },
+   "pic": {
+    "file": "avatars/daniel-pic.lock",
+    "v": 1
    }
   }
  ]

@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.19.3';
+const VERSION='3.19.4';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -183,7 +183,7 @@ const ICONS={
 const SKIN=['#f9d9c2','#f2c9a5','#e0ac69','#c68642','#a86b3c','#8d5524','#6b3e1f'];
 /* Maya: pilot 3D tutor (Muse's avatar, Avaturn model kept only on this device) */
 const MAYA={id:'maya',voice:'af_heart',credit:{t:'Avatar: Avaturn (modified)',u:'https://avaturn.me'},n:'Maya',he:'מאיה',role:'מורה לאנגלית · פיילוט',acc:'us',g:'f',age:'young',maya:true,d:'Maya, 29, a warm and patient English teacher from San Diego who loves helping people feel confident speaking English',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#9a3412',style:'long',shirt:'#f8fafc',eyes:'#4d7c0f'}};
-const MayaStore={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{const r=indexedDB.open('talkspring-models',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
+const MayaStore={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{const tm=setTimeout(()=>{this.db=null;rej(new Error('idb timeout'))},5000);const r=indexedDB.open('talkspring-models',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>{clearTimeout(tm);const d=r.result;d.onversionchange=()=>{d.close();this.db=null};res(d)};r.onerror=()=>{clearTimeout(tm);this.db=null;rej(r.error)}}catch(e){rej(e)}}))},
   async get(id){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('m').objectStore('m').get(id||'maya');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch{return null}},
   async put(blob,meta,id){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('m','readwrite');t.objectStore('m').put(Object.assign({blob,size:blob.size,at:Date.now(),src:'file'},meta||{}),id||'maya');t.oncomplete=res;t.onerror=()=>rej(t.error)})},
   async del(id){try{const db=await this.open();return new Promise(res=>{const t=db.transaction('m','readwrite');t.objectStore('m').delete(id||'maya');t.oncomplete=res;t.onerror=res})}catch{}}};
@@ -532,7 +532,7 @@ function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;mayaPreload(ch.voice);const nm
     const url=URL.createObjectURL(blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
       return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
    .then(()=>{if(conv!==myConv||!slot.isConnected){MY.destroy();MY=null;return}
-     [...slot.children].forEach(c=>{if(c!==box&&!c.classList.contains('maya-voice'))c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';if(MY&&MY.snapshot){const cid=ch.id;setTimeout(()=>{if(MY&&MY.snapshot&&myLive)MY.snapshot().then(b=>{if(b)MayaStore.put(b,{src:'pic'},'pic-'+cid)}).catch(()=>{})},2500)}const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
+     [...slot.children].forEach(c=>{if(c!==box&&!c.classList.contains('maya-voice'))c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
    .catch(e=>{if(e)console.warn('Maya',e);fail(e?'הדמות של '+nm+' לא נטענה במכשיר הזה. ממשיכים עם ציור.':'')});
 }
 function mountFace3d(ch,slot){
@@ -1258,7 +1258,13 @@ function mayaRow(){const st=el('span',{class:'small',text:'בודק…'});
   el('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},(()=>{const inp=el('input',{type:'file',accept:'.glb,model/gltf-binary',class:'maya-file',id:'mayaFile','aria-label':'קובץ הדמות של מאיה'});const lab=el('label',{class:'ghost small btnlike',for:'mayaFile'},'📂 לטעון או להחליף את קובץ הדמות',inp);const arm=()=>pickMayaFile(inp).then(ok=>{if(ok)upd();arm()});arm();return lab})(),el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{await MayaStore.del();mayaHas=false;upd()}},'🗑️ להסיר')));
   const upd=()=>MayaStore.get().then(r=>{st.textContent=r?(r.src==='lock'?'✓ מאיה נפתחה עם קוד המשפחה ונשמרה במכשיר':'✓ קובץ הדמות שמור ('+(r.size/1048576).toFixed(1)+'MB)'):'מאיה עוד לא נפתחה במכשיר הזה'});upd();return box}
 /* a live teacher's card shows a still of the real 3D face, taken on this device during the first call */
-function livePic(c){const a=avatar(c.av,'sm');MayaStore.get('pic-'+c.id).then(r=>{if(r&&r.blob&&a.isConnected){const im=el('img',{class:'avatar sm live-photo',alt:'',src:URL.createObjectURL(r.blob)});a.replaceWith(im)}}).catch(()=>{});return a}
+async function livePicBlob(c){const man=await modelsInfo();const e=liveEntry(man,c.id),pic=e&&e.pic;const rec=await MayaStore.get('pic-'+c.id);
+  if(rec&&rec.blob&&(!pic||rec.v===pic.v))return rec.blob;
+  if(!pic||!settings.famCode||!man.fam)return rec?rec.blob:null;
+  const r=await fetch('./'+pic.file+'?v='+pic.v,{cache:'no-store'});if(!r.ok)return rec?rec.blob:null;
+  const L=await import('./lock.js?v='+VERSION);const b=new Blob([await L.open(await r.arrayBuffer(),settings.famCode,man.fam)],{type:'image/jpeg'});
+  try{await MayaStore.put(b,{src:'pic',v:pic.v},'pic-'+c.id)}catch{}return b}
+function livePic(c){const a=avatar(c.av,'sm');livePicBlob(c).then(b=>{if(b&&a.parentNode){const im=el('img',{class:'avatar sm live-photo',alt:'',src:URL.createObjectURL(b)});a.replaceWith(im)}}).catch(e=>console.warn('teacher picture',e));return a}
 const replacedByLive=c=>LIVE.some(l=>l.id!=='maya'&&(l.replaces===c.id||l.id===c.id||String(l.n).toLowerCase()===String(c.n).toLowerCase()));
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
