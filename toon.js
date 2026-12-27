@@ -18,8 +18,8 @@ function headGeometry(L) {
   const m = L.g === 'm';
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
-    let x = v.x * (m ? .9 : .88), y = v.y * 1.04, z = v.z * .94;
-    if (y < 0) { const k = Math.min(1, -y); x *= 1 - (m ? .08 : .14) * k ** 1.3; z = z > 0 ? z * (1 + .05 * k) : z * (1 - .2 * k); y *= 1 - .08 * k * k }
+    let x = v.x * (m ? .88 : .85), y = v.y * 1.08, z = v.z * .94;
+    if (y < 0) { const k = Math.min(1, -y); x *= 1 - (m ? .14 : .22) * k ** 1.25; z = z > 0 ? z * (1 + .05 * k) : z * (1 - .2 * k); y *= 1 - .08 * k * k }
     const P = { x, y, z };
     let d = 0;
     d += bump(P, [0, -.17, .93], [.11, .2, .2], .16);
@@ -28,12 +28,11 @@ function headGeometry(L) {
       d += bump(P, [.085 * s, -.31, .9], [.06, .05, .08], .045);
       d += bump(P, [.32 * s, .02, .84], [.2, .15, .2], -.09);
       d += bump(P, [.33 * s, .25, .84], [.22, .07, .14], .035);
-      d += bump(P, [.5 * s, -.15, .7], [.26, .2, .25], .05);
-      d += bump(P, [.36 * s, -.42, .72], [.22, .2, .2], .03);
+      d += bump(P, [.5 * s, -.12, .72], [.24, .16, .24], .03);
     }
-    d += bump(P, [0, -.48, .93], [.24, .12, .16], .035);
+    d += bump(P, [0, -.48, .93], [.22, .1, .14], .02);
     d += bump(P, [0, -.38, .95], [.05, .05, .08], -.012);
-    d += bump(P, [0, -.8, .62], [.2, .14, .2], .05);
+    d += bump(P, [0, -.86, .58], [.18, .12, .18], .04);
     n.set(x, y, z).normalize(); x += n.x * d; y += n.y * d; z += n.z * d;
     p.setXYZ(i, x, y, z);
     c.copy(base);
@@ -89,7 +88,7 @@ function lock(points, w, m) {
 
 function hairMats(c, n = 4) {
   const b = col(c), out = [];
-  for (let i = 0; i < n; i++) { const h = b.clone().offsetHSL(0, 0, (i - n / 2) * .025); out.push(new THREE.MeshPhysicalMaterial({ color: h, roughness: .5, sheen: .45, sheenRoughness: .4, sheenColor: h.clone().lerp(col('#ffffff'), .12) })) }
+  for (let i = 0; i < n; i++) { const h = b.clone().offsetHSL(0, 0, (i - n / 2) * .01); out.push(new THREE.MeshPhysicalMaterial({ color: h, roughness: .5, sheen: .45, sheenRoughness: .4, sheenColor: h.clone().lerp(col('#ffffff'), .12) })) }
   return out;
 }
 
@@ -119,18 +118,17 @@ function buildCharacter(look) {
   const lashM = std('#120c0a', { roughness: .6 });
   const lidSkin = skinMat(col(L.skin).multiplyScalar(.97));
   for (const s of [-1, 1]) {
-    const eye = new THREE.Group(); eye.position.set(.32 * s, .04, .66); head.add(eye);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(.2, 48, 36), sclera); eye.add(ball);
+    const eye = new THREE.Group(); eye.position.set(.31 * s, .04, .65); head.add(eye);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.215, 48, 36), sclera); eye.add(ball);
     const look = new THREE.Group(); eye.add(look);
-    const iris = new THREE.Mesh(new THREE.CircleGeometry(.11, 56), irisM); iris.position.z = .19; look.add(iris);
-    const cor = new THREE.Mesh(new THREE.SphereGeometry(.125, 32, 24, 0, Math.PI * 2, 0, Math.PI / 2.6), cornea); cor.rotation.x = Math.PI / 2; cor.position.z = .095; look.add(cor);
-    const glint = new THREE.Mesh(new THREE.CircleGeometry(.024, 20), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .95 })); glint.position.set(.045, .06, .215); look.add(glint);
+    const iris = new THREE.Mesh(new THREE.CircleGeometry(.125, 56), irisM); iris.position.z = .2; look.add(iris);
+    const glint = new THREE.Mesh(new THREE.CircleGeometry(.02, 20), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .95 })); glint.position.set(.045, .055, .205); look.add(glint);
     const lidPivot = new THREE.Group(); eye.add(lidPivot);
-    const upper = new THREE.Mesh(new THREE.SphereGeometry(.212, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), lidSkin); upper.rotation.x = -1.15; lidPivot.add(upper);
-    const lash = new THREE.Mesh(new THREE.TorusGeometry(.213, L.g === 'f' ? .014 : .009, 8, 48, Math.PI), lashM); lash.rotation.x = -1.15 + Math.PI / 2; lidPivot.add(lash);
-    if (L.g === 'f') for (let k = 0; k < 9; k++) { const a = .25 + k / 8 * (Math.PI - .5), cone = new THREE.Mesh(new THREE.ConeGeometry(.007, .05 + (s * (Math.PI / 2 - a) > 0 ? .025 : 0), 6), lashM); const g = new THREE.Group(); g.rotation.x = -1.15 + Math.PI / 2; lidPivot.add(g); cone.position.set(Math.cos(a) * .215, Math.sin(a) * .215, 0); cone.rotation.z = a - Math.PI / 2; cone.rotateX(.9); g.add(cone) }
+    const upper = new THREE.Mesh(new THREE.SphereGeometry(.227, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), lidSkin); upper.rotation.x = -1.15; lidPivot.add(upper);
+    const lash = new THREE.Mesh(new THREE.TorusGeometry(.228, L.g === 'f' ? .014 : .009, 8, 48, Math.PI), lashM); lash.rotation.x = -1.15 + Math.PI / 2; lidPivot.add(lash);
+    if (L.g === 'f') for (let k = 0; k < 9; k++) { const a = .25 + k / 8 * (Math.PI - .5), cone = new THREE.Mesh(new THREE.ConeGeometry(.007, .05 + (s * (Math.PI / 2 - a) > 0 ? .025 : 0), 6), lashM); const g = new THREE.Group(); g.rotation.x = -1.15 + Math.PI / 2; lidPivot.add(g); cone.position.set(Math.cos(a) * .23, Math.sin(a) * .23, 0); cone.rotation.z = a - Math.PI / 2; cone.rotateX(.9); g.add(cone) }
     const crease = taperTube([V3(-.17, .14, .07), V3(-.06, .2, .13), V3(.06, .2, .13), V3(.17, .13, .06)].map(p => p.setX(p.x * s)), .002, .008, std(col(L.skin).multiplyScalar(.7), { roughness: .9 })); eye.add(crease);
-    const lower = new THREE.Mesh(new THREE.SphereGeometry(.21, 48, 16, 0, Math.PI * 2, Math.PI * .63, Math.PI * .37), lidSkin); lower.rotation.x = .3; eye.add(lower);
+    const lower = new THREE.Mesh(new THREE.SphereGeometry(.224, 48, 16, 0, Math.PI * 2, Math.PI * .63, Math.PI * .37), lidSkin); lower.rotation.x = .3; eye.add(lower);
     eyes.push(look); lids.push({ pivot: lidPivot });
     const bc = L.brows || col(L.hair).multiplyScalar(.85);
     const brow = taperTube([V3(-.15 * s, -.03, 0), V3(-.03 * s, .03, .03), V3(.11 * s, .025, .01), V3(.2 * s, -.03, -.04)].map(p => p.add(V3(.32 * s, .3, .79))), .006, L.g === 'f' ? .026 : .04, std(bc, { roughness: .85 }), 40, 10);
