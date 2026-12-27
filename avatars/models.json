@@ -72,6 +72,37 @@
     "shirt": "#0f766e",
     "eyes": "#4b5563"
    }
+  },
+  {
+   "id": "emma",
+   "v": 1,
+   "file": "avatars/emma.lock",
+   "engine": "page",
+   "n": "Emma",
+   "he": "אמה",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_sarah",
+   "speed": 0.88,
+   "role": "בת 35, רגועה וסבלנית למתחילים",
+   "d": "Emma, 35, a calm, patient American English teacher who is wonderful with beginners and loves books, science and travel",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/emma-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#fce7f3",
+    "skin": "#f2c9a5",
+    "hair": "#8b4a2b",
+    "style": "bob",
+    "shirt": "#7f1d1d",
+    "eyes": "#4b5563",
+    "glasses": 1
+   }
   }
  ]
 }
