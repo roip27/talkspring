@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.18.0';
+const VERSION='3.19.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -207,8 +207,8 @@ async function mayaBlob(id){id=id||'maya';const rec=await MayaStore.get(id);cons
   if(!m)return rec?rec.blob:null;
   const code=settings.famCode;if(!code)throw {code:'nocode'};
   const r=await fetch('./'+m.file+'?v='+m.v,{cache:'no-store'});if(!r.ok)throw {code:'fetch'};
-  const L=await import('./lock.js?v='+VERSION);const bytes=await L.unlock(await r.arrayBuffer(),code);
-  const blob=new Blob([bytes],{type:'model/gltf-binary'});try{await MayaStore.put(blob,{src:'lock',v:m.v},id)}catch{}if(id==='maya')mayaHas=true;return blob}
+  const L=await import('./lock.js?v='+VERSION);const bytes=await L.open(await r.arrayBuffer(),code,man.fam);
+  const blob=new Blob([bytes],{type:m.engine==='page'?'text/html':'model/gltf-binary'});try{await MayaStore.put(blob,{src:'lock',v:m.v},id)}catch{}if(id==='maya')mayaHas=true;return blob}
 async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice);const man=await modelsInfo();liveFrom(man);ch=LIVE.find(x=>x.id===ch.id)||ch;
   if(!await MayaStore.get(ch.id)){
     if(liveEntry(man,ch.id)){if(!settings.famCode){toast('כדי לפתוח את '+(ch.he||ch.n)+' צריך להקליד פעם אחת את קוד המשפחה',6000);return openAvatarSettings()}}
@@ -523,6 +523,7 @@ function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;mayaPreload(ch.voice);const nm
   const myConv=conv;const box=el('div',{class:'vc-3d maya3d'});
   slot.classList.add('loading3d');const fail=m=>{if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
   mayaBlob(ch.id).catch(e=>{fail(e&&e.code==='badcode'?'קוד המשפחה לא פותח את '+nm+'. אפשר לבדוק אותו בהגדרות ← קוד המשפחה':e&&e.code==='nocode'?'צריך להקליד את קוד המשפחה בהגדרות ← קוד המשפחה':'');throw e&&e.code?0:e}).then(blob=>{if(!blob){fail('קובץ הדמות של '+nm+' לא נמצא באתר');throw 0}
+    if(/html/.test(blob.type))return import('./live3d.js?v='+VERSION).then(m=>{MY=m;return m.mount(box,{blob})});
     const url=URL.createObjectURL(blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
       return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
    .then(()=>{if(conv!==myConv||!slot.isConnected){MY.destroy();MY=null;return}
@@ -597,7 +598,7 @@ function mayaPreload(voice){voice=voice||'af_heart';if(kokoroOff||settings.mayaV
     window.__mayaVoice={device:K.config().device,phraseMs:Math.round(ms)};if(ms>1500){kokoroSlow=true;return}
     return K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!'],{voice})})}).catch(e=>{console.warn('Kokoro',e);kokoroOff=true})}
 async function kokoroSay(text,rate,ctx){const t0=performance.now();const parts=KT.chunks(text),speed=.92*Math.max(.75,Math.min(1.1,rate||1)),voice=liveCh.voice||'af_heart';let next=KT.speakBuffer(ctx,parts[0],{speed,voice});next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
-  for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next)next.catch(()=>{});if(!myLive||!MY)return;setAv('speaking');await MY.sayAudio(parts[i],buf,ctx)}}
+  for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next){const nt=parts[i+1];next.then(b=>{if(MY&&MY.prep)MY.prep(nt,b)}).catch(()=>{})}if(!myLive||!MY)return;setAv('speaking');await MY.sayAudio(parts[i],buf,ctx)}}
 async function mayaSay(text,rate){
   const ctx=mayaCtx();
   if(ctx&&ctx.state!=='running')try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch{}
@@ -1224,8 +1225,19 @@ function famCodeBox(){
       try{await mayaBlob(c.id);ok.push(nm)}catch(e){(e&&e.code==='badcode'?bad:net).push(nm)}}
     cst.textContent=bad.length===locked.length?'הקוד הזה לא פותח את הדמויות. כדאי לבדוק אותו ולנסות שוב.':
       (ok.length?'✓ הקוד נכון. מוכנים לשיחת וידאו: '+ok.join(', ')+'.':'')+(bad.length?' הקוד לא פותח את: '+bad.join(', ')+'.':'')+(net.length?' לא הצלחתי להוריד את: '+net.join(', ')+'. כדאי לבדוק את החיבור.':'')}},'💾 שמירת הקוד');
+  /* once: make the family lock, so new teachers can be locked for this family without the code */
+  const fst=el('p',{class:'small',role:'status','aria-live':'polite'});const fout=el('div');
+  const mk=el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{const c=(code.value||'').trim()||settings.famCode;if(!c){fst.textContent='קודם מקלידים את קוד המשפחה ושומרים';return}
+    fst.textContent='מכין…';try{const L=await import('./lock.js?v='+VERSION);const line=await L.famSetup(c);
+      const ta=el('textarea',{readonly:'',dir:'ltr',rows:'4',style:'width:100%;font-size:12px;margin-top:6px'});ta.value=line;
+      const cp=el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{try{await navigator.clipboard.writeText(line);fst.textContent='✓ הועתק. אפשר להדביק אותו בצ׳אט עם Claude.'}catch{ta.select();fst.textContent='אפשר לסמן ולהעתיק את השורה'}}},'📋 העתקה');
+      const sh=navigator.share?el('button',{class:'ghost small','data-noic':'1',onclick:()=>navigator.share({text:line}).catch(()=>{})},'📤 שיתוף'):null;
+      fout.replaceChildren(ta,el('div',{class:'row',style:'gap:8px;margin-top:6px'},cp,sh));
+      fst.textContent='זו שורת המנעול של המשפחה. היא נעולה בקוד שלכם, ואין בה את הקוד. מעתיקים ושולחים אותה ל־Claude פעם אחת.'}catch(e){fst.textContent='לא הצלחתי להכין את המנעול במכשיר הזה'}}},'🔐 הכנת מנעול לדמויות חדשות');
   return el('div',{class:'card maya-set'},el('p',{class:'small',text:'קוד אחד לכל הדמויות הנעולות ולכל הפרופילים במכשיר הזה. מקלידים אותו פעם אחת, והוא נשמר רק כאן.'}),
-    el('label',{for:'famCode',class:'small',style:'display:block;font-weight:700;margin-top:6px'},'🔑 קוד המשפחה'),el('div',{class:'row',style:'gap:8px;align-items:center'},code,saveCode),cst)}
+    el('label',{for:'famCode',class:'small',style:'display:block;font-weight:700;margin-top:6px'},'🔑 קוד המשפחה'),el('div',{class:'row',style:'gap:8px;align-items:center'},code,saveCode),cst,
+    el('hr',{style:'border:0;border-top:1px solid var(--line,#ddd);margin:12px 0'}),
+    el('p',{class:'small',text:'פעם אחת: כדי ש־Claude יוכל לנעול לבד מורים חדשים, בלי לדעת את הקוד.'}),mk,fst,fout)}
 function mayaRow(){const st=el('span',{class:'small',text:'בודק…'});
   const box=el('div',{class:'card maya-set'},el('b',{text:'מאיה ✨ · דמות פיילוט'}),el('p',{class:'small',text:'דמות תלת־ממד חיה עם קול AI של Gemini, בשיחת וידאו.'}),
     el('button',{class:'ghost small','data-noic':'1',style:'margin:6px 0',onclick:()=>settingsScreen('famcode')},'🔑 קוד המשפחה נמצא בהגדרות הכלליות'),st,
