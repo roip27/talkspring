@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.15.0';
+const VERSION='3.15.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -188,11 +188,11 @@ const MayaStore={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>
   async put(blob){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('m','readwrite');t.objectStore('m').put({blob,size:blob.size,at:Date.now()},'maya');t.oncomplete=res;t.onerror=()=>rej(t.error)})},
   async del(){try{const db=await this.open();return new Promise(res=>{const t=db.transaction('m','readwrite');t.objectStore('m').delete('maya');t.oncomplete=res;t.onerror=res})}catch{}}};
 let mayaHas=null;MayaStore.get().then(r=>{mayaHas=!!r}).catch(()=>{mayaHas=false});
-function pickMayaFile(){return new Promise(res=>{const inp=el('input',{type:'file',accept:'.glb,model/gltf-binary',style:'display:none'});document.body.append(inp);
-  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return res(false);
+function pickMayaFile(given){return new Promise(res=>{const inp=given||el('input',{type:'file',accept:'.glb,model/gltf-binary',style:'display:none'});if(!given)document.body.append(inp);
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!given)inp.remove();else inp.value='';if(!f)return res(false);
     try{const head=new Uint8Array(await f.slice(0,4).arrayBuffer());if(String.fromCharCode(...head)!=='glTF'){toast('זה לא קובץ דמות. צריך לבחור את הקובץ maya.glb',6000);return res(false)}
       await MayaStore.put(f);mayaHas=true;toast('הדמות של מאיה נשמרה בטלפון ✓');res(true)}catch(e){toast('לא הצלחתי לשמור את הקובץ: '+(e&&e.message||e),6000);res(false)}};
-  inp.click()})}
+  if(!given)inp.click()})}
 async function startMaya(){mayaCtx();if(!(mayaHas||await MayaStore.get())){const ok=await pickMayaFile();if(!ok)return}startConv('video',{char:MAYA})}
 let MCTX=null;function mayaCtx(){try{if(!MCTX)MCTX=new (window.AudioContext||window.webkitAudioContext)();if(MCTX.state==='suspended')MCTX.resume()}catch{}return MCTX}
 const CAST=[
@@ -1175,7 +1175,7 @@ function updateVideo(){
     fx.append(el('div',{class:'fix vc-fix'},el('div',{class:'small corr-lab',text:'✏️ המשפט הנכון:'}),marked(tg,'isNew','add'),el('div',{class:'small',text:(tw.fix&&tw.fix.explain_he)||''}),retryNote(tw)))}
 }
 function mayaRow(){const st=el('span',{class:'small',text:'בודק…'});const box=el('div',{class:'card maya-set'},el('b',{text:'מאיה ✨ · דמות פיילוט'}),el('p',{class:'small',text:'דמות תלת־ממד חיה עם קול AI של Gemini, בשיחת וידאו. קובץ הדמות נשמר רק בטלפון הזה.'}),st,
-  el('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{if(await pickMayaFile())upd()}},'📂 לטעון או להחליף את קובץ הדמות'),el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{await MayaStore.del();mayaHas=false;upd()}},'🗑️ להסיר')));
+  el('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},(()=>{const inp=el('input',{type:'file',accept:'.glb,model/gltf-binary',class:'maya-file',id:'mayaFile','aria-label':'קובץ הדמות של מאיה'});const lab=el('label',{class:'ghost small btnlike',for:'mayaFile'},'📂 לטעון או להחליף את קובץ הדמות',inp);const arm=()=>pickMayaFile(inp).then(ok=>{if(ok)upd();arm()});arm();return lab})(),el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{await MayaStore.del();mayaHas=false;upd()}},'🗑️ להסיר')));
   const upd=()=>MayaStore.get().then(r=>{st.textContent=r?'✓ קובץ הדמות שמור ('+(r.size/1048576).toFixed(1)+'MB)':'עוד לא נטען קובץ דמות'});upd();return box}
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
