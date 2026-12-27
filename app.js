@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.6.0';
+const VERSION='3.6.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1555,6 +1555,13 @@ function setupPWA(){
     reg.addEventListener('updatefound',()=>{const nw=reg.installing;nw&&nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){
       const b=el('div',{class:'toast'},el('div',{class:'row',style:'justify-content:space-between'},el('span',{text:'יש גרסה חדשה'}),el('button',{class:'primary',style:'min-height:40px',onclick:()=>location.reload()},'לעדכן')));document.body.append(b)}})});
   }).catch(()=>{});
+  const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
+  let shown=false;
+  const check=async()=>{if(document.hidden||shown)return;try{const v=(await (await fetch('version.json?x='+Date.now(),{cache:'no-store'})).json()).version;if(!v||!newer(v,VERSION))return;
+    navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+    if(!conv&&!document.body.classList.contains('wiz-on')&&!prof){location.reload();return}
+    shown=true;const b=el('div',{class:'update-bar',role:'status'},el('span',{text:'יש גרסה חדשה של TalkSpring ('+v+')'}),el('button',{class:'primary',onclick:()=>location.reload()},'לעדכן עכשיו'));document.body.append(b)}catch(e){}};
+  document.addEventListener('visibilitychange',check);setInterval(check,20*60*1000);setTimeout(check,4000);
 }
 
 /* ================= boot ================= */
