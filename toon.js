@@ -37,6 +37,23 @@ function taperTube(points, r0, r1, m) {
   geo.computeVertexNormals(); return new THREE.Mesh(geo, m);
 }
 
+// one smooth head: rounder skull, softer jaw, fuller cheeks and a small chin
+function headGeometry(g) {
+  const geo = new THREE.SphereGeometry(1, 112, 84), p = geo.attributes.position, v = new THREE.Vector3();
+  const bump = (v, cx, cy, cz, r, a) => { const d = Math.hypot(v.x - cx, v.y - cy, v.z - cz); return d < r ? a * (1 - d / r) ** 2 * (3 - 2 * (1 - (1 - d / r))) : 0 };
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    let x = v.x * .9, y = v.y * (g === 'm' ? 1.06 : 1.03), z = v.z * .93;
+    if (y < 0) { const k = Math.min(1, -y); x *= 1 - .22 * k ** 1.6; z = z > 0 ? z * (1 + .1 * k) : z * (1 - .25 * k) }
+    let push = 0;
+    for (const s of [-1, 1]) push += bump({ x, y, z }, .42 * s, -.3, .62, .42, .07);
+    push += bump({ x, y, z }, 0, -.86, .5, .3, .05) - bump({ x, y, z }, 0, .05, .85, .28, .02);
+    const n = new THREE.Vector3(x, y, z).normalize(); x += n.x * push; y += n.y * push; z += n.z * push;
+    p.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+
 function buildCharacter(look) {
   const L = Object.assign({ skin: '#e8b48f', hair: '#3a2418', streak: null, iris: '#5b7a3a', shirt: '#6d4bd8', lips: '#c96b6b', style: 'long', g: 'f', brows: null, beard: false }, look || {});
   const root = new THREE.Group(), body = new THREE.Group(), headPivot = new THREE.Group(), head = new THREE.Group();
@@ -50,10 +67,8 @@ function buildCharacter(look) {
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(.27, .32, .7, 32), skin); neck.position.set(0, 1.05, 0); body.add(neck);
 
   // head shape: cranium + soft cheeks and chin
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 56), skin); cranium.scale.set(.9, 1, .92); head.add(cranium);
-  const jaw = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), skin); jaw.scale.set(.74, .62, .78); jaw.position.set(0, -.36, .1); head.add(jaw);
+  const cranium = new THREE.Mesh(headGeometry(L.g), skin); head.add(cranium);
   for (const s of [-1, 1]) {
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(.3, 40, 30), skin); cheek.position.set(.38 * s, -.26, .44); head.add(cheek);
     const ear = new THREE.Mesh(new THREE.SphereGeometry(.17, 32, 24), skin); ear.scale.set(.45, 1, .75); ear.position.set(.88 * s, -.02, -.02); head.add(ear);
     const blush = new THREE.Mesh(new THREE.CircleGeometry(.13, 32), new THREE.MeshBasicMaterial({ color: col('#ff8a8a'), transparent: true, opacity: .22, depthWrite: false }));
     blush.position.set(.46 * s, -.27, .83); blush.lookAt(blush.position.clone().multiplyScalar(2)); head.add(blush);
@@ -95,14 +110,13 @@ function buildCharacter(look) {
   const lipM = new THREE.MeshPhysicalMaterial({ color: col(L.lips), roughness: .45, clearcoat: L.g === 'f' ? .5 : .1 });
   const upperLip = taperTube([V3(-.19, -.01, -.03), V3(-.08, .035, .03), V3(0, .02, .045), V3(.08, .035, .03), V3(.19, -.01, -.03)], .01, .03, lipM); mouth.add(upperLip);
   const lowerLip = taperTube([V3(-.17, -.01, -.03), V3(-.07, -.045, .03), V3(.07, -.045, .03), V3(.17, -.01, -.03)], .01, .036, lipM); mouth.add(lowerLip);
-  const chin = new THREE.Mesh(new THREE.SphereGeometry(.16, 32, 24), skin); chin.position.set(0, -.72, .62); head.add(chin);
+  const chin = new THREE.Group(); chin.position.set(0, -.72, .62); head.add(chin);
 
   // beard for some men
   if (L.beard) {
     const bm = mat(col(L.hair).multiplyScalar(.9), { roughness: .95 });
     const beard = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5), bm); beard.scale.set(.8, .72, .74); beard.position.set(0, -.34, .08); head.add(beard);
     const mous = taperTube([V3(-.21, -.44, .84), V3(-.09, -.39, .9), V3(.09, -.39, .9), V3(.21, -.44, .84)], .01, .038, bm); head.add(mous);
-    chin.material = bm;
   }
 
   // hair
@@ -119,9 +133,9 @@ function buildCharacter(look) {
     const part = .25;
     for (let i = 0; i < 6; i++) {
       const t = i / 5, x0 = part - .05, x1 = -.75 + t * .85;
-      const st = taperTube([V3(x0, 1.0, .1), V3((x0 + x1) / 2, .95, .55), V3(x1, .74, .8), V3(x1 * 1.12, .5, .82)], .03, .15, hairM); hair.add(st); strands.push(st);
+      const st = taperTube([V3(x0, .9, .35), V3((x0 + x1) / 2, .9, .62), V3(x1, .7, .82), V3(x1 * 1.1, .5, .84)], .04, .15, hairM); hair.add(st); strands.push(st);
     }
-    for (let i = 0; i < 3; i++) { const x1 = .45 + i * .14; const st = taperTube([V3(part + .05, 1.0, .1), V3(x1 * .8, .92, .55), V3(x1, .66, .72)], .03, .14, hairM); hair.add(st) }
+    for (let i = 0; i < 3; i++) { const x1 = .45 + i * .14; const st = taperTube([V3(part + .05, .9, .35), V3(x1 * .8, .88, .6), V3(x1, .66, .76)], .04, .14, hairM); hair.add(st) }
     if (L.style === 'long' || L.style === 'pony') {
       for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
         const z = .35 - i * .22;
@@ -187,7 +201,7 @@ export class Toon {
     // blink
     if (t > this.blinkAt && this.blinkT < 0) { this.blinkT = t; this.blinkAt = t + 1.8 + Math.random() * 3.5; if (Math.random() < .15) this.blinkAt = t + .35 }
     let close = 0; if (this.blinkT >= 0) { const k = (t - this.blinkT) / .16; close = k < .5 ? k * 2 : Math.max(0, 2 - k * 2); if (k >= 1) this.blinkT = -1 }
-    const lidBase = .12 + this.gaze.y * -.25;
+    const lidBase = .26 + this.gaze.y * -.25;
     for (const l of U.lids) l.pivot.rotation.x = lidBase + close * 1.05;
     // brows lift a little while talking
     for (const e of U.eyes) if (e.brow) e.brow.position.y = (talking ? Math.max(0, Math.sin(t * 2.7)) * .025 : 0) + this.gaze.y * .02;
