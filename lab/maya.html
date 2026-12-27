@@ -1,0 +1,39 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TalkSpring · מאיה (פיילוט)</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+<style>
+body{margin:0;background:#1b1426;color:#f5effc;font-family:system-ui,Arial,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:14px;display:grid;gap:14px}
+.stage{position:relative;width:100%;max-width:420px;aspect-ratio:3/4;border-radius:22px;overflow:hidden;margin:0 auto;
+ background:radial-gradient(120% 95% at 30% 6%,#6a5049 0%,#4a383e 48%,#2c2129 100%)}
+#st{text-align:center;color:#cdbfe0;min-height:1.4em}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{min-height:46px;border:0;border-radius:12px;padding:0 16px;font:inherit;font-weight:700;background:#7c3aed;color:#fff;cursor:pointer}
+button.g{background:#2f2443}
+</style></head><body><div class="wrap">
+<h2 style="margin:4px 0;text-align:center">מאיה — דמות פיילוט</h2>
+<div class="stage" id="stage"></div>
+<div id="st">טוען…</div>
+<div class="row">
+<button data-t="Hi! I'm Maya. Let's practice English together.">שלום</button>
+<button data-t="How was your day? Tell me about it.">איך היה היום?</button>
+<button data-t="Great job! Your pronunciation is really improving.">כל הכבוד</button>
+<button class="g" id="lis">מקשיבה</button>
+</div>
+<div class="row" id="pick" hidden><label>קובץ המודל (‎.glb‎): <input type="file" id="f" accept=".glb"></label></div></div>
+<script type="module">
+import * as M from '../maya.js?v=1';
+const st=document.getElementById('st');
+function go(url){const t0=performance.now();st.textContent='טוען…';
+ M.mount(document.getElementById('stage'),{url}).then(()=>{st.textContent='מוכנה ('+Math.round(performance.now()-t0)+'ms)';window.__ok=true})
+ .catch(e=>{st.textContent='המודל לא נמצא באתר. בחרו את קובץ המודל מהמחשב.';document.getElementById('pick').hidden=false;window.__err=String(e)})}
+document.getElementById('f').onchange=e=>{const f=e.target.files[0];if(f)go(URL.createObjectURL(f))};
+go(new URLSearchParams(location.search).get('m')||'../avatars/maya.glb');
+function say(text){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.95;
+ const v=speechSynthesis.getVoices().find(v=>/^en/.test(v.lang)&&/female|samantha|aria|jenny|google us/i.test(v.name));if(v)u.voice=v;
+ u.onstart=()=>M.speak(text,u.rate);u.onboundary=e=>{if(!e.name||e.name==='word')M.boundary(e.charIndex)};u.onend=()=>M.end();u.onerror=()=>M.end();speechSynthesis.speak(u)}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>say(b.dataset.t));
+document.getElementById('lis').onclick=()=>M.state('listening');
+window.__M=M;window.__say=say;
+</script></body></html>
