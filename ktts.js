@@ -25,7 +25,7 @@ async function raw(text,o){const k=(o.voice||'af_heart')+'|'+(o.speed||0.92)+'|'
   const r={pcm:a.pcm,rate:a.rate};if(o.keep||text.length<40){memo.set(k,r);if(memo.size>80)memo.delete(memo.keys().next().value)}return r}
 export async function speakBuffer(ctx,text,o){o=o||{};const r=await raw(text,o);const buf=ctx.createBuffer(1,r.pcm.length,r.rate);buf.copyToChannel(r.pcm,0);return buf}
 /* first run compiles the model on the device: do it before anyone waits */
-export async function warm(){await raw('Hi there.',{});}
+export async function warm(voice){await raw('Hi there.',{voice});}
 /* fixed phrases the tutor says often: ready before they are needed */
 export async function prime(list,o){for(const t of list){try{await raw(t,Object.assign({keep:true},o||{}))}catch{return}}}
 export function chunks(text){const raw=[];String(text).replace(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g,m=>{m=m.trim();if(m)raw.push(m)});if(!raw.length)return [String(text)];
