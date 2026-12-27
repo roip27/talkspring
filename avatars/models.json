@@ -224,6 +224,36 @@
     "shirt": "#7e22ce",
     "eyes": "#4b5563"
    }
+  },
+  {
+   "id": "mia",
+   "v": 1,
+   "file": "avatars/mia.lock",
+   "engine": "page",
+   "n": "Mia",
+   "he": "מיה",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_nicole",
+   "speed": 0.96,
+   "role": "בת 26, אמריקאית שובבה, סיפורים ומשחקי מילים",
+   "d": "Mia, 26, a playful American who loves stories and word games",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/mia-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#fef3c7",
+    "skin": "#f0c4a0",
+    "hair": "#111827",
+    "style": "pony",
+    "shirt": "#ca8a04",
+    "eyes": "#2563eb"
+   }
   }
  ]
 }
