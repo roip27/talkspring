@@ -254,6 +254,36 @@
     "shirt": "#ca8a04",
     "eyes": "#2563eb"
    }
+  },
+  {
+   "id": "charlotte",
+   "v": 1,
+   "file": "avatars/charlotte.lock",
+   "engine": "page",
+   "n": "Charlotte",
+   "he": "שרלוט",
+   "g": "f",
+   "acc": "gb",
+   "voice": "bf_alice",
+   "speed": 0.88,
+   "role": "בת 50, בריטית, אנגלית עסקית",
+   "d": "Charlotte, 50, a British teacher of business English",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/charlotte-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#e0e7ff",
+    "skin": "#f0c4a0",
+    "hair": "#9ca3af",
+    "style": "bun",
+    "shirt": "#1e3a8a",
+    "eyes": "#4b5563"
+   }
   }
  ]
 }
