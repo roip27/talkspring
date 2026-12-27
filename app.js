@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.19.4';
+const VERSION='3.19.5';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -53,10 +53,10 @@ TUTORS.push(
  {id:'tunde',name:'טונדה',en:'Tunde',accent:'ng',t:'טונדה · ניגרי, רגוע ומצחיק',d:'Tunde, a calm, funny tutor from Abuja who loves football, Afrobeats and cooking jollof rice. You speak clear, standard Nigerian English.',av:{bg:'#e0f2fe',skin:'#5a3825',hair:'#111',style:'buzz',shirt:'#0369a1',beard:'stubble'}});
 TUTORS.push(
  {id:'ashley',name:'אשלי',en:'Ashley',accent:'us',p:1.15,t:'אשלי · אמריקאית, צעירה ואנרגטית',d:'Ashley, a young, upbeat tutor from Los Angeles who loves TikTok trends, yoga and smoothies. You speak standard American English.',av:{bg:'#fef9c3',skin:'#f6d1b0',hair:'#e0b04a',style:'long',shirt:'#f59e0b'}},
- {id:'daniel',name:'דניאל',en:'Daniel',accent:'us',p:.82,t:'דניאל · אמריקאי, רגוע ובעל קול עמוק',d:'Daniel, a calm, thoughtful tutor from Denver with a deep voice who loves mountains, podcasts and coffee. You speak standard American English.',av:{bg:'#e2e8f0',skin:'#e0ac69',hair:'#3b2416',style:'short',shirt:'#334155',beard:'stubble'}},
+ {id:'daniel',name:'דניאל',en:'Daniel',accent:'us',p:.82,t:'דניאל · אמריקאי, חם וברור',d:'Daniel, 34, a warm, clear and friendly tutor from Denver who loves mountains, podcasts and good coffee. You speak standard American English.',av:{bg:'#e2e8f0',skin:'#e0ac69',hair:'#3b2416',style:'short',shirt:'#334155',beard:'stubble'}},
  {id:'grace',name:'גרייס',en:'Grace',accent:'us',p:.98,t:'גרייס · אמריקאית, מורה ותיקה וסבלנית',d:'Grace, a kind, experienced former schoolteacher from Boston, in her fifties, who loves gardening, baking and her grandchildren. Very patient. You speak standard American English.',av:{bg:'#fce7f3',skin:'#f2c9a5',hair:'#9ca3af',style:'bun',shirt:'#9d174d',glasses:1}},
  {id:'tyler',name:'טיילר',en:'Tyler',accent:'us',p:1.02,t:'טיילר · אמריקאי, גיימר ומצחיק',d:'Tyler, a funny young tutor from Austin who loves video games, pizza and superhero movies. Great with kids and teens. You speak standard American English.',av:{bg:'#dcfce7',skin:'#c68642',hair:'#111',style:'curly',shirt:'#16a34a'}},
- {id:'maya',name:'מאיה',en:'Maya',accent:'us',p:1.06,t:'מאיה · אמריקאית, עסקית ומדויקת',d:'Maya, a sharp, friendly business English tutor from New York who loves startups, running and theatre. You speak standard American English.',av:{bg:'#ede9fe',skin:'#a86b3c',hair:'#111827',style:'bun',shirt:'#6d28d9',earrings:1}},
+ {id:'maya',name:'מאיה',en:'Maya',accent:'us',p:1.06,t:'מאיה · אמריקאית, חמה ומעודדת',d:'Maya, 30, a warm, encouraging English tutor from New York who loves theatre, running and trying new cafés. You speak standard American English.',av:{bg:'#ede9fe',skin:'#a86b3c',hair:'#111827',style:'bun',shirt:'#6d28d9',earrings:1}},
  {id:'harry',name:'הארי',en:'Harry',accent:'gb',p:1.04,t:'הארי · בריטי, צעיר ושמח',d:'Harry, a cheerful young tutor from Bristol who loves football, music festivals and baking. Great with kids and teens. You speak standard British English.',av:{bg:'#fee2e2',skin:'#f6d1b0',hair:'#b45309',style:'wavy',shirt:'#dc2626'}},
  {id:'charlotte',name:'שרלוט',en:'Charlotte',accent:'gb',p:1.12,t:'שרלוט · בריטית, אלגנטית ומנומסת',d:'Charlotte, an elegant, polite tutor from Oxford who loves literature, theatre and afternoon tea. You speak standard British English.',av:{bg:'#e0f2fe',skin:'#ffdbac',hair:'#78350f',style:'long',shirt:'#0369a1',earrings:1}},
  {id:'william',name:'וויליאם',en:'William',accent:'gb',p:.8,t:'וויליאם · בריטי, מבוגר וחכם',d:'William, a wise, gentle retired professor from Cambridge, in his sixties, who loves history, chess and long walks. You speak standard British English.',av:{bg:'#f5f5f4',skin:'#f1c27d',hair:'#d1d5db',style:'short',shirt:'#57534e',glasses:1,beard:'full'}},
@@ -66,14 +66,15 @@ const TUTOR_G={jenny:'f',emma:'f',isla:'f',oliver:'m',marcus:'m',nathan:'m',sofi
 const ACC_INFO={in:{flag:'🇮🇳',he:'אנגלית הודית',land:'הודו',re:/en[-_]IN/i},ng:{flag:'🇳🇬',he:'אנגלית ניגרית',land:'ניגריה',re:/en[-_]NG/i},us:{flag:'🇺🇸',he:'אנגלית אמריקאית',land:'ארה״ב',re:/en[-_]US/i},gb:{flag:'🇬🇧',he:'אנגלית בריטית',land:'בריטניה',re:/en[-_]GB/i},au:{flag:'🇦🇺',he:'אנגלית אוסטרלית',land:'אוסטרליה',re:/en[-_]AU/i}};
 const TUTOR_HELLO={ashley:"Hey! I'm Ashley from L.A. Let's have some fun with English!",daniel:"Hi, I'm Daniel from Denver. Take your time, there's no rush.",grace:"Hello dear, I'm Grace from Boston. We'll learn together, step by step.",tyler:"Yo, I'm Tyler from Austin! Ready to level up your English?",maya:"Hi, I'm Maya from New York. Let's get you speaking with confidence.",harry:"Hiya, I'm Harry from Bristol! Shall we have a chat?",charlotte:"Good morning, I'm Charlotte from Oxford. Lovely to meet you.",william:"Hello, I'm William from Cambridge. Tell me something about yourself.",amelia:"Hello there, I'm Amelia from Liverpool! Let's play and learn.",sam:"Alright? I'm Sam from Birmingham. Let's have a proper natter.",sofia:"Hi! I'm Sofia from Miami. Let's talk, laugh and learn together!",james:"Hello, I'm James. I love a good story, so tell me about your day!",ananya:"Hello, I'm Ananya from Bangalore. We'll go slowly and you'll do great.",rohan:"Hey, I'm Rohan from Mumbai! Let's have a fun chat in English.",chioma:"Hi, I'm Chioma from Lagos! I'm so happy to talk with you today.",tunde:"Hello, I'm Tunde from Abuja. Relax, and let's have a nice chat.",jenny:"Hi, I'm Jenny from Chicago. Let's chat about anything you like, at your own pace.",oliver:"Hello, I'm Oliver, from London. Fancy a cup of tea and a good chat?",marcus:"Hey, I'm Marcus from Atlanta! You're going to do great. Let's get talking!",emma:"Hello, I'm Emma from Manchester. We'll take it step by step, nice and clear.",isla:"G'day, I'm Isla from Sydney! Let's have a relaxed chat, no worries at all.",nathan:"Hey there, I'm Nathan from Melbourne. Grab a coffee and let's have a yarn."};
 function accVoice(acc){try{const vs=speechSynthesis.getVoices();const I=ACC_INFO[acc];return I?vs.find(v=>I.re.test(v.lang))||null:null}catch(e){return null}}
-function sampleTutor(t){voiceProf={id:'tutor-'+t.id,acc:t.accent,g:TUTOR_G[t.id],p:t.p};voiceFor='';say(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.')).finally(()=>{voiceProf=null;voiceFor=''})}
+function sampleTutor(t){const lt=liveTutor(t);if(lt){stopSay();liveCh=lt;mayaCtx();mayaPreload(lt.voice);mayaSay(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.'));return}voiceProf={id:'tutor-'+t.id,acc:t.accent,g:TUTOR_G[t.id],p:t.p};voiceFor='';say(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.')).finally(()=>{voiceProf=null;voiceFor=''})}
 function tutorCard(t,on,pick){
   const I=ACC_INFO[t.accent]||ACC_INFO.us;const has=accVoice(t.accent);
   const go=()=>{pick(t.id);sampleTutor(t)};
   return el('div',{class:'tcard'+(on?' on':''),role:'radio','aria-checked':on?'true':'false','aria-label':t.name+', '+I.he+'. לחיצה משמיעה את הקול ובוחרת',tabindex:'0',onclick:go,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}},
     avatar(t.av,'sm'),
     el('div',{class:'tinfo'},el('b',{text:t.name+' · '+t.en}),el('span',{class:'tacc',text:I.flag+' '+I.he+' ('+I.land+')'}),el('small',{text:((t.t.split('·')[1]||'').split(',').slice(1).join(',')||'').trim()}),
-      !has&&('speechSynthesis' in window)&&speechSynthesis.getVoices().length>0&&el('small',{class:'twarn',text:'בטלפון הזה אין קול במבטא '+(ACC_HE[t.accent]||'')+', אז יישמע מבטא אחר'})),
+      liveTutor(t)&&el('small',{class:'live-tag',text:'✨ תלת־ממד חי וקול משלו'}),
+      !liveTutor(t)&&!has&&('speechSynthesis' in window)&&speechSynthesis.getVoices().length>0&&el('small',{class:'twarn',text:'בטלפון הזה אין קול במבטא '+(ACC_HE[t.accent]||'')+', אז יישמע מבטא אחר'})),
     el('span',{class:'tplay','aria-hidden':'true'},icon('vol')));
 }
 const ACC_ORDER=['us','gb','au','in','ng'];
@@ -182,7 +183,7 @@ const ICONS={
 /* ================= video-call cast: 30 original characters ================= */
 const SKIN=['#f9d9c2','#f2c9a5','#e0ac69','#c68642','#a86b3c','#8d5524','#6b3e1f'];
 /* Maya: pilot 3D tutor (Muse's avatar, Avaturn model kept only on this device) */
-const MAYA={id:'maya',voice:'af_heart',credit:{t:'Avatar: Avaturn (modified)',u:'https://avaturn.me'},n:'Maya',he:'מאיה',role:'מורה לאנגלית · פיילוט',acc:'us',g:'f',age:'young',maya:true,d:'Maya, 29, a warm and patient English teacher from San Diego who loves helping people feel confident speaking English',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#9a3412',style:'long',shirt:'#f8fafc',eyes:'#4d7c0f'}};
+const MAYA={id:'maya',voice:'af_heart',credit:{t:'Avatar: Avaturn (modified)',u:'https://avaturn.me'},n:'Maya',he:'מאיה',role:'מורה מניו יורק, חמה ומעודדת',acc:'us',g:'f',age:'young',maya:true,d:'Maya, 30, a warm, encouraging English teacher from New York who loves theatre, running and helping people feel confident speaking English',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#9a3412',style:'long',shirt:'#f8fafc',eyes:'#4d7c0f'}};
 const MayaStore={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{const tm=setTimeout(()=>{this.db=null;rej(new Error('idb timeout'))},5000);const r=indexedDB.open('talkspring-models',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>{clearTimeout(tm);const d=r.result;d.onversionchange=()=>{d.close();this.db=null};res(d)};r.onerror=()=>{clearTimeout(tm);this.db=null;rej(r.error)}}catch(e){rej(e)}}))},
   async get(id){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('m').objectStore('m').get(id||'maya');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch{return null}},
   async put(blob,meta,id){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('m','readwrite');t.objectStore('m').put(Object.assign({blob,size:blob.size,at:Date.now(),src:'file'},meta||{}),id||'maya');t.oncomplete=res;t.onerror=()=>rej(t.error)})},
@@ -199,7 +200,12 @@ let modelsMan;async function modelsInfo(){if(modelsMan!==undefined)return models
 let LIVE=[MAYA];
 function liveFrom(man){if(!man)return;const list=[];const add=c=>{if(!c||!c.id||list.some(x=>x.id===c.id))return;const base=c.id==='maya'?MAYA:{role:'מורה לאנגלית',acc:'us',age:'young',av:{bg:c.g==='m'?'#bfdbfe':'#fbcfe8',skin:SKIN[1],hair:'#3f2a1e',style:c.g==='m'?'short':'long',shirt:'#f8fafc',eyes:'#4b5563'}};
     list.push(Object.assign({},base,c,{maya:true,live:true}))};
-  add(MAYA);(man.chars||[]).filter(c=>c&&c.file).forEach(add);LIVE=list}
+  add(MAYA);(man.chars||[]).filter(c=>c&&c.file).forEach(add);LIVE=list;try{liveMark()}catch(e){}}
+const PICFOR=new Map(),PICURL=new Map();
+function picURL(id){if(!PICURL.has(id))PICURL.set(id,livePicBlob({id}).then(b=>b?URL.createObjectURL(b):(PICURL.delete(id),null),()=>{PICURL.delete(id);return null}));return PICURL.get(id)}
+function liveMark(){for(const c of LIVE){if(!liveEntry(modelsMan,c.id)||!liveEntry(modelsMan,c.id).pic)continue;PICFOR.set(c.av,c.id);if(c.id==='maya')PICFOR.set(MAYA.av,'maya');
+  const t=TUTORS.find(x=>x.id===c.id);if(t)PICFOR.set(t.av,c.id);const k=CAST.find(x=>x.id===c.id);if(k)PICFOR.set(k.av,c.id)}}
+const liveTutor=t=>{t=t||TUTOR;return t&&LIVE.find(c=>c.id===t.id&&liveEntry(modelsMan,c.id))};
 function liveEntry(man,id){if(!man)return null;const c=(man.chars||[]).find(x=>x.id===id);if(c&&c.file)return c;return id==='maya'?man.maya:null}
 modelsInfo().then(liveFrom);
 async function mayaBlob(id,onp){id=id||'maya';onp=onp||(()=>{});const rec=await MayaStore.get(id);const man=await modelsInfo();const m=liveEntry(man,id);
@@ -507,6 +513,7 @@ function avatar(spec,size){
    ${eyes}${brows}${nose}${mouth}${extra.join('')}
    ${top}
   </g></g>`;
+  const pid=PICFOR.get(spec||TUTOR.av);if(pid)picURL(pid).then(u=>{if(u&&s.parentNode){const im=document.createElement('img');im.className=(s.getAttribute('class')||'avatar')+' live-photo';im.alt='';im.src=u;s.replaceWith(im)}}).catch(()=>{});
   return s;
 }
 let mouthT=0;
@@ -588,6 +595,7 @@ async function say(text,rate){
   setAv('speaking');
   try{
     if((myLive&&MY)||(conv&&conv.mode==='video'&&conv.char&&conv.char.maya)){await mayaSay(text,rate);return}
+    {const lt=!voiceProf&&!(conv&&['video','character','roleplay'].includes(conv.mode))&&liveTutor();if(lt){liveCh=lt;mayaPreload(lt.voice);await mayaSay(text,rate);return}}
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
     try{await deviceSay(text,rate)}catch(e){if(!voiceWarned){voiceWarned=true;toast(inClaude?'הקול לא זמין בתוך אפליקציית Claude במכשיר הזה. בגרסת Chrome הקול עובד.':'הקול של המכשיר לא זמין. כדאי לבדוק שהעוצמה פתוחה ושמותקן קול באנגלית.',7000)}}
   }finally{setAv('idle')}
@@ -604,8 +612,8 @@ function mayaPreload(voice){voice=voice||'af_heart';if(kokoroOff||settings.mayaV
     for(const [i,ph] of ['Sounds good.','Okay, let us begin.'].entries()){if(i)await new Promise(r=>setTimeout(r,5000));const t0=performance.now();await K.speakBuffer(ac,ph,{voice});ms=performance.now()-t0;if(ms<=1500)break}
     window.__mayaVoice={device:K.config().device,phraseMs:Math.round(ms)};if(ms>1500){kokoroSlow=true;voiceTag();return}
     return K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!'],{voice})})}).catch(e=>{console.warn('Kokoro',e);kokoroOff=true})}
-async function kokoroSay(text,rate,ctx){const t0=performance.now();const parts=KT.chunks(text),speed=.92*Math.max(.75,Math.min(1.1,rate||1)),voice=liveCh.voice||'af_heart';let next=KT.speakBuffer(ctx,parts[0],{speed,voice});next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
-  for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next){const nt=parts[i+1];next.then(b=>{if(MY&&MY.prep)MY.prep(nt,b)}).catch(()=>{})}if(!conv||conv.mode!=='video')return;setAv('speaking');await playLive(parts[i],buf,ctx)}}
+async function kokoroSay(text,rate,ctx){const g=sayGen,t0=performance.now();const parts=KT.chunks(text),speed=.92*Math.max(.75,Math.min(1.1,rate||1)),voice=liveCh.voice||'af_heart';let next=KT.speakBuffer(ctx,parts[0],{speed,voice});next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
+  for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next){const nt=parts[i+1];next.then(b=>{if(MY&&MY.prep)MY.prep(nt,b)}).catch(()=>{})}if(g!==sayGen)return;setAv('speaking');await playLive(parts[i],buf,ctx)}}
 /* the teacher's own voice plays even when the 3D face could not start on this device */
 let plainSrc=null;
 function playLive(text,buf,ctx){if(myLive&&MY)return MY.sayAudio(text,buf,ctx);
@@ -613,19 +621,20 @@ function playLive(text,buf,ctx){if(myLive&&MY)return MY.sayAudio(text,buf,ctx);
 /* a small line under the teacher that says which voice is speaking */
 function voiceTag(kind){const slot=$('vcFace');if(!slot)return;let t=slot.querySelector('.maya-voice');if(!t){t=el('div',{class:'maya-voice'});slot.append(t)}
   const nm=liveCh.he||liveCh.n;t.textContent=kind==='kokoro'?'🔊 הקול של '+nm+' ('+(liveCh.voice||'af_heart')+')':kind==='gemini'?'🔊 קול זמני: Gemini'+(kokoroSlow?' · המכשיר איטי לקול של '+nm:KT&&!KT.ready()?' · הקול של '+nm+' עוד יורד':''):kind==='device'?'🔊 קול זמני: קול המכשיר':kokoroSlow?'🔊 המכשיר איטי לקול של '+nm:''}
+let sayGen=0;
 async function mayaSay(text,rate){
-  const ctx=mayaCtx();
+  const g=sayGen,ctx=mayaCtx();
   if(ctx&&ctx.state!=='running')try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch{}
   if(kokoroSlow&&!kokoroNoted){kokoroNoted=true;toast('המכשיר הזה איטי מדי לקול של '+(liveCh.he||liveCh.n)+', אז כדי שהשיחה תזרום היא מדברת בקול מהיר יותר',7000)}
   if(KT&&KT.ready()&&!kokoroOff&&!kokoroSlow&&ctx&&ctx.state==='running'){try{voiceTag('kokoro');await kokoroSay(text,rate,ctx);return}catch(e){console.warn('Kokoro say',e);kokoroOff=true}}
   else if(KT&&!kokoroOff&&!kokoroSlow&&!kokoroNoted&&settings.mayaVoice!=='gemini'){kokoroNoted=true;toast('הקול של '+(liveCh.he||liveCh.n)+' עוד יורד למכשיר, פעם אחת. עד אז הקול זמני.',6000)}
   if(settings.key&&ctx&&ctx.state==='running'&&!mayaAIoff){try{GT=GT||await import('./gtts.js?v='+VERSION);const ck=text+'|'+rate;let r=mayaCache.get(ck);
     if(!r){setAv('thinking');r=await GT.speakBuffer(ctx,text,{key:settings.key,voice:liveCh.g==='m'?'Charon':'Kore',style:rate<.9?'a warm, patient English teacher speaking slowly and very clearly':'a warm, friendly English teacher speaking clearly at a natural pace'});mayaCache.set(ck,r);if(mayaCache.size>40)mayaCache.delete(mayaCache.keys().next().value)}
-    if(!conv||conv.mode!=='video')return;voiceTag('gemini');setAv('speaking');await playLive(text,r.buf,ctx);return}
+    if(g!==sayGen)return;voiceTag('gemini');setAv('speaking');await playLive(text,r.buf,ctx);return}
    catch(e){console.warn('Maya AI voice',e);if(e&&(e.code===400||e.code===403||e.code===404))mayaAIoff=true;if(!voiceWarned){voiceWarned=true;toast('הקול של Gemini לא זמין כרגע, ממשיכים בקול של המכשיר',6000)}}}
   voiceTag('device');if(myLive&&MY)await MY.say(text,{rate:rate*.97,voice:enVoice||undefined});else await deviceSay(text,rate);
 }
-function stopSay(){try{MY&&MY.stopSay()}catch{}try{plainSrc&&plainSrc.stop()}catch{}plainSrc=null;try{tts&&tts.stop()}catch{}try{speechSynthesis.cancel()}catch{}setAv('idle')}
+function stopSay(){sayGen++;try{MY&&MY.stopSay()}catch{}try{plainSrc&&plainSrc.stop()}catch{}plainSrc=null;try{tts&&tts.stop()}catch{}try{speechSynthesis.cancel()}catch{}setAv('idle')}
 
 /* ================= voice in ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1264,14 +1273,14 @@ async function livePicBlob(c){const man=await modelsInfo();const e=liveEntry(man
   const r=await fetch('./'+pic.file+'?v='+pic.v,{cache:'no-store'});if(!r.ok)return rec?rec.blob:null;
   const L=await import('./lock.js?v='+VERSION);const b=new Blob([await L.open(await r.arrayBuffer(),settings.famCode,man.fam)],{type:'image/jpeg'});
   try{await MayaStore.put(b,{src:'pic',v:pic.v},'pic-'+c.id)}catch{}return b}
-function livePic(c){const a=avatar(c.av,'sm');livePicBlob(c).then(b=>{if(b&&a.parentNode){const im=el('img',{class:'avatar sm live-photo',alt:'',src:URL.createObjectURL(b)});a.replaceWith(im)}}).catch(e=>console.warn('teacher picture',e));return a}
+function livePic(c){PICFOR.set(c.av,c.id);return avatar(c.av,'sm')}
 const replacedByLive=c=>LIVE.some(l=>l.id!=='maya'&&(l.replaces===c.id||l.id===c.id||String(l.n).toLowerCase()===String(c.n).toLowerCase()));
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
   const age=prof&&prof.age;let list=CAST.filter(c=>!replacedByLive(c));
   if(ageGroup(age)==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
   show([el('p',{class:'wiz-sub',text:'בוחרים עם מי לדבר. כל דמות מדברת אחרת ומספרת על החיים שלה.'}),
-    el('div',{class:'cast'},(ageGroup(age)==='kid'?[]:LIVE.map(c=>el('button',{class:'cast-card maya-card','data-noic':'1',onclick:()=>startLive(c)},livePic(c),el('b',{text:c.n+' ✨'}),el('small',{text:c.id==='maya'&&LIVE.length===1?'תלת־ממד חי וקול AI · פיילוט':'תלת־ממד חי וקול AI'}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]||'🇺🇸'})))).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))))]);
+    el('div',{class:'cast'},(ageGroup(age)==='kid'?[]:LIVE.map(c=>el('button',{class:'cast-card maya-card','data-noic':'1',onclick:()=>startLive(c)},livePic(c),el('b',{text:c.n+' ✨'}),el('small',{text:c.role||'מורה לאנגלית'}),el('small',{class:'live-tag',text:'✨ תלת־ממד חי'}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]||'🇺🇸'})))).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))))]);
 }
 function scrollDown(){requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
 function renderTurn(t){
