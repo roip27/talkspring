@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.10.0';
+const VERSION='3.11.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -254,7 +254,7 @@ const IC_EXACT={'טכנולוגיה':'cpu','ספורט':'ball','אוכל':'fork'
  'כל טעות':'check','רק חשובות':'alert','רק בסוף':'flag','גדולה':'user','קטנה':'min','בלי':'eyeoff','שוב':'repeat','קשה':'alert','לא ידעתי':'x','ידעתי':'check',
  [GOALS.daily]:'sun',[GOALS.travel]:'plane',[GOALS.work]:'briefcase',[GOALS.school]:'cap',[GOALS.exam]:'test',[AGES.kid]:'smile',[AGES.teen]:'zap',[AGES.adult]:'user'};
 const IC_HAS=[['לנסות שוב','repeat'],['אחר כך','slow'],['עוד סבב','repeat'],['להיום','home'],['לדף הבית','home'],['להתחיל','spark'],['לשיעור','book'],['ליחידה','left'],['הקודם','right'],['הבא','left'],['המשך','left'],['לשלב','left'],['סיום','flag'],['יציאה','x'],['עריכת','edit'],['מחיקה','trash'],['למחוק','trash'],['הסרה','trash'],['פירוק','translate'],['תרגום','translate'],['לתרגם','translate'],['איך אומרים','translate'],['להציץ','eye'],['להציג','eye'],['להסתיר','eyeoff'],['להקטין','min'],['איך לבטא','bulb'],['שמירה','key'],['בדיקה','check'],['ביטול','x'],['סגירה','x'],['הבנתי','check'],['סיימתי','check'],['שליחה דרך','share'],['וואטסאפ','chat'],['במייל','mail'],['העתקת','copy'],['הועתק','copy'],['לשאול','chat'],['להשתמש','check'],['לכרטיסיות','cards'],['למחברת','note'],['לתרגל','target'],['לשיחה','chat'],['מבחן','test'],['להגדרות','gear'],['לפתיחת','key']];
-const SKIP='.kl,.kpic,.kgo,.kstk,.kround,.kheb,.kworld,.khead,.kcard,.ksay,.kalbum,.mode,.task,.item,.tutor,.person,.node,.choice,.mic,.send,.share-card,.tabs,[data-noic]';
+const SKIP='.ktile-go,.ktile-say,.khello,.kl,.kpic,.kgo,.kstk,.kround,.kheb,.kworld,.khead,.kcard,.ksay,.kalbum,.mode,.task,.item,.tutor,.person,.node,.choice,.mic,.send,.share-card,.tabs,[data-noic]';
 function iconFor(t){t=t.trim();if(IC_EXACT[t])return IC_EXACT[t];for(const [k,v] of IC_HAS)if(t.includes(k))return v;return null}
 function autoIcons(root){
   if(!root||!root.querySelectorAll)return;
@@ -742,6 +742,7 @@ function welcomeTest(){
 
 /* ================= tab: today ================= */
 async function todayTab(){
+  if(isKid()&&noRead())return kidHome();
   tab='today';shell({title:'TalkSpring',back:home});
   const [words,mistakes]=await Promise.all([Words.all(prof.id).catch(()=>[]),Mistakes.all(prof.id).catch(()=>[])]);
   const t=today();
@@ -1749,6 +1750,34 @@ function kidsPath(){
   }
   show(out);
 }
+/* home for a child who can't read yet: big pictures, every tile can speak */
+function kidHome(){
+  tab='today';shell({title:'TalkSpring',back:home});
+  const k=kidData(),nx=kidNext(),due=kidDue(),t=today();
+  const doneToday=k.hist.filter(h=>h.at===t).length;
+  const c=(()=>{const ks=CAST.filter(x=>x.kid);const pool=ks.length?ks:CAST;return pool[(Math.floor(Date.now()/864e5)+(prof.name||'').length)%pool.length]})();
+  const tile=(o)=>el('div',{class:'ktile '+(o.cls||'')},
+    el('button',{class:'ktile-go','aria-label':o.he,onclick:()=>{stopSay();o.go()}},el('span',{class:'ktile-pic',text:o.pic}),o.sub&&el('span',{class:'ktile-sub','aria-hidden':'true',text:o.sub})),
+    el('button',{class:'ktile-say','aria-label':'לשמוע מה זה',onclick:e=>{e.stopPropagation();sayHe(o.he)}},'🔊'));
+  const tiles=[
+    {pic:nx.w.e,sub:nx.words.slice(0,3).map(w=>w[2].split('\n')[0].slice(0,2)).join(''),he:'שיעור חדש: '+nx.w.he,go:()=>kidLesson(nx),cls:'big'},
+    due.length&&{pic:'🔁',sub:due.slice(0,3).map(o=>o.pic.split('\n')[0].slice(0,2)).join(''),he:'משחק חזרה על מילים שלמדנו',go:()=>kidReview()},
+    {pic:'🎥',sub:'',he:'שיחת וידאו עם '+c.he,go:()=>startConv('video',{char:c})},
+    {pic:'🗺️',sub:'',he:'כל העולמות',go:()=>goTab('path')},
+    {pic:'🏅',sub:String(k.stickers.length),he:'המדבקות שלי',go:()=>kidAlbum()}
+  ].filter(Boolean);
+  show([el('div',{class:'khello'},avatar(TUTOR.av,'sm'),el('div',{class:'kstars','aria-label':'שיעורים היום: '+doneToday},[0,1,2].map(i=>el('span',{class:i<doneToday?'on':'',text:'⭐'}))),
+      el('button',{class:'outline kround','aria-label':'לשמוע שוב',onclick:()=>kidGreet(doneToday)},'🔊')),
+    el('div',{class:'ktiles'},tiles.map(tile))]);
+  kidGreet(doneToday);
+}
+function kidGreet(n){sayHe(n>=3?'כל הכבוד '+prof.name+'! סיימת שלושה שיעורים היום':n?'שלום '+prof.name+'! רוצה עוד שיעור? לוחצים על התמונה הגדולה':'שלום '+prof.name+'! מה נעשה היום? לוחצים על התמונה הגדולה כדי להתחיל')}
+function kidReview(){
+  const due=shuffle(kidDue()).slice(0,4);if(!due.length)return kidLesson(kidNext());
+  const W=due[0].W;const k=kidData();
+  const L={l:{id:'review-'+today(),w:W,k:0,review:true},W,stage:k.stage,nw:due,review:[],first:0,total:0,wrongRun:0,rightRun:0,said:0,si:0,ii:0};
+  L.steps=['tap','say','check'];kidStep(L);
+}
 function kidAlbum(){
   shell({title:'המדבקות שלי',back:()=>goTab('path'),mode:'none'});const k=kidData();
   show([el('p',{class:'wiz-sub',text:k.stickers.length?'כל שיעור שמסיימים נותן מדבקה':'אחרי השיעור הראשון תקבלו כאן מדבקה'}),
@@ -1864,7 +1893,7 @@ async function kidDone(L){
   const pct=L.total?Math.round(L.first/L.total*100):100;
   const stars=pct>=85?3:pct>=60?2:1;
   for(const o of L.nw)if(!k.seen[o.en])kidMark(o.en,pct>=60);
-  k.done[L.l.id]=Math.max(stars,k.done[L.l.id]||0);
+  if(!L.l.review)k.done[L.l.id]=Math.max(stars,k.done[L.l.id]||0);
   k.hist.push({at:today(),pct,stage:L.stage,id:L.l.id});while(k.hist.length>30)k.hist.shift();
   const st=shuffle(L.nw)[0];k.stickers.push({en:st.en,pic:st.pic,at:today()});
   const same=k.hist.filter(h=>h.stage===k.stage).slice(-2);let move=0;
