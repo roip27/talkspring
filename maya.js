@@ -967,9 +967,15 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
     for (var f=0; f<n; f++){ var sum=0, c=0; for (var j=f*hop; j<Math.min(data.length,(f+1)*hop); j++){ sum += data[j]*data[j]; c++; } env[f] = Math.sqrt(sum/Math.max(1,c)); }
     var sorted = Array.from(env).sort(function(a,b){return a-b;}), ref = sorted[Math.floor(n*0.95)] || 1;
     for (f=0; f<n; f++) env[f] = Math.min(1.3, env[f] / (ref || 1));
-    /* text advances only while there is voice: pauses in the audio hold it */
+    /* smooth the loudness like a real jaw: quick to open, a little slower to close */
+    var sm = new Float32Array(n), cur = 0;
+    for (f=0; f<n; f++){ cur += (env[f] - cur) * (env[f] > cur ? 0.7 : 0.35); sm[f] = cur; }
+    /* text advances with the voice: full speed on vowels, slower on quiet
+       consonants (s, f, sh, t), and it holds during real pauses */
     var V = new Float32Array(n+1);
-    for (f=0; f<n; f++) V[f+1] = V[f] + (env[f] > 0.1 ? 1 : 0);
+    for (f=0; f<n; f++){ var e = env[f];
+      V[f+1] = V[f] + (e < 0.035 ? 0 : Math.max(0.35, Math.min(1, e / 0.12))); }
+    env = sm;
     var Vt = V[n] || 1;
     var src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
     var t0 = actx.currentTime + 0.06;
