@@ -989,6 +989,9 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
       envFn:function(){ var i = frame(); return (i >= 0 && i < n) ? env[i] : 0; } };
     src.onended = function(){ if (session && session.src === src) endSession("done"); };
     src.start(t0);
+    /* safety: never leave the app waiting if the audio clock stalls */
+    setTimeout(function(){ if (session && session.src === src){ try { src.onended = null; src.stop(); } catch(e) {} endSession("timeout"); } },
+               (buf.duration + 2) * 1000);
     return P;
   }
   var ext = {

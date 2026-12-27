@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.14.0';
+const VERSION='3.15.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -181,6 +181,20 @@ const ICONS={
 
 /* ================= video-call cast: 30 original characters ================= */
 const SKIN=['#f9d9c2','#f2c9a5','#e0ac69','#c68642','#a86b3c','#8d5524','#6b3e1f'];
+/* Maya: pilot 3D tutor (Muse's avatar, Avaturn model kept only on this device) */
+const MAYA={id:'maya',n:'Maya',he:'מאיה',role:'מורה לאנגלית · פיילוט',acc:'us',g:'f',age:'young',maya:true,d:'Maya, 29, a warm and patient English teacher from San Diego who loves helping people feel confident speaking English',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#9a3412',style:'long',shirt:'#f8fafc',eyes:'#4d7c0f'}};
+const MayaStore={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{const r=indexedDB.open('talkspring-models',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
+  async get(){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('m').objectStore('m').get('maya');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch{return null}},
+  async put(blob){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('m','readwrite');t.objectStore('m').put({blob,size:blob.size,at:Date.now()},'maya');t.oncomplete=res;t.onerror=()=>rej(t.error)})},
+  async del(){try{const db=await this.open();return new Promise(res=>{const t=db.transaction('m','readwrite');t.objectStore('m').delete('maya');t.oncomplete=res;t.onerror=res})}catch{}}};
+let mayaHas=null;MayaStore.get().then(r=>{mayaHas=!!r}).catch(()=>{mayaHas=false});
+function pickMayaFile(){return new Promise(res=>{const inp=el('input',{type:'file',accept:'.glb,model/gltf-binary',style:'display:none'});document.body.append(inp);
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return res(false);
+    try{const head=new Uint8Array(await f.slice(0,4).arrayBuffer());if(String.fromCharCode(...head)!=='glTF'){toast('זה לא קובץ דמות. צריך לבחור את הקובץ maya.glb',6000);return res(false)}
+      await MayaStore.put(f);mayaHas=true;toast('הדמות של מאיה נשמרה בטלפון ✓');res(true)}catch(e){toast('לא הצלחתי לשמור את הקובץ: '+(e&&e.message||e),6000);res(false)}};
+  inp.click()})}
+async function startMaya(){mayaCtx();if(!(mayaHas||await MayaStore.get())){const ok=await pickMayaFile();if(!ok)return}startConv('video',{char:MAYA})}
+let MCTX=null;function mayaCtx(){try{if(!MCTX)MCTX=new (window.AudioContext||window.webkitAudioContext)();if(MCTX.state==='suspended')MCTX.resume()}catch{}return MCTX}
 const CAST=[
  {id:'mia',n:'Mia',he:'מיה',role:'בריסטה בסיאטל',acc:'us',g:'f',age:'young',d:'Mia, 24, a cheerful barista in Seattle who loves indie music, rainy days and latte art',av:{bg:'#fde68a',skin:SKIN[1],hair:'#7c2d12',style:'bun',shirt:'#047857',eyes:'#3f6212',freckles:1,earrings:'#fbbf24'}},
  {id:'jake',n:'Jake',he:'ג׳ייק',role:'מדריך גלישה בקליפורניה',acc:'us',g:'m',age:'young',d:'Jake, 27, a laid-back surf instructor in San Diego who loves the ocean, tacos and road trips',av:{bg:'#bae6fd',skin:SKIN[2],hair:'#d4a017',style:'wavy',shirt:'#0284c7',eyes:'#1e40af',beard:'stubble'}},
@@ -470,7 +484,7 @@ function avatar(spec,size){
 }
 let mouthT=0;
 let F3=null,f3Live=false,f3Timers=[],f3Bound=false;
-function f3Off(){f3Live=false;f3Stop();if(F3)try{F3.destroy()}catch(e){}}
+function f3Off(){f3Live=false;myLive=false;f3Stop();if(F3)try{F3.destroy()}catch(e){}if(MY){MY=null;F3=null}}
 function f3Stop(){f3Timers.forEach(clearTimeout);f3Timers=[]}
 function wordMs(w,rate){return (w.replace(/[^a-z']/gi,'').length*62+90)/(rate||1)}
 function f3Start(text,rate){f3Bound=false;f3Stop();f3Timers.push(setTimeout(()=>{if(f3Bound||!f3Live)return;let t=0;for(const w of text.split(/\s+/).filter(Boolean)){const ms=wordMs(w,rate);f3Timers.push(setTimeout(()=>F3&&F3.word(w,ms),t));t+=ms+40}},380))}
@@ -480,7 +494,19 @@ function look3d(ch){
   try{const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))return null}catch(e){return null}
   return {url:'./avatars/woman1.glb',skin:ch.av&&ch.av.skin,hair:ch.av&&ch.av.hair,shirt:ch.av&&(ch.av.shirt||ch.av.bg)};
 }
+let MY=null,myLive=false;
+function mountMaya(slot){
+  const myConv=conv;const box=el('div',{class:'vc-3d maya3d'});
+  slot.classList.add('loading3d');const fail=m=>{if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
+  MayaStore.get().then(rec=>{if(!rec){fail('קובץ הדמות של מאיה לא נמצא בטלפון. אפשר לטעון אותו בהגדרות ← הדמות בשיחה');throw 0}
+    const url=URL.createObjectURL(rec.blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
+      return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
+   .then(()=>{if(conv!==myConv||!slot.isConnected){MY.destroy();MY=null;return}
+     slot.replaceChildren(box);box.append(el('a',{class:'maya-credit',href:'https://avaturn.me',target:'_blank',rel:'noopener',text:'Avatar: Avaturn (modified)'}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
+   .catch(e=>{if(e)console.warn('Maya',e);fail(e?'הדמות של מאיה לא נטענה במכשיר הזה. ממשיכים עם ציור.':'')});
+}
 function mountFace3d(ch,slot){
+  if(ch&&ch.maya&&slot)return mountMaya(slot);
   const look=look3d(ch);if(!look||!slot)return;
   const myConv=conv;const box=el('div',{class:'vc-3d'});
   const fail=()=>{if(slot.isConnected)slot.classList.remove('loading3d')};
@@ -531,11 +557,22 @@ async function say(text,rate){
   if(!text)return;rate=rate||prof?.rate||(prof&&(AGE_RATE[prof.age]||LEVEL_RATE[prof.level]))||1;text=speakable(String(text).replace(/\p{Extended_Pictographic}/gu,'')).trim();if(!text)return;
   setAv('speaking');
   try{
+    if(myLive&&MY){await mayaSay(text,rate);return}
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
     try{await deviceSay(text,rate)}catch(e){if(!voiceWarned){voiceWarned=true;toast(inClaude?'הקול לא זמין בתוך אפליקציית Claude במכשיר הזה. בגרסת Chrome הקול עובד.':'הקול של המכשיר לא זמין. כדאי לבדוק שהעוצמה פתוחה ושמותקן קול באנגלית.',7000)}}
   }finally{setAv('idle')}
 }
-function stopSay(){try{tts&&tts.stop()}catch{}try{speechSynthesis.cancel()}catch{}setAv('idle')}
+const mayaCache=new Map();let GT=null,mayaAIoff=false;
+async function mayaSay(text,rate){
+  const ctx=mayaCtx();
+  if(ctx&&ctx.state!=='running')try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch{}
+  if(settings.key&&ctx&&ctx.state==='running'&&!mayaAIoff){try{GT=GT||await import('./gtts.js?v='+VERSION);const ck=text+'|'+rate;let r=mayaCache.get(ck);
+    if(!r){setAv('thinking');r=await GT.speakBuffer(ctx,text,{key:settings.key,voice:'Kore',style:rate<.9?'a warm, patient English teacher speaking slowly and very clearly':'a warm, friendly English teacher speaking clearly at a natural pace'});mayaCache.set(ck,r);if(mayaCache.size>40)mayaCache.delete(mayaCache.keys().next().value)}
+    if(!myLive||!MY)return;setAv('speaking');await MY.sayAudio(text,r.buf,ctx);return}
+   catch(e){console.warn('Maya AI voice',e);if(e&&(e.code===400||e.code===403||e.code===404))mayaAIoff=true;if(!voiceWarned){voiceWarned=true;toast('הקול של Gemini לא זמין כרגע, מאיה מדברת בקול של המכשיר',6000)}}}
+  if(myLive&&MY)await MY.say(text,{rate:rate*.97,voice:enVoice||undefined});
+}
+function stopSay(){try{MY&&MY.stopSay()}catch{}try{tts&&tts.stop()}catch{}try{speechSynthesis.cancel()}catch{}setAv('idle')}
 
 /* ================= voice in ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1137,12 +1174,15 @@ function updateVideo(){
   else if(conv.pending&&conv.pending.type==='retry'&&!typing){const P=conv.pending,tw=P.turn,tg=(tw.diff||diffWords('',P.target)).target;
     fx.append(el('div',{class:'fix vc-fix'},el('div',{class:'small corr-lab',text:'✏️ המשפט הנכון:'}),marked(tg,'isNew','add'),el('div',{class:'small',text:(tw.fix&&tw.fix.explain_he)||''}),retryNote(tw)))}
 }
+function mayaRow(){const st=el('span',{class:'small',text:'בודק…'});const box=el('div',{class:'card maya-set'},el('b',{text:'מאיה ✨ · דמות פיילוט'}),el('p',{class:'small',text:'דמות תלת־ממד חיה עם קול AI של Gemini, בשיחת וידאו. קובץ הדמות נשמר רק בטלפון הזה.'}),st,
+  el('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{if(await pickMayaFile())upd()}},'📂 לטעון או להחליף את קובץ הדמות'),el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{await MayaStore.del();mayaHas=false;upd()}},'🗑️ להסיר')));
+  const upd=()=>MayaStore.get().then(r=>{st.textContent=r?'✓ קובץ הדמות שמור ('+(r.size/1048576).toFixed(1)+'MB)':'עוד לא נטען קובץ דמות'});upd();return box}
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
   const age=prof&&prof.age;let list=[...CAST];
   if(ageGroup(age)==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
   show([el('p',{class:'wiz-sub',text:'בוחרים עם מי לדבר. כל דמות מדברת אחרת ומספרת על החיים שלה.'}),
-    el('div',{class:'cast'},list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]}))))]);
+    el('div',{class:'cast'},(ageGroup(age)==='kid'?[]:[el('button',{class:'cast-card maya-card','data-noic':'1',onclick:startMaya},avatar(MAYA.av,'sm'),el('b',{text:'Maya ✨'}),el('small',{text:'תלת־ממד חי וקול AI · פיילוט'}),el('span',{class:'acc',text:'🇺🇸'}))]).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))))]);
 }
 function scrollDown(){requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
 function renderTurn(t){
@@ -1805,7 +1845,7 @@ function settingsScreen(page,from){
         el('button',{class:'outline',style:'margin-top:12px',onclick:()=>say('Hello! This is '+TUTOR.en+', your English tutor. Can you hear me?')},icon('vol'),'בדיקת קול'))]);
     return;
   }
-  if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>pref('avatar')||'big',v=>setPref('avatar',v)),seg('פנים בתלת־ממד',[['on','🧊','תלת־ממד','כשיש דמות כזו'],['off','🖼️','ציור','מהיר יותר בטלפון ישן']],()=>pref('face3d')||'on',v=>{setPref('face3d',v)})]);return}
+  if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>pref('avatar')||'big',v=>setPref('avatar',v)),seg('פנים בתלת־ממד',[['on','🧊','תלת־ממד','כשיש דמות כזו'],['off','🖼️','ציור','מהיר יותר בטלפון ישן']],()=>pref('face3d')||'on',v=>{setPref('face3d',v)}),mayaRow()]);return}
   if(page==='corr'){show([el('p',{class:'wiz-sub',text:'בסוף כל שיחה תמיד מקבלים סיכום של כל הטעויות'}),seg('תיקונים',[['all','✅','כל טעות','הכי הרבה למידה'],['important','⭐','רק טעויות חשובות','שיחה זורמת יותר'],['none','🏁','רק בסוף השיחה','בלי הפרעות']],()=>corrMode(),v=>{if(prof){prof.corr=v;save()}else{settings.corr=v;saveSettings()}})]);return}
   if(page==='install'){show([el('div',{class:'card'},el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0'},el('li',{text:'פותחים את האתר ב־Chrome בטלפון.'}),el('li',{text:'בתפריט שלוש הנקודות בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".'}),el('li',{text:'האפליקציה נפתחת במסך מלא, עם האייקון של TalkSpring.'})))]);return}
   if(page==='key'){
