@@ -49,6 +49,15 @@ function headGeometry(L) {
   geo.computeVertexNormals(); return geo;
 }
 
+// a layer that hugs the head (hair cap, beard): the head surface pushed out a little, keeping only the faces the mask allows
+function shellFrom(geo, off, mask) {
+  const pos = geo.attributes.position, nor = geo.attributes.normal, idx = geo.index.array, out = new Float32Array(pos.count * 3), keep = [];
+  const v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); n.fromBufferAttribute(nor, i); const o = typeof off === 'function' ? off(v) : off; out[i * 3] = v.x + n.x * o; out[i * 3 + 1] = v.y + n.y * o; out[i * 3 + 2] = v.z + n.z * o }
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; v.set((pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3, (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3); if (mask(v)) keep.push(a, b, c) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); g.setIndex(keep); g.computeVertexNormals(); return g;
+}
+
 function skinMat(c, vc) {
   return new THREE.MeshPhysicalMaterial({ color: vc ? '#ffffff' : col(c), vertexColors: !!vc, roughness: .58, sheen: .25, sheenRoughness: .7, sheenColor: col('#ffcbb5'), specularIntensity: .3 });
 }
@@ -105,7 +114,7 @@ function buildCharacter(look) {
   const collar = new THREE.Mesh(new THREE.TorusGeometry(.3, .055, 16, 48), std(col(L.shirt).multiplyScalar(.85), { roughness: .9 })); collar.rotation.x = Math.PI / 2 - .18; collar.scale.set(1, 1.1, 1); collar.position.set(0, .86, .04); body.add(collar);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(.25, .3, .75, 40), skin); neck.position.set(0, 1.08, 0); body.add(neck);
 
-  const cranium = new THREE.Mesh(headGeometry(L), skinV); head.add(cranium);
+  const headGeo = headGeometry(L); const cranium = new THREE.Mesh(headGeo, skinV); head.add(cranium);
   for (const s of [-1, 1]) {
     const ear = new THREE.Mesh(new THREE.SphereGeometry(.17, 32, 24), skin); ear.scale.set(.4, 1, .7); ear.position.set(.86 * s, -.04, -.04); ear.rotation.y = .3 * s; head.add(ear);
     const inner = new THREE.Mesh(new THREE.SphereGeometry(.1, 24, 16), std(col(L.skin).multiplyScalar(.82), { roughness: .8 })); inner.scale.set(.3, .8, .5); inner.position.set(.9 * s, -.04, -.01); head.add(inner);
@@ -147,19 +156,18 @@ function buildCharacter(look) {
     const bm = hairMats(L.hair, 1)[0]; bm.roughness = .8;
     const beard = new THREE.Group(); head.add(beard);
     // a short full beard: a smooth band along the jaw and a rounded chin, with the mouth left clear
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40, Math.PI / 2 + .62, Math.PI * 2 - 1.24, Math.PI * .5, Math.PI * .42), bm); shell.scale.set(.9, 1.12, .95); shell.position.set(0, -.02, .02); beard.add(shell);
-    const goatee = new THREE.Mesh(new THREE.SphereGeometry(.27, 32, 24), bm); goatee.scale.set(1.2, .85, .7); goatee.position.set(0, -.82, .55); beard.add(goatee);
+    const shell = new THREE.Mesh(shellFrom(headGeo, v => .035 + Math.max(0, -v.y - .5) * .06, v => v.y < -.12 && v.z > -.35 && !(Math.abs(v.x) < .27 && v.y > -.7 && v.z > .45) && !(v.y > -.35 && Math.abs(v.x) < .62 && v.z > .5)), bm); beard.add(shell);
     const mous = taperTube([V3(-.21, -.47, .9), V3(-.09, -.43, .98), V3(.09, -.43, .98), V3(.21, -.47, .9)], .01, .035, bm); head.add(mous);
   }
 
   const hair = new THREE.Group(); head.add(hair);
-  const scalp = new THREE.Mesh(new THREE.SphereGeometry(1.0, 72, 48, 0, Math.PI * 2, 0, Math.PI * .5), HM[0]); scalp.scale.set(.88, 1.14, .97); scalp.rotation.x = -.6; scalp.position.set(0, .07, -.04); hair.add(scalp);
-  const backShell = new THREE.Mesh(new THREE.SphereGeometry(1.0, 48, 36), HM[0]); backShell.scale.set(.86, 1.1, .82); backShell.position.set(0, .05, -.32); hair.add(backShell);
+  const hairline = v => v.z > .3 ? v.y > .5 + Math.abs(v.x) * -.25 : v.z > -.2 ? v.y > .18 - (Math.abs(v.x) > .7 ? .2 : 0) : v.y > -.45;
+  const scalp = new THREE.Mesh(shellFrom(headGeo, .045, hairline), HM[0]); hair.add(scalp);
+  const backShell = new THREE.Mesh(shellFrom(headGeo, v => .06 + Math.max(0, v.y) * .06, v => v.z < .1 && v.y > -.5), HM[0]); if (L.style !== 'short' && L.style !== 'buzz') hair.add(backShell);
   const pick = () => HM[Math.floor(R() * HM.length)];
   const streakM = L.streak ? hairMats(L.streak, 2) : null;
   const scalpPt = (th, ph, r = 1.03) => V3(Math.sin(ph) * Math.sin(th) * .88 * r, Math.cos(ph) * 1.13 * r + .07, Math.sin(ph) * Math.cos(th) * .97 * r - .04);
   if (L.style === 'short' || L.style === 'buzz') {
-    scalp.rotation.x = -.28; scalp.scale.set(.89, 1.15, .98);
     const n = L.style === 'buzz' ? 0 : 75;
     for (let i = 0; i < n; i++) {
       const th = (R() - .5) * 3.0, ph = .05 + R() * .78, p0 = scalpPt(th, ph, 1.0), nrm = p0.clone().normalize();
