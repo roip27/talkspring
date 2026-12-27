@@ -39,7 +39,7 @@ if((/[?&]mt=1/.test(location.search)||/[?&]voice=kokoro/.test(location.search))&
 <script type="module">
 import * as M from '../maya.js?v=7';
 import {speakBuffer} from '../gtts.js?v=1';
-import * as K from '../ktts.js?v=3';
+import * as K from '../ktts.js?v=4';
 const st=document.getElementById('st');document.getElementById('stage').append(document.getElementById('codebox'));
 function go(url){const t0=performance.now();st.textContent='טוען…';
  M.mount(document.getElementById('stage'),{url}).then(()=>{st.textContent='מוכנה ('+Math.round(performance.now()-t0)+'ms)';window.__ok=true})

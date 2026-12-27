@@ -10,11 +10,12 @@ function prog(e){if(!e||!e.file)return;if(e.status==='progress'&&e.total){files[
 let cfg={dtype:'q8',device:'wasm'};export const config=()=>cfg;
 async function pick(){try{if(navigator.gpu){const a=await navigator.gpu.requestAdapter();if(a)return {dtype:'fp32',device:'webgpu'}}}catch{}return {dtype:'q8',device:'wasm'}}
 let W=null,seq=0;const waits=new Map();
-function worker(){if(W)return W;W=new Worker(new URL('./kworker.js?v=1',import.meta.url),{type:'module'});
+let WSRC=null;async function wsrc(){if(!WSRC){const t=await (await fetch(new URL('./kworker.js?v=2',import.meta.url),{cache:'no-cache'})).text();WSRC=URL.createObjectURL(new Blob([t],{type:'text/javascript'}))}return WSRC}
+function worker(){if(W)return W;W=new Worker(WSRC,{type:'module'});
   W.onmessage=e=>{const m=e.data;if(m.type==='progress')prog(m.p);else if(m.type==='audio'||m.type==='error'){const w=waits.get(m.id);if(w){waits.delete(m.id);m.type==='audio'?w.res(m):w.rej(new Error(m.msg))}}else if(m.type==='loaded'){const w=waits.get('load');if(w){waits.delete('load');cfg=m.cfg;w.res(m)}}};
   W.onerror=e=>{for(const [k,w] of waits)w.rej(new Error('worker: '+(e.message||'error')));waits.clear()};return W}
 function ask(msg){return new Promise((res,rej)=>{const id=msg.type==='load'?'load':++seq;waits.set(id,{res,rej});worker().postMessage(Object.assign({},msg,{id}))})}
-export function load(force){if(!ttsP)ttsP=(async()=>{cfg=force||await pick();await ask({type:'load',cfg});pct=100;listeners.forEach(f=>{try{f(100)}catch{}});return true})().catch(e=>{ttsP=null;try{W&&W.terminate()}catch{}W=null;throw e});return ttsP}
+export function load(force){if(!ttsP)ttsP=(async()=>{cfg=force||await pick();await wsrc();await ask({type:'load',cfg});pct=100;listeners.forEach(f=>{try{f(100)}catch{}});return true})().catch(e=>{ttsP=null;try{W&&W.terminate()}catch{}W=null;throw e});return ttsP}
 export const ready=()=>pct===100;
 /* one sentence -> AudioBuffer */
 const memo=new Map();
