@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.16.1';
+const VERSION='3.16.2';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -207,7 +207,7 @@ async function startMaya(){mayaCtx();const man=await modelsInfo();
     if(man&&man.maya){if(!settings.famCode){toast('כדי לפתוח את מאיה צריך להקליד פעם אחת את קוד המשפחה',6000);return openAvatarSettings()}}
     else{const ok=await pickMayaFile();if(!ok)return}}
   startConv('video',{char:MAYA})}
-function openAvatarSettings(){try{settingsScreen('avatar')}catch{try{settingsScreen()}catch{}}}
+function openAvatarSettings(){try{settingsScreen('famcode')}catch{try{settingsScreen()}catch{}}}
 let MCTX=null;function mayaCtx(){try{if(!MCTX)MCTX=new (window.AudioContext||window.webkitAudioContext)();if(MCTX.state==='suspended')MCTX.resume()}catch{}return MCTX}
 const CAST=[
  {id:'mia',n:'Mia',he:'מיה',role:'בריסטה בסיאטל',acc:'us',g:'f',age:'young',d:'Mia, 24, a cheerful barista in Seattle who loves indie music, rainy days and latte art',av:{bg:'#fde68a',skin:SKIN[1],hair:'#7c2d12',style:'bun',shirt:'#047857',eyes:'#3f6212',freckles:1,earrings:'#fbbf24'}},
@@ -512,7 +512,7 @@ let MY=null,myLive=false;
 function mountMaya(slot){
   const myConv=conv;const box=el('div',{class:'vc-3d maya3d'});
   slot.classList.add('loading3d');const fail=m=>{if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
-  mayaBlob().catch(e=>{fail(e&&e.code==='badcode'?'קוד המשפחה לא פותח את מאיה. אפשר לבדוק אותו בהגדרות ← הדמות בשיחה':e&&e.code==='nocode'?'צריך להקליד את קוד המשפחה בהגדרות ← הדמות בשיחה':'');throw e&&e.code?0:e}).then(blob=>{if(!blob){fail('קובץ הדמות של מאיה לא נמצא. אפשר לטעון אותו בהגדרות ← הדמות בשיחה');throw 0}
+  mayaBlob().catch(e=>{fail(e&&e.code==='badcode'?'קוד המשפחה לא פותח את מאיה. אפשר לבדוק אותו בהגדרות ← קוד המשפחה':e&&e.code==='nocode'?'צריך להקליד את קוד המשפחה בהגדרות ← קוד המשפחה':'');throw e&&e.code?0:e}).then(blob=>{if(!blob){fail('קובץ הדמות של מאיה לא נמצא. אפשר לטעון אותו בהגדרות ← הדמות בשיחה');throw 0}
     const url=URL.createObjectURL(blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
       return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
    .then(()=>{if(conv!==myConv||!slot.isConnected){MY.destroy();MY=null;return}
@@ -1189,16 +1189,19 @@ function updateVideo(){
   else if(conv.pending&&conv.pending.type==='retry'&&!typing){const P=conv.pending,tw=P.turn,tg=(tw.diff||diffWords('',P.target)).target;
     fx.append(el('div',{class:'fix vc-fix'},el('div',{class:'small corr-lab',text:'✏️ המשפט הנכון:'}),marked(tg,'isNew','add'),el('div',{class:'small',text:(tw.fix&&tw.fix.explain_he)||''}),retryNote(tw)))}
 }
-function mayaRow(){const st=el('span',{class:'small',text:'בודק…'});
+function famCodeBox(){
   const code=el('input',{type:'password',id:'famCode',autocomplete:'off',value:settings.famCode||'',placeholder:'הקוד שבחרתם',dir:'auto'});
   const cst=el('p',{class:'small',role:'status','aria-live':'polite'});
   const saveCode=el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{settings.famCode=code.value.trim();saveSettings();modelsMan=undefined;
     if(!settings.famCode){cst.textContent='הקוד נמחק מהמכשיר';return}
     const man=await modelsInfo();if(!(man&&man.maya)){cst.textContent='✓ הקוד נשמר במכשיר. מאיה הנעולה עוד לא עלתה לאתר.';return}
     cst.textContent='פותח את מאיה…';const rec=await MayaStore.get();if(rec&&rec.src==='lock')await MayaStore.del();
-    try{await mayaBlob();cst.textContent='✓ הקוד נכון, מאיה מוכנה בשיחת הווידאו';upd()}catch(e){cst.textContent=e&&e.code==='badcode'?'הקוד הזה לא פותח את מאיה. כדאי לבדוק אותו ולנסות שוב.':'לא הצלחתי להוריד את מאיה. כדאי לבדוק את החיבור ולנסות שוב.'}}},'💾 שמירת הקוד');
+    try{await mayaBlob();cst.textContent='✓ הקוד נכון, מאיה מוכנה בשיחת הווידאו';}catch(e){cst.textContent=e&&e.code==='badcode'?'הקוד הזה לא פותח את מאיה. כדאי לבדוק אותו ולנסות שוב.':'לא הצלחתי להוריד את מאיה. כדאי לבדוק את החיבור ולנסות שוב.'}}},'💾 שמירת הקוד');
+  return el('div',{class:'card maya-set'},el('p',{class:'small',text:'קוד אחד לכל הדמויות הנעולות ולכל הפרופילים במכשיר הזה. מקלידים אותו פעם אחת, והוא נשמר רק כאן.'}),
+    el('label',{for:'famCode',class:'small',style:'display:block;font-weight:700;margin-top:6px'},'🔑 קוד המשפחה'),el('div',{class:'row',style:'gap:8px;align-items:center'},code,saveCode),cst)}
+function mayaRow(){const st=el('span',{class:'small',text:'בודק…'});
   const box=el('div',{class:'card maya-set'},el('b',{text:'מאיה ✨ · דמות פיילוט'}),el('p',{class:'small',text:'דמות תלת־ממד חיה עם קול AI של Gemini, בשיחת וידאו.'}),
-    el('label',{for:'famCode',class:'small',style:'display:block;font-weight:700;margin-top:6px'},'🔑 קוד המשפחה'),el('div',{class:'row',style:'gap:8px;align-items:center'},code,saveCode),cst,st,
+    el('button',{class:'ghost small','data-noic':'1',style:'margin:6px 0',onclick:()=>settingsScreen('famcode')},'🔑 קוד המשפחה נמצא בהגדרות הכלליות'),st,
   el('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},(()=>{const inp=el('input',{type:'file',accept:'.glb,model/gltf-binary',class:'maya-file',id:'mayaFile','aria-label':'קובץ הדמות של מאיה'});const lab=el('label',{class:'ghost small btnlike',for:'mayaFile'},'📂 לטעון או להחליף את קובץ הדמות',inp);const arm=()=>pickMayaFile(inp).then(ok=>{if(ok)upd();arm()});arm();return lab})(),el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{await MayaStore.del();mayaHas=false;upd()}},'🗑️ להסיר')));
   const upd=()=>MayaStore.get().then(r=>{st.textContent=r?(r.src==='lock'?'✓ מאיה נפתחה עם קוד המשפחה ונשמרה במכשיר':'✓ קובץ הדמות שמור ('+(r.size/1048576).toFixed(1)+'MB)'):'מאיה עוד לא נפתחה במכשיר הזה'});upd();return box}
 function pickCast(){
@@ -1812,6 +1815,7 @@ function settingsScreen(page,from){
     const row=(e,t,sub,go,extra)=>el('button',{class:'item set-row','data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),extra||icon('left'));
     show([el('div',{class:'list'},
       prof&&row('👤','ההגדרות של '+prof.name,'מורה, רמה, מהירות, תיקונים, דמות ועוד',()=>settingsScreen('profile')),
+      row('🔓','קוד המשפחה',settings.famCode?'שמור במכשיר · פותח את הדמויות':'פותח את הדמויות הנעולות, כמו מאיה',()=>settingsScreen('famcode')),
       !sampleFn&&row('🔑','חיבור המורה',aiReady()?'מחובר: '+(settings.model||''):'צריך להדביק מפתח Gemini',()=>settingsScreen('key')),
       row('🔊','בדיקת קול ומיקרופון','האם הטלפון משמיע ומקליט',()=>settingsScreen('sound')),
       row('📤','שליחה לבן משפחה או לחבר','וואטסאפ, מייל או קישור',()=>shareApp()),
@@ -1820,7 +1824,7 @@ function settingsScreen(page,from){
       el('p',{class:'small muted',style:'margin-top:12px;text-align:center',text:'גרסה '+VERSION+(inClaude?' · בתוך Claude':' · גרסת Chrome')})]);
     return;
   }
-  const titles={profile:prof?'ההגדרות של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',kstage:'השלב בשיעורי הילדים',stt:'זיהוי הדיבור',pause:'זמן לחשוב באמצע משפט',read:'קריאה',tutor:'המורה שלי',key:'חיבור המורה',sound:'בדיקת קול ומיקרופון',voice:'מהירות הדיבור',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
+  const titles={famcode:'קוד המשפחה',profile:prof?'ההגדרות של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',kstage:'השלב בשיעורי הילדים',stt:'זיהוי הדיבור',pause:'זמן לחשוב באמצע משפט',read:'קריאה',tutor:'המורה שלי',key:'חיבור המורה',sound:'בדיקת קול ומיקרופון',voice:'מהירות הדיבור',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
   shell({title:titles[page],back:from==='who'?()=>goTab(tab):(from==='profile'||['daily','hehelp','level','del','kstage','read','stt','pause'].includes(page))?()=>settingsScreen('profile'):menu,mode:'none'});
   if(page==='profile'&&prof){
     const row=(e,t,sub,go,cls)=>el('button',{class:'item set-row'+(cls?' '+cls:''),'data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),icon('left'));
@@ -1872,6 +1876,7 @@ function settingsScreen(page,from){
   if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>pref('avatar')||'big',v=>setPref('avatar',v)),seg('פנים בתלת־ממד',[['on','🧊','תלת־ממד','כשיש דמות כזו'],['off','🖼️','ציור','מהיר יותר בטלפון ישן']],()=>pref('face3d')||'on',v=>{setPref('face3d',v)}),mayaRow()]);return}
   if(page==='corr'){show([el('p',{class:'wiz-sub',text:'בסוף כל שיחה תמיד מקבלים סיכום של כל הטעויות'}),seg('תיקונים',[['all','✅','כל טעות','הכי הרבה למידה'],['important','⭐','רק טעויות חשובות','שיחה זורמת יותר'],['none','🏁','רק בסוף השיחה','בלי הפרעות']],()=>corrMode(),v=>{if(prof){prof.corr=v;save()}else{settings.corr=v;saveSettings()}})]);return}
   if(page==='install'){show([el('div',{class:'card'},el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0'},el('li',{text:'פותחים את האתר ב־Chrome בטלפון.'}),el('li',{text:'בתפריט שלוש הנקודות בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".'}),el('li',{text:'האפליקציה נפתחת במסך מלא, עם האייקון של TalkSpring.'})))]);return}
+  if(page==='famcode'){show([famCodeBox()]);return}
   if(page==='key'){
     const key=el('input',{id:'gKey',type:'password',autocomplete:'off',value:settings.key,placeholder:'AQ… או AIza…',dir:'ltr'});
     const model=el('select',{id:'gModel'},[['','אוטומטי: הטוב ביותר שעובד עם המפתח (מומלץ)'],...GEMINI_MODELS.map(m=>[m,MODEL_HE[m]||m])].map(([v,t])=>el('option',{value:v,selected:(settings.pinModel||'')===v},t)));
