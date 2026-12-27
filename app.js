@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.13.1';
+const VERSION='3.13.2';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -514,8 +514,21 @@ function deviceSay(text,rate){return new Promise((res,rej)=>{
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voiceFor!==((voiceProf&&voiceProf.id)||TUTOR.id))pickVoice();u.lang={gb:'en-GB',au:'en-AU',us:'en-US',in:'en-IN',ng:'en-NG'}[curAcc()]||'en-US';if(enVoice)u.voice=enVoice;u.rate=rate||1;u.pitch=voicePitch();u.onboundary=e=>{mouthPulse();if(f3Live)f3Boundary(text,e,rate)};
     let started=false;u.onstart=()=>{started=true;if(f3Live)f3Start(text,rate)};u.onend=()=>{f3Stop();res()};u.onerror=e=>rej({code:e.error||'error'});
     speechSynthesis.speak(u);setTimeout(()=>{if(!started&&!speechSynthesis.speaking)rej({code:'silent'})},2500)}catch(e){rej({code:'error'})}})}
+/* how text is read aloud: abbreviations and symbols in full (the screen keeps them as written) */
+const ABBR=[[/\bDr\.?(?=\s+[A-Z])/g,'Doctor'],[/\bDr\.(?=\s|$)/g,'Doctor'],[/\bMrs\.?(?=\s+[A-Z]|\s|$)/g,'Missus'],[/\bMr\.?(?=\s+[A-Z]|\s|$)/g,'Mister'],[/\bMs\.?(?=\s+[A-Z]|\s|$)/g,'Miz'],[/\bMx\.?(?=\s+[A-Z])/g,'Mix'],
+ [/\bProf\.?(?=\s+[A-Z])/g,'Professor'],[/\bCapt\.?(?=\s+[A-Z])/g,'Captain'],[/\bGen\.(?=\s+[A-Z])/g,'General'],[/\bSgt\.?(?=\s+[A-Z])/g,'Sergeant'],[/\bLt\.?(?=\s+[A-Z])/g,'Lieutenant'],[/\bGov\.(?=\s+[A-Z])/g,'Governor'],[/\bSen\.(?=\s+[A-Z])/g,'Senator'],[/\bRev\.(?=\s+[A-Z])/g,'Reverend'],
+ [/\bSt\.?(?=\s+[A-Z])/g,'Saint'],[/([A-Z][a-z]+\s)St\.?(?=[\s,.!?]|$)/g,'$1Street'],[/\bAve\.(?=[\s,]|$)/g,'Avenue'],[/\bRd\.(?=[\s,]|$)/g,'Road'],[/\bBlvd\.?(?=[\s,]|$)/g,'Boulevard'],[/\bMt\.?(?=\s+[A-Z])/g,'Mount'],[/\bApt\.(?=\s)/g,'Apartment'],
+ [/\bJr\.(?=[\s,]|$)/g,'Junior'],[/\bSr\.(?=[\s,]|$)/g,'Senior'],[/\bDept\.(?=[\s,]|$)/g,'Department'],[/\bNo\.(?=\s*\d)/g,'number'],[/\bapprox\.(?=\s)/gi,'approximately'],
+ [/\be\.g\.,?/gi,'for example,'],[/\bi\.e\.,?/gi,'that is,'],[/\betc\./gi,'et cetera.'],[/\bvs\.?(?=\s)/gi,'versus'],[/\bw\/(?=\s)/gi,'with'],[/\bU\.S\.(A\.)?/g,m=>m.length>4?'U S A':'U S'],[/\bU\.K\./g,'U K'],
+ [/\b(\d{1,2})\s*a\.?m\.?(?=[\s,!?]|$)/gi,'$1 A M'],[/\b(\d{1,2})\s*p\.?m\.?(?=[\s,!?]|$)/gi,'$1 P M'],[/\b(\d{1,2}):00\s*(A M|P M)/g,'$1 $2'],
+ [/(\d)\s?km\b/g,'$1 kilometers'],[/(\d)\s?kg\b/g,'$1 kilos'],[/(\d)\s?cm\b/g,'$1 centimeters'],[/(\d)\s?mm\b/g,'$1 millimeters'],[/(\d)\s?ml\b/g,'$1 milliliters'],[/(\d)\s?mph\b/g,'$1 miles per hour'],[/(\d)\s?km\/h\b/g,'$1 kilometers per hour'],
+ [/(\d)\s?°\s?C\b/g,'$1 degrees Celsius'],[/(\d)\s?°\s?F\b/g,'$1 degrees Fahrenheit'],[/(\d)\s?°/g,'$1 degrees'],[/\$(\d+(?:\.\d+)?)/g,'$1 dollars'],[/£(\d+(?:\.\d+)?)/g,'$1 pounds'],[/€(\d+(?:\.\d+)?)/g,'$1 euros'],[/₪\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?₪/g,(m,a,b)=>(a||b)+' shekels'],
+ [/\s&\s/g,' and '],[/\bmins?\.?(?=[\s,.!?]|$)/g,m=>m.startsWith('mins')?'minutes':'minute'],[/\bhrs?\.?(?=[\s,.!?]|$)/g,m=>m.startsWith('hrs')?'hours':'hour'],[/\bft\.?(?=[\s,.!?]|$)/g,'feet'],[/\blbs?\.?(?=[\s,.!?]|$)/g,'pounds'],[/\boz\.?(?=[\s,.!?]|$)/g,'ounces']];
+function speakable(t){t=String(t||'');for(const [re,to] of ABBR)t=t.replace(re,to);return t.replace(/\s{2,}/g,' ').trim()}
+const HE_ABBR=[[/ד["״]ר/g,'דוקטור'],[/פרופ['׳]/g,'פרופסור'],[/גב['׳]/g,'גברת'],[/וכו['׳]/g,'וכולי'],[/לדוג['׳]/g,'לדוגמה'],[/עמ['׳]/g,'עמוד'],[/רח['׳]/g,'רחוב'],[/ת["״]א/g,'תל אביב'],[/ארה["״]ב/g,'ארצות הברית'],[/בע["״]מ/g,'בערבון מוגבל'],[/צה["״]ל/g,'צהל'],[/ש["״]ח/g,'שקלים']];
+function speakableHe(t){t=String(t||'');for(const [re,to] of HE_ABBR)t=t.replace(re,to);return t}
 async function say(text,rate){
-  if(!text)return;rate=rate||prof?.rate||(prof&&(AGE_RATE[prof.age]||LEVEL_RATE[prof.level]))||1;text=String(text).replace(/\p{Extended_Pictographic}/gu,'').trim();if(!text)return;
+  if(!text)return;rate=rate||prof?.rate||(prof&&(AGE_RATE[prof.age]||LEVEL_RATE[prof.level]))||1;text=speakable(String(text).replace(/\p{Extended_Pictographic}/gu,'')).trim();if(!text)return;
   setAv('speaking');
   try{
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
@@ -1798,7 +1811,7 @@ const oops=()=>tone([[330,.25,0]]);
 const fanfare=()=>tone([[523,.12,0],[659,.12,.12],[784,.12,.24],[1047,.35,.36]]);
 /* Hebrew voice for instructions, so a child who can't read yet can follow */
 let heVoice;
-function sayHe(text){return new Promise(res=>{try{if(!('speechSynthesis' in window))return res();if(heVoice===undefined){const vs=speechSynthesis.getVoices();heVoice=vs.find(v=>/^(he|iw)/i.test(v.lang))||null}if(!heVoice&&!speechSynthesis.getVoices().length)heVoice=undefined;if(!heVoice)return res();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';u.voice=heVoice;u.rate=.95;u.onend=res;u.onerror=res;speechSynthesis.speak(u);setTimeout(res,9000)}catch(e){res()}})}
+function sayHe(text){return new Promise(res=>{try{if(!('speechSynthesis' in window))return res();if(heVoice===undefined){const vs=speechSynthesis.getVoices();heVoice=vs.find(v=>/^(he|iw)/i.test(v.lang))||null}if(!heVoice&&!speechSynthesis.getVoices().length)heVoice=undefined;if(!heVoice)return res();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speakableHe(text));u.lang='he-IL';u.voice=heVoice;u.rate=.95;u.onend=res;u.onerror=res;speechSynthesis.speak(u);setTimeout(res,9000)}catch(e){res()}})}
 const hasHe=()=>{try{return speechSynthesis.getVoices().some(v=>/^(he|iw)/i.test(v.lang))}catch(e){return false}};
 async function guide(he,en){if(noRead()||kidData().stage===1)await sayHe(he);if(en)await say(en)}
 function confetti(){const box=el('div',{class:'kconf','aria-hidden':'true'},...['⭐','🎉','✨','🌟','🎈'].flatMap(e=>[e,e]).map((e,i)=>el('span',{style:'--i:'+i,text:e})));document.body.append(box);setTimeout(()=>box.remove(),1600)}
