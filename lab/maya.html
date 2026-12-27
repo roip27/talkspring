@@ -29,7 +29,7 @@ button.g{background:#2f2443}
 <div class="row" id="pick" hidden><label>קובץ המודל (‎.glb‎): <input type="file" id="f" accept=".glb"></label></div></div>
 <script>
 /* ?mt=1: turn on several threads for the voice model (lab only) */
-if(/[?&]mt=1/.test(location.search)&&!self.crossOriginIsolated&&'serviceWorker' in navigator){navigator.serviceWorker.register('./coi-sw.js',{scope:'./'}).then(r=>{if(!sessionStorage.getItem('coi-reload')){sessionStorage.setItem('coi-reload','1');setTimeout(()=>location.reload(),400)}})}
+if((/[?&]mt=1/.test(location.search)||/[?&]voice=kokoro/.test(location.search))&&!self.crossOriginIsolated&&'serviceWorker' in navigator){navigator.serviceWorker.register('./coi-sw.js',{scope:'./'}).then(r=>{if(!sessionStorage.getItem('coi-reload')){sessionStorage.setItem('coi-reload','1');setTimeout(()=>location.reload(),400)}})}
 </script>
 <script type="module">
 import * as M from '../maya.js?v=7';
@@ -38,9 +38,12 @@ import * as K from '../ktts.js?v=1';
 const st=document.getElementById('st');
 function go(url){const t0=performance.now();st.textContent='טוען…';
  M.mount(document.getElementById('stage'),{url}).then(()=>{st.textContent='מוכנה ('+Math.round(performance.now()-t0)+'ms)';window.__ok=true})
- .catch(e=>{st.textContent='המודל לא נמצא באתר. בחרו את קובץ המודל מהמחשב.';document.getElementById('pick').hidden=false;window.__err=String(e)})}
+ .catch(e=>{st.textContent='כדי לפתוח את מאיה צריך את קוד המשפחה בהגדרות של TalkSpring, או לבחור את קובץ המודל.';document.getElementById('pick').hidden=false;window.__err=String(e)})}
 document.getElementById('f').onchange=e=>{const f=e.target.files[0];if(f)go(URL.createObjectURL(f))};
-go(new URLSearchParams(location.search).get('m')||'../avatars/maya.glb');
+async function fromLock(){try{const code=(JSON.parse(localStorage.getItem('fluent-settings-v1')||'{}').famCode)||'';if(!code)return null;
+  const man=await (await fetch('../avatars/models.json?t='+Date.now(),{cache:'no-store'})).json();const L=await import('../lock.js?v=1');
+  const r=await fetch('../'+man.maya.file+'?v='+man.maya.v,{cache:'no-store'});const b=await L.unlock(await r.arrayBuffer(),code);return URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'}))}catch(e){return null}}
+(async()=>{const q=new URLSearchParams(location.search).get('m');if(q)return go(q);const u=await fromLock();go(u||'../avatars/maya.glb')})();
 let chosen=null;
 function voices(){const sel=document.getElementById('vs');const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
  const cur=sel.value;sel.replaceChildren(new Option('אוטומטי (הכי טבעי שיש)',''),...vs.map(v=>new Option(v.name+' · '+v.lang,v.name)));sel.value=cur}
@@ -50,6 +53,7 @@ document.getElementById('off').oninput=e=>{M.setOffset(+e.target.value);document
 let actx=null;const cache=new Map();
 function savedKey(){try{return (JSON.parse(localStorage.getItem('fluent-settings-v1')||'{}').key)||''}catch(e){return ''}}
 const modeSel=document.getElementById('mode');
+if(/[?&]voice=kokoro/.test(location.search))setTimeout(()=>{modeSel.value='kokoro';modeSel.onchange()},0);
 modeSel.onchange=()=>{const ai=modeSel.value==='ai';if(modeSel.value==='kokoro')prepK();document.getElementById('airow').hidden=!ai;document.getElementById('keyrow').hidden=!ai||!!savedKey();document.getElementById('vs').parentNode.parentNode.hidden=ai};
 async function sayAI(text){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')await actx.resume();
  const voice=document.getElementById('gv').value,key=savedKey()||document.getElementById('key').value;
@@ -64,7 +68,7 @@ async function sayK(text){actx=actx||new (window.AudioContext||window.webkitAudi
  const parts=K.sentences(text);let next=null;const gen=s=>{const t0=performance.now();return K.speakBuffer(actx,s,{voice:'af_heart',speed:.92}).then(b=>{(kStat.gen=kStat.gen||[]).push([Math.round(performance.now()-t0),Math.round(b.duration*1000)]);window.__kStat=kStat;return b})};
  st.textContent='מכינה…';next=gen(parts[0]);
  for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?gen(parts[i+1]):null;st.textContent='מדברת';await M.sayAudio(parts[i],buf,actx)}
- st.textContent='הקול של מאיה · Kokoro af_heart'}
+ const g=kStat.gen||[];const last=g.slice(-parts.length);const gm=last.reduce((a,x)=>a+x[0],0),am=last.reduce((a,x)=>a+x[1],0);st.textContent='Kokoro af_heart · הכנה '+(gm/1000).toFixed(1)+' שניות לדיבור של '+(am/1000).toFixed(1)+' שניות'+(self.crossOriginIsolated?' · כמה ליבות':'')}
 function say(text){if(modeSel.value==='kokoro')return sayK(text).catch(e=>{st.textContent='שגיאה: '+(e.message||e)});if(modeSel.value==='ai')return sayAI(text);st.textContent='מדברת…';M.say(text,{voice:chosen,rate:.97}).then(()=>{const d=M._dbg();st.textContent='קול: '+((chosen&&chosen.name)||(d&&d.voiceName)||'ברירת מחדל')})}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>say(b.dataset.t));
 document.getElementById('lis').onclick=()=>M.state('listening');
