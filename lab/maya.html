@@ -26,7 +26,12 @@ button.g{background:#2f2443}
 <label id="keyrow" hidden>מפתח Gemini: <input type="password" id="key" autocomplete="off" style="min-height:40px" placeholder="רק אם אין מפתח שמור"></label></div>
 <div class="row"><label>קול: <select id="vs" style="min-height:40px;max-width:260px"></select></label></div>
 <div class="row"><label>כיוונון שפתיים: <input type="range" id="off" min="-250" max="250" step="10" value="0"> <output id="offv">0 ms</output></label></div>
-<div class="row" id="pick" hidden><label>קובץ המודל (‎.glb‎): <input type="file" id="f" accept=".glb"></label></div></div>
+<div class="row" id="codebox" hidden style="background:#2f2443;border-radius:14px;padding:12px;flex-direction:column;align-items:stretch">
+<b>🔑 כדי לפתוח את מאיה צריך את קוד המשפחה</b>
+<span style="color:#cdbfe0;font-size:14px">בדפדפן הזה עוד לא נשמר קוד. הוא יישמר כאן וגם ב־TalkSpring בדפדפן הזה.</span>
+<div style="display:flex;gap:8px;margin-top:8px"><input type="password" id="code" autocomplete="off" style="flex:1;min-height:46px;border-radius:12px;border:1px solid #4b3d66;background:#171126;color:#fff;padding:0 12px;font:inherit" aria-label="קוד המשפחה"><button id="codeGo">לפתוח</button></div>
+<span id="codeMsg" role="status" style="font-weight:700"></span></div>
+<div class="row" id="pick" hidden><label>או קובץ המודל (‎.glb‎): <input type="file" id="f" accept=".glb"></label></div></div>
 <script>
 /* ?mt=1: turn on several threads for the voice model (lab only) */
 if((/[?&]mt=1/.test(location.search)||/[?&]voice=kokoro/.test(location.search))&&!self.crossOriginIsolated&&'serviceWorker' in navigator){navigator.serviceWorker.register('./coi-sw.js',{scope:'./'}).then(r=>{if(!sessionStorage.getItem('coi-reload')){sessionStorage.setItem('coi-reload','1');setTimeout(()=>location.reload(),400)}})}
@@ -38,11 +43,15 @@ import * as K from '../ktts.js?v=1';
 const st=document.getElementById('st');
 function go(url){const t0=performance.now();st.textContent='טוען…';
  M.mount(document.getElementById('stage'),{url}).then(()=>{st.textContent='מוכנה ('+Math.round(performance.now()-t0)+'ms)';window.__ok=true})
- .catch(e=>{st.textContent='כדי לפתוח את מאיה צריך את קוד המשפחה בהגדרות של TalkSpring, או לבחור את קובץ המודל.';document.getElementById('pick').hidden=false;window.__err=String(e)})}
-document.getElementById('f').onchange=e=>{const f=e.target.files[0];if(f)go(URL.createObjectURL(f))};
+ .catch(e=>{window.__noModel=true;st.textContent='מאיה עוד לא נפתחה בדפדפן הזה';document.getElementById('codebox').hidden=false;document.getElementById('pick').hidden=false;window.__err=String(e)})}
+document.getElementById('f').onchange=e=>{const f=e.target.files[0];if(f){window.__noModel=false;document.getElementById('codebox').hidden=true;go(URL.createObjectURL(f))}};
 async function fromLock(){try{const code=(JSON.parse(localStorage.getItem('fluent-settings-v1')||'{}').famCode)||'';if(!code)return null;
   const man=await (await fetch('../avatars/models.json?t='+Date.now(),{cache:'no-store'})).json();const L=await import('../lock.js?v=1');
   const r=await fetch('../'+man.maya.file+'?v='+man.maya.v,{cache:'no-store'});const b=await L.unlock(await r.arrayBuffer(),code);return URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'}))}catch(e){return null}}
+document.getElementById('codeGo').onclick=async()=>{const c=document.getElementById('code').value.trim(),msg=document.getElementById('codeMsg');if(!c)return;
+  let o={};try{o=JSON.parse(localStorage.getItem('fluent-settings-v1')||'{}')||{}}catch(e){}o.famCode=c;localStorage.setItem('fluent-settings-v1',JSON.stringify(o));
+  msg.textContent='פותח…';const u=await fromLock();if(!u){msg.textContent='הקוד הזה לא פותח את מאיה. כדאי לבדוק אותו ולנסות שוב.';delete o.famCode;localStorage.setItem('fluent-settings-v1',JSON.stringify(o));return}
+  msg.textContent='';document.getElementById('codebox').hidden=true;document.getElementById('pick').hidden=true;window.__noModel=false;go(u)};
 (async()=>{const q=new URLSearchParams(location.search).get('m');if(q)return go(q);const u=await fromLock();go(u||'../avatars/maya.glb')})();
 let chosen=null;
 function voices(){const sel=document.getElementById('vs');const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
@@ -63,7 +72,7 @@ async function sayAI(text){actx=actx||new (window.AudioContext||window.webkitAud
   st.textContent='מדברת ('+r.model+', '+Math.round(performance.now()-t0)+'ms)';await M.sayAudio(text,r.buf,actx);st.textContent='קול AI: '+voice+' · '+r.model}
  catch(e){st.textContent='הקול של Gemini לא הגיע: '+(e.code||'')+' '+(e.detail||e.message||'');window.__ttsErr=e}}
 let kStat={};function prepK(){const t0=performance.now();K.onProgress(p=>{if(p<100)st.textContent='מורידה את הקול של מאיה… '+p+'%'});
- K.load().then(()=>{kStat.load=Math.round(performance.now()-t0);st.textContent='הקול של מאיה מוכן ('+(kStat.load/1000).toFixed(1)+' שניות)';window.__kStat=kStat}).catch(e=>{st.textContent='הקול של מאיה לא נטען: '+(e.message||e);window.__kErr=String(e)})}
+ K.load().then(()=>{kStat.load=Math.round(performance.now()-t0);if(!window.__noModel)st.textContent='הקול של מאיה מוכן ('+(kStat.load/1000).toFixed(1)+' שניות)';window.__kStat=kStat}).catch(e=>{st.textContent='הקול של מאיה לא נטען: '+(e.message||e);window.__kErr=String(e)})}
 async function sayK(text){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')await actx.resume();
  const parts=K.sentences(text);let next=null;const gen=s=>{const t0=performance.now();return K.speakBuffer(actx,s,{voice:'af_heart',speed:.92}).then(b=>{(kStat.gen=kStat.gen||[]).push([Math.round(performance.now()-t0),Math.round(b.duration*1000)]);window.__kStat=kStat;return b})};
  st.textContent='מכינה…';next=gen(parts[0]);
