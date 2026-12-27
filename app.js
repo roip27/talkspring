@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.16.0';
+const VERSION='3.16.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -871,7 +871,8 @@ function practiceTab(){
   tab='practice';shell({title:'תרגול חופשי',back:home});
   const groups=[
     ['לדבר',[
-      {e:'🎥',c:'c4',t:'שיחת וידאו',d:'30 דמויות לבחירה',go:pickCast},
+      ...(ageGroup(prof&&prof.age)==='kid'?[]:[{e:'✨',c:'c3',t:'שיחת וידאו עם מאיה',d:'תלת־ממד חי וקול AI · חדש',go:startMaya}]),
+      {e:'🎥',c:'c4',t:'שיחת וידאו',d:'30 דמויות, ומאיה ראשונה',go:pickCast},
       {e:'💬',c:'c1',t:'שיחה חופשית',d:'על כל נושא',go:()=>startConv('chat')},
       {e:'📞',c:'c2',t:'שיחת טלפון',d:'רק קול',go:()=>startConv('call')},
       {e:'🎭',c:'c3',t:'משחק תפקידים',d:'קפה, שדה תעופה, רופא',go:pickScene},
