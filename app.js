@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.13.0';
+const VERSION='3.13.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1101,7 +1101,7 @@ function updateVideo(){
   const hideT=conv.mode==='call'&&!conv.showText;
   en.replaceChildren(typing?typingDots():hideT&&lastT?el('button',{class:'ghost small','data-noic':'1',onclick:()=>{conv.showText=true;updateVideo()}},'👀 להציג את מה שנאמר'):document.createTextNode(lastT?lastT.text:''));if(lastT&&lastT.corr&&!typing&&!hideT)en.replaceChildren(document.createTextNode(lastT.text.slice(0,lastT.text.length-lastT.target.length)));
   $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
-  if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;$('vcMe').replaceChildren(lastM.retryOk?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge no',text:'✗'}):'',el('span',{text:'את/ה: '}),d?marked(d.said,'bad','bad'):el('bdi',{text:lastM.text}))}
+  if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;$('vcMe').replaceChildren(lastM.retryOk?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge no',text:'✗'}):'',el('span',{text:'את/ה: '}),d?marked(d.said,'bad','bad',true):el('bdi',{text:lastM.text}))}
   const fx=$('vcFix');fx.replaceChildren();
   const br=[...conv.turns].reverse().find(t=>t.kind==='bridge');if(br&&br.state!=='ok'&&br.state!=='moved'&&!typing){fx.append(bridgeView(br));return}
   if(err)fx.append(el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:err.text}),err.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==err);err.retry()}},'לנסות שוב')));
@@ -1171,7 +1171,7 @@ async function tutorTurn(userText){
       else if(conv.mode!=='placement')skill('gram',90)}
     const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null};
     if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=fullTarget(lastMe.text,lastMe.fix);
-      const dd=tg?diffWords(lastMe.text,tg):null;if(dd&&dd.changed&&dd.lcs/Math.max(1,tokens(tg).length)>=.34){lastMe.diff=diffWords(lastMe.text,tg);const ct={kind:'tutor',corr:true,target:tg,fix:lastMe.fix,text:corrIntro(lastMe.diff)+' '+tg};
+      const dd=tg?diffWords(lastMe.text,tg):null;const fo=String(lastMe.fix.original||'');if(dd&&dd.changed&&dd.lcs/Math.max(1,tokens(tg).length)>=.34&&(!fo||overlap(lastMe.text,fo)>=.6)){lastMe.diff=diffWords(lastMe.text,tg);const ct={kind:'tutor',corr:true,target:tg,fix:lastMe.fix,text:corrIntro(lastMe.diff)+' '+tg};
         conv.pending={type:'retry',target:tg,turn:lastMe,held:turn,tries:0,ct};conv.turns.push(ct);repaint();setAv('idle');
         await sayCorr(ct);autoListen();return}}
     conv.turns.push(turn);repaint();setAv('idle');
@@ -1235,7 +1235,7 @@ function diffWords(said,target){const a=tokens(said),b=tokens(target);const n=a.
   return {said:A,target:B,lcs:L[0][0],changed:A.some(x=>x.bad)||B.some(x=>x.isNew)}}
 function retryOK(said,target){const d=diffWords(said,target),b=tokens(target);if(!b.length)return false;
   const newOnes=d.target.filter(x=>x.isNew).length;return d.lcs/b.length>=.85&&newOnes<=Math.floor(b.length/8)}
-function marked(parts,key,cls){return el('span',{class:'en mk'},...parts.flatMap((p,i)=>[i?' ':'',p[key]?el('mark',{class:cls,text:p.raw}):p.raw]).filter(x=>x!==''))}
+function marked(parts,key,cls,inline){return el(inline?'span':'div',{class:'en mk'+(inline?' inl':'')},...parts.flatMap((p,i)=>[i?' ':'',p[key]?el('mark',{class:cls,text:p.raw}):p.raw]).filter(x=>x!==''))}
 function corrIntro(d){const bad=d?d.said.filter(x=>x.bad).map(x=>x.raw).slice(0,3).join(' '):'',add=d?d.target.filter(x=>x.isNew).map(x=>x.raw).slice(0,3).join(' '):'';
   const k=isKid()||prof.level==='A1';const lead=k?['Oops!','Almost!']:['Almost!','Close!','Nearly!'];const L=lead[Math.floor(Math.random()*lead.length)];
   if(bad&&add&&bad.split(' ').length<=3)return L+' Not "'+bad+'", we say "'+add+'". So:';
