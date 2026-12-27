@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.13.2';
+const VERSION='3.13.3';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1114,7 +1114,7 @@ function updateVideo(){
   const hideT=conv.mode==='call'&&!conv.showText;
   en.replaceChildren(typing?typingDots():hideT&&lastT?el('button',{class:'ghost small','data-noic':'1',onclick:()=>{conv.showText=true;updateVideo()}},'👀 להציג את מה שנאמר'):document.createTextNode(lastT?lastT.text:''));if(lastT&&lastT.corr&&!typing&&!hideT)en.replaceChildren(document.createTextNode(lastT.text.slice(0,lastT.text.length-lastT.target.length)));
   $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
-  if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;$('vcMe').replaceChildren(lastM.retryOk?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge no',text:'✗'}):'',el('span',{text:'את/ה: '}),d?marked(d.said,'bad','bad',true):el('bdi',{text:lastM.text}))}
+  if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;$('vcMe').replaceChildren(lastM.retryOk||(lastM.graded&&!lastM.fix&&!lastM.he&&conv.mode!=='placement')?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge no',text:'✗'}):'',el('span',{text:'את/ה: '}),d?marked(d.said,'bad','bad',true):el('bdi',{text:lastM.text}))}
   const fx=$('vcFix');fx.replaceChildren();
   const br=[...conv.turns].reverse().find(t=>t.kind==='bridge');if(br&&br.state!=='ok'&&br.state!=='moved'&&!typing){fx.append(bridgeView(br));return}
   if(err)fx.append(el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:err.text}),err.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==err);err.retry()}},'לנסות שוב')));
@@ -1170,7 +1170,7 @@ async function tutorTurn(userText){
   const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
   const intro=tutorPrompt();
   let heardNote='';if(lastHeard&&lastHeard.text&&userText.startsWith(lastHeard.text)&&lastHeard.alts&&lastHeard.alts.length)heardNote=' (Speech recognition also heard: '+lastHeard.alts.map(a=>'"'+a+'"').join(' or ')+')';lastHeard=null;
-  const userMsg={role:'user',content:(conv.history.length?'Learner: ':'(The session starts.) ')+userText+heardNote};
+  const extraNote=conv.noteNext||'';conv.noteNext='';const userMsg={role:'user',content:(conv.history.length?'Learner: ':'(The session starts.) ')+userText+heardNote+extraNote};
   const msgs=[...conv.history,userMsg].map((m,i)=>i===0?{role:'user',content:intro+'\n\n'+m.content}:m);
   try{
     let r=await ask(msgs);
@@ -1184,7 +1184,7 @@ async function tutorTurn(userText){
       else if(conv.mode!=='placement')skill('gram',90)}
     const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null};
     if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=fullTarget(lastMe.text,lastMe.fix);
-      const dd=tg?diffWords(lastMe.text,tg):null;const fo=String(lastMe.fix.original||'');if(dd&&dd.changed&&dd.lcs/Math.max(1,tokens(tg).length)>=.34&&(!fo||overlap(lastMe.text,fo)>=.6)){lastMe.diff=diffWords(lastMe.text,tg);const ct={kind:'tutor',corr:true,target:tg,fix:lastMe.fix,text:corrIntro(lastMe.diff)+' '+tg};
+      const dd=tg?diffWords(lastMe.text,tg):null;const fo=String(lastMe.fix.original||'');if(dd&&dd.changed&&dd.lcs/Math.max(1,tokens(tg).length)>=.34&&(!fo||overlap(lastMe.text,fo)>=.6)){lastMe.diff=diffWords(lastMe.text,tg);const ct={kind:'tutor',corr:true,target:tg,fix:lastMe.fix,text:corrIntro(lastMe.diff,true)+' '+tg};
         conv.pending={type:'retry',target:tg,turn:lastMe,held:turn,tries:0,ct};conv.turns.push(ct);repaint();setAv('idle');
         await sayCorr(ct);autoListen();return}}
     conv.turns.push(turn);repaint();setAv('idle');
@@ -1224,7 +1224,13 @@ async function checkPending(text){
       conv.turns.push({kind:'me',text,graded:true});repaint();
       await tutorTurn(text);return true}
     b.state='close';repaint();await say('Almost! Listen: '+b.en,(prof.rate||1)*.85);autoListen();return true}
-  if(P.type==='retry'){P.tries++;const ok=retryOK(text,P.target);
+  if(P.type==='retry'){const ok=retryOK(text,P.target);
+    if(!ok&&heRatio(text)<.25){const d0=diffWords(text,P.target);if(d0.lcs/Math.max(1,tokens(P.target).length)<.5){
+      // a different answer, not a try at the corrected sentence: judge it on its own and keep the earlier fix for review
+      conv.pending=null;P.turn.retryMiss=true;const h=conv.history;for(let i=h.length-1;i>=0;i--)if(h[i].role==='assistant'){h[i]={role:'assistant',content:JSON.stringify({reply:P.ct.text,correction:P.turn.fix})};break}
+      conv.noteNext=' (The learner did not repeat the corrected sentence "'+P.target+'" and gave a different answer instead. Judge this new answer on its own: if it is correct, give no correction; if it has a new mistake, correct only that one; if it repeats the same mistake as before, correct it again.)';
+      return false}}
+    P.tries++;
     if(ok){conv.pending=null;P.turn.retried=true;addXP(4);skill('gram',85);conv.turns.push({kind:'me',text,graded:true,retryOk:true});repaint();
       if(Math.random()<.4)await say(ackLine(),prof.rate||1);return continueHeld(P)}
     if(heRatio(text)>=.25){conv.turns.push({kind:'me',text,graded:true,he:true,retryTry:true});repaint();await say('Try it in English: '+P.target,(prof.rate||1)*.85);autoListen();return true}
@@ -1249,7 +1255,9 @@ function diffWords(said,target){const a=tokens(said),b=tokens(target);const n=a.
 function retryOK(said,target){const d=diffWords(said,target),b=tokens(target);if(!b.length)return false;
   const newOnes=d.target.filter(x=>x.isNew).length;return d.lcs/b.length>=.85&&newOnes<=Math.floor(b.length/8)}
 function marked(parts,key,cls,inline){return el(inline?'span':'div',{class:'en mk'+(inline?' inl':'')},...parts.flatMap((p,i)=>[i?' ':'',p[key]?el('mark',{class:cls,text:p.raw}):p.raw]).filter(x=>x!==''))}
-function corrIntro(d){const bad=d?d.said.filter(x=>x.bad).map(x=>x.raw).slice(0,3).join(' '):'',add=d?d.target.filter(x=>x.isNew).map(x=>x.raw).slice(0,3).join(' '):'';
+function corrIntro(d,track){const addW=d?d.target.filter(x=>x.isNew).map(x=>norm(x.raw)).join(' '):'';const again=track&&addW&&conv.lastAdd===addW;if(track)conv.lastAdd=addW;
+  if(again){const w=d.target.filter(x=>x.isNew).map(x=>x.raw).slice(0,3).join(' ');return ['Remember, we say "'+w+'". So:','Like before, it\'s "'+w+'". So:'][Math.floor(Math.random()*2)]}
+  const bad=d?d.said.filter(x=>x.bad).map(x=>x.raw).slice(0,3).join(' '):'',add=d?d.target.filter(x=>x.isNew).map(x=>x.raw).slice(0,3).join(' '):'';
   const k=isKid()||prof.level==='A1';const lead=k?['Oops!','Almost!']:['Almost!','Close!','Nearly!'];const L=lead[Math.floor(Math.random()*lead.length)];
   if(bad&&add&&bad.split(' ').length<=3)return L+' Not "'+bad+'", we say "'+add+'". So:';
   if(add)return L+' You need "'+add+'". So:';
