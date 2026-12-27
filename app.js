@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.9.0';
+const VERSION='3.9.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -254,7 +254,7 @@ const IC_EXACT={'טכנולוגיה':'cpu','ספורט':'ball','אוכל':'fork'
  'כל טעות':'check','רק חשובות':'alert','רק בסוף':'flag','גדולה':'user','קטנה':'min','בלי':'eyeoff','שוב':'repeat','קשה':'alert','לא ידעתי':'x','ידעתי':'check',
  [GOALS.daily]:'sun',[GOALS.travel]:'plane',[GOALS.work]:'briefcase',[GOALS.school]:'cap',[GOALS.exam]:'test',[AGES.kid]:'smile',[AGES.teen]:'zap',[AGES.adult]:'user'};
 const IC_HAS=[['לנסות שוב','repeat'],['אחר כך','slow'],['עוד סבב','repeat'],['להיום','home'],['לדף הבית','home'],['להתחיל','spark'],['לשיעור','book'],['ליחידה','left'],['הקודם','right'],['הבא','left'],['המשך','left'],['לשלב','left'],['סיום','flag'],['יציאה','x'],['עריכת','edit'],['מחיקה','trash'],['למחוק','trash'],['הסרה','trash'],['פירוק','translate'],['תרגום','translate'],['לתרגם','translate'],['איך אומרים','translate'],['להציץ','eye'],['להציג','eye'],['להסתיר','eyeoff'],['להקטין','min'],['איך לבטא','bulb'],['שמירה','key'],['בדיקה','check'],['ביטול','x'],['סגירה','x'],['הבנתי','check'],['סיימתי','check'],['שליחה דרך','share'],['וואטסאפ','chat'],['במייל','mail'],['העתקת','copy'],['הועתק','copy'],['לשאול','chat'],['להשתמש','check'],['לכרטיסיות','cards'],['למחברת','note'],['לתרגל','target'],['לשיחה','chat'],['מבחן','test'],['להגדרות','gear'],['לפתיחת','key']];
-const SKIP='.mode,.task,.item,.tutor,.person,.node,.choice,.mic,.send,.share-card,.tabs,[data-noic]';
+const SKIP='.kl,.kpic,.kgo,.kstk,.kround,.kheb,.kworld,.khead,.kcard,.ksay,.kalbum,.mode,.task,.item,.tutor,.person,.node,.choice,.mic,.send,.share-card,.tabs,[data-noic]';
 function iconFor(t){t=t.trim();if(IC_EXACT[t])return IC_EXACT[t];for(const [k,v] of IC_HAS)if(t.includes(k))return v;return null}
 function autoIcons(root){
   if(!root||!root.querySelectorAll)return;
