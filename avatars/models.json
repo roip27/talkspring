@@ -164,6 +164,36 @@
     "shirt": "#1e3a5f",
     "eyes": "#4b3a2a"
    }
+  },
+  {
+   "id": "noa",
+   "v": 1,
+   "file": "avatars/noa.lock",
+   "engine": "page",
+   "n": "Noa",
+   "he": "נועה",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_aoede",
+   "speed": 0.95,
+   "role": "בת 32, ישראלית־אמריקאית, גשר מעברית לאנגלית",
+   "d": "Noa, 32, an Israeli-American teacher who builds a bridge from Hebrew to natural American English",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/noa-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#ecfccb",
+    "skin": "#d9a07a",
+    "hair": "#3b2414",
+    "style": "long",
+    "shirt": "#4d7c0f",
+    "eyes": "#4b3a2a"
+   }
   }
  ]
 }
