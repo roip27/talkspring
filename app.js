@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.11.0';
+const VERSION='3.11.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -678,7 +678,6 @@ function home(){
         el('span',{text:(p.level?p.level+' · '+LEVEL_HE[p.level]:'עוד לא נבחנו')}))),
       el('button',{class:'person add',onclick:()=>editProfile()},el('span',{class:'av',style:'background:var(--surface2);color:var(--ink)',text:'+'}),el('b',{text:'פרופיל חדש'})))
   ];
-  kids.push(el('button',{class:'share-card',onclick:()=>shareApp()},logoSVG(),el('span',{},el('b',{text:'לשלוח את האפליקציה לבן משפחה או לחבר'}),el('small',{text:'בוואטסאפ, במייל או בהעתקת קישור'}))));
   if(!aiReady())kids.push(el('div',{class:'warn'},el('b',{text:'המורה עוד לא מחובר. '}),inClaude?'ממתין לחיבור ל־Claude.':'בהגדרות מדביקים פעם אחת מפתח Gemini חינמי, וזה מספיק לכל המשפחה במכשיר הזה.',!inClaude&&el('div',{style:'margin-top:8px'},el('button',{class:'primary',onclick:settingsScreen},'להגדרות'))));
   show(kids);
 }
