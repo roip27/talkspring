@@ -571,7 +571,7 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
   function slog(msg){
     syncLog.push(msg);
     if (syncLog.length > 60) syncLog.shift();
-    if (window.console) console.log("[lipsync] " + msg);
+    if (window.__mayaDebug && window.console) console.log("[lipsync] " + msg);
   }
 
   /* relative phoneme durations (weight units ~ ms at reference rate) */
@@ -689,6 +689,45 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
 
   /* ---------- voice: the most natural English voice on the device --- */
   var voice = null;
+  function voiceScore(v){
+    if (!/^en([-_]|$)/i.test(v.lang || "")) return -1;
+    var n = (v.name || "").toLowerCase(), s = 0;
+    if (/natural|neural/.test(n)) s += 70;         /* Edge/Windows neural */
+    if (/online/.test(n)) s += 25;
+    if (/\baria\b/.test(n)) s += 45;
+    if (/\bjenny\b/.test(n)) s += 42;
+    if (/\b(michelle|ana|emma|ava|sonia|libby)\b/.test(n)) s += 34;
+    if (/google us english/.test(n)) s += 38;
+    if (/google uk english female/.test(n)) s += 30;
+    if (/\bsamantha\b/.test(n)) s += 34;           /* Apple */
+    if (/\b(karen|moira|tessa|fiona)\b/.test(n)) s += 20;
+    if (/\bzira\b/.test(n)) s += 16;
+    if (/female/.test(n)) s += 14;
+    if (/^en[-_]us/i.test(v.lang)) s += 20;
+    else if (/^en[-_]gb/i.test(v.lang)) s += 6;
+    if (/\b(david|daniel|christopher|eric|guy|brian|alex|fred|ralph)\b/.test(n))
+      s -= 60;
+    if (/espeak|festival|pico/.test(n)) s -= 80;   /* robotic fallbacks */
+    return s;
+  }
+  function pickVoice(){
+    if (!("speechSynthesis" in window)) return;
+    var vs = speechSynthesis.getVoices();
+    var best = null, bestScore = -1;
+    vs.forEach(function(v){
+      var s = voiceScore(v);
+      if (s > bestScore){ bestScore = s; best = v; }
+    });
+    voice = bestScore >= 0 ? best : null;
+    var label = document.getElementById("voiceName");
+    if (label) label.textContent = voice
+      ? "הקול שנבחר מהמכשיר: " + voice.name
+      : "לא נמצא קול אנגלי במכשיר — השפתיים יזוזו בלי קול.";
+  }
+  if ("speechSynthesis" in window){
+    pickVoice();
+    speechSynthesis.addEventListener("voiceschanged", pickVoice);
+  }
   function setSubtitleWords(phrases){
     subtitle.textContent = "";
     phrases.forEach(function(ph, pi){
@@ -711,7 +750,8 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
 
   function endSession(reason){
     if (!session) return;
-    session = null;
+    var done = session.onEnd; session = null;
+    if (done) try { done(reason); } catch(e) {}
     simTimers.forEach(clearTimeout); simTimers = [];
     highlightWord(null);
     statusEl.textContent = "מוכנה — בחר משפט או כתוב אחד משלך";
@@ -767,6 +807,80 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
     }
   }
 
+  var pendingRes = null;
+  function selfSay(text, o){
+    o = o || {};
+    text = (text || "").trim();
+    if (!text) return Promise.resolve("empty");
+    if (!ready) return Promise.resolve("notready");
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    stopSpeaking();
+    var phrases = buildPhrases(text);
+    if (!phrases.length) return Promise.resolve("empty");
+    var P = new Promise(function(res){ pendingRes = res; });
+    setSubtitleWords(phrases);
+    session = { phrases:phrases, active:null, phraseStart:0,
+                msPerUnit:calib, lastEvent:performance.now(),
+                startedAny:false, spokeAt:performance.now(), onEnd:pendingRes };
+    statusEl.textContent = "מדברת…";
+    slog("speak: " + phrases.length + " phrase(s), calib=" + calib.toFixed(3));
+
+    var canSpeak = "speechSynthesis" in window;
+    if (!canSpeak){ simulatePhrases(phrases, 0); return P; }
+
+    phrases.forEach(function(ph){
+      var u = new SpeechSynthesisUtterance(ph.text);
+      /* near-natural rate and untouched pitch: pitch-shifting a neural
+         voice is what makes it sound synthetic */
+      u.lang = o.lang || "en-US"; u.rate = o.rate || 0.97; u.pitch = 1.0; u.volume = 1;
+      if (o.voice || voice) u.voice = o.voice || voice;
+      u.onstart = function(){
+        if (session) session.startedAny = true;
+        phraseStarted(ph, "voice");
+      };
+      u.onboundary = function(e){
+        /* word timing from the voice itself: re-anchor mid-phrase */
+        if (!session || session.active !== ph ||
+            typeof e.charIndex !== "number") return;
+        var ws = null;
+        for (var i=0;i<ph.wordSpans.length;i++)
+          if (ph.wordSpans[i].charStart <= e.charIndex) ws = ph.wordSpans[i];
+        if (!ws || ws.w0 < 60) return;
+        var now = performance.now();
+        var scheduled = session.phraseStart + ws.w0 * session.msPerUnit;
+        var err = now - scheduled;
+        session.phraseStart += err * 0.85;
+        var implied = (now - session.phraseStart) / ws.w0;
+        if (implied > 0.5 && implied < 2.2)
+          session.msPerUnit = session.msPerUnit * 0.55 + implied * 0.45;
+        session.lastEvent = now;
+        slog("boundary \"" + ws.text + "\" err " + Math.round(err) + "ms, corrected");
+      };
+      u.onend = function(){ phraseEnded(ph, "voice"); };
+      u.onerror = function(ev){
+        slog("utterance error: " + (ev && ev.error));
+        if (!session) return;
+        if (!session.startedAny){
+          /* voice unusable on this device: silent timing track instead */
+          speechSynthesis.cancel();
+          simulatePhrases(phrases, 0);
+        } else {
+          phraseEnded(ph, "error");
+        }
+      };
+      speechSynthesis.speak(u);
+    });
+
+    /* some Android voices never fire onstart: anchor by estimate */
+    simTimers.push(setTimeout(function(){
+      if (session && !session.startedAny && speechSynthesis.speaking){
+        session.startedAny = true;
+        phraseStarted(phrases[0], "estimated-anchor");
+        session.phraseStart = session.spokeAt + 280;
+      }
+    }, 750));
+      return P;
+  }
 
   var extTimer = 0, bMode = false, extRate = 1;
   function phraseOfChar(ci){
@@ -828,7 +942,11 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
   }
   function extEnd(){ clearTimeout(extTimer); if (session) endSession("done"); }
   var ext = {
-    speak: extSpeak, boundary: extBoundary, end: extEnd,
+    speak: extSpeak, boundary: extBoundary, end: extEnd, say: selfSay,
+    stopSay: function(){ if ("speechSynthesis" in window) speechSynthesis.cancel(); stopSpeaking(); },
+    setOffset: function(ms){ syncOffset = +ms || 0; },
+    get voiceName(){ return voice ? voice.name : null; },
+    get calib(){ return calib; }, get log(){ return syncLog.slice(); },
     word: function(w, ms){ /* single-word fallback */
       if (!session || !session.ext) extSpeak(w, 1);
     },
@@ -1392,6 +1510,9 @@ export async function mount(el, look){
 export function speak(t, r){ if (api) api.speak(t, r); }
 export function boundary(ci){ if (api) api.boundary(ci); }
 export function end(){ if (api) api.end(); }
+export function say(t, o){ return api ? api.say(t, o) : Promise.resolve("noapi"); }
+export function stopSay(){ if (api) api.stopSay(); }
+export function setOffset(ms){ if (api) api.setOffset(ms); }
 export function word(w, ms){ if (api) api.word(w, ms); }
 export function state(s){ if (api) api.state(s); }
 export function destroy(){ if (api){ api.destroy(); api = null; } }
