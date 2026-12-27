@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.8.0';
+const VERSION='3.8.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -596,7 +596,7 @@ function shell({title='TalkSpring',back=null,mode='tabs'}={}){
 }
 function show(nodes){app.replaceChildren(...[nodes].flat().filter(Boolean));window.scrollTo(0,0)}
 $('backBtn').addEventListener('click',()=>{stopSay();backTo&&backTo()});
-$('whoBtn').addEventListener('click',()=>home());
+$('whoBtn').addEventListener('click',()=>{if(prof)settingsScreen('profile','who');else home()});
 $('setBtn').addEventListener('click',()=>settingsScreen());
 $('shareBtn').addEventListener('click',()=>shareApp());
 $('askBtn').addEventListener('click',()=>askTutor());
@@ -1527,11 +1527,12 @@ function settingsScreen(page,from){
     return;
   }
   const titles={profile:prof?'הפרופיל של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',tutor:'המורה שלי',key:'חיבור המורה',voice:'קול ומהירות',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
-  shell({title:titles[page],back:(from==='profile'||['daily','hehelp','level','del'].includes(page))?()=>settingsScreen('profile'):menu,mode:'none'});
+  shell({title:titles[page],back:from==='who'?()=>goTab(tab):(from==='profile'||['daily','hehelp','level','del'].includes(page))?()=>settingsScreen('profile'):menu,mode:'none'});
   if(page==='profile'&&prof){
     const row=(e,t,sub,go,cls)=>el('button',{class:'item set-row'+(cls?' '+cls:''),'data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),icon('left'));
     const I=ACC_INFO[TUTOR.accent]||ACC_INFO.us;
     show([el('div',{class:'list'},
+      row('🔁','החלפת פרופיל','חזרה לרשימת בני המשפחה',()=>home()),
       row('✏️','עריכת הפרטים','שם, גיל, מטרה ותחומי עניין',()=>editProfile(prof)),
       row('🧑‍🏫','המורה שלי',TUTOR.name+' · '+I.flag+' '+I.he,()=>settingsScreen('tutor','profile')),
       row('🎓','הרמה שלי',(prof.level||'?')+' · '+(LEVEL_HE[prof.level]||'')+(prof.levelAt?' · עודכנה '+prof.levelAt.split('-').reverse().join('.'):''),()=>settingsScreen('level')),
