@@ -14,6 +14,7 @@ export function mount(el,{blob}){return new Promise((res,rej)=>{
     setTimeout(tick,150)};
   fr.onload=tick;fr.src=url})}
 export function sayAudio(t,buf,ctx){return ts?ts.sayBuffer(t,buf,ctx):Promise.resolve('noapi')}
+export function prep(t,buf){try{ts&&ts.analyze(t,buf)}catch(e){}}
 export function say(t){return ts?ts.sayText(t):Promise.resolve('noapi')}
 export function stopSay(){try{ts&&ts.stop()}catch(e){}}
 export function speak(){}export function boundary(){}export function end(){}export function word(){}export function state(){}export function setOffset(){}
