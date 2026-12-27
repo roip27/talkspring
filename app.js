@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.20.1';
+const VERSION='3.20.2';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -87,7 +87,7 @@ function tutorList(cur,pick){let f='all';const box=el('div',{class:'tlist',role:
 function switchTutor(id){if(!prof||prof.tutor===id)return;prof.tutor=id;save();pickTutor();voiceFor='';if(conv&&['chat','call','debate','readtalk','lesson','placement'].includes(conv.mode)){conv.switched=true;toast(TUTOR.name+' ממשיך/ה את השיחה',3000);renderConv()}}
 function tutorSheet(){const ov=el('div',{class:'sheet-bg',onclick:e=>{if(e.target===ov)ov.remove()}},el('div',{class:'sheet',role:'dialog','aria-label':'החלפת מורה'},el('h3',{text:'החלפת מורה'}),el('p',{class:'wiz-sub',text:'לוחצים על מורה כדי לשמוע אותו ולבחור'}),tutorList(()=>prof&&prof.tutor,id=>{switchTutor(id);setTimeout(()=>ov.remove(),2600)}),el('button',{class:'ghost block',onclick:()=>ov.remove()},'סגירה')));document.body.append(ov)}
 let TUTOR=TUTORS[0];
-const pickTutor=()=>{if(prof&&AGE_OLD[prof.age])prof.age=AGE_OLD[prof.age];TUTOR=TUTORS.find(t=>t.id===prof?.tutor)||TUTORS[0];return TUTOR};
+const pickTutor=()=>{if(prof&&AGE_OLD[prof.age])prof.age=AGE_OLD[prof.age];TUTOR=TUTORS.find(t=>t.id===prof?.tutor)||TUTORS[0];setTimeout(()=>{try{const lt=liveTutor();if(lt)mayaPreload(lt.voice)}catch(e){}},1500);return TUTOR};
 const SCENES=[
  {id:'cafe',t:'הזמנה בבית קפה',d:'You are a friendly barista in a small café in London. The learner is a customer ordering.',ages:'all',av:{bg:'#fde68a',skin:'#e0ac69',hair:'#2b1b12',style:'short',shirt:'#047857'}},
  {id:'airport',t:'צ׳ק־אין בשדה התעופה',d:'You are an airline check-in agent at JFK airport. The learner is a passenger checking in for a flight to Tel Aviv.',ages:'all',av:{bg:'#bfdbfe',skin:'#c68642',hair:'#111',style:'bun',shirt:'#1e3a8a'}},
@@ -229,7 +229,7 @@ async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice);const m
   const st=el('p',{class:'wiz-sub',role:'status','aria-live':'polite',text:'מכין את '+nm+'…'});
   show([el('div',{class:'live-wait'},livePic(ch),el('div',{class:'live-spin','aria-hidden':'true'}),st,el('p',{class:'small',text:'השיחה תתחיל ברגע שהפנים והקול מוכנים.'}))]);
   let face=false,voice=false;const upd=t=>{if(st.isConnected)st.textContent=t};
-  const vt=setInterval(()=>{if(!voice&&face&&KT&&!KT.ready())upd('מוריד את הקול של '+nm+' פעם אחת… '+KT.progress()+'%')},700);
+  let vcached=null;const vt=setInterval(()=>{if(KT&&vcached===null)KT.cached().then(v=>vcached=v);if(!voice&&face&&KT&&!KT.ready()&&vcached===false)upd('מוריד את הקול של '+nm+' פעם אחת… '+KT.progress()+'%')},700);
   try{await Promise.race([Promise.all([
       mayaBlob(ch.id,(ph,pc)=>{if(!face)upd(ph==='download'?'מוריד את '+nm+' פעם אחת… '+pc+'%':ph==='open'?'פותח את '+nm+'…':'מכין את '+nm+'…')}).then(()=>{face=true;if(!voice)upd('מכין את הקול של '+nm+'…')}),
       voiceReady(ch.voice).then(()=>{voice=true})]),new Promise(r=>setTimeout(r,240000))])}
@@ -607,7 +607,7 @@ async function say(text,rate){
   setAv('speaking');
   try{
     if((myLive&&MY)||(conv&&conv.mode==='video'&&conv.char&&conv.char.maya)){if(!myLive&&liveMountP){setAv('thinking');await Promise.race([liveMountP,new Promise(r=>setTimeout(r,30000))])}await mayaSay(text,rate);return}
-    {const lt=!voiceProf&&!(conv&&['video','character','roleplay'].includes(conv.mode))&&liveTutor();if(lt){liveCh=lt;mayaPreload(lt.voice);await mayaSay(text,rate);return}}
+    {const lt=!voiceProf&&!(conv&&['video','character','roleplay'].includes(conv.mode))&&liveTutor();if(lt){liveCh=lt;mayaPreload(lt.voice);await voiceGate(lt);await mayaSay(text,rate);return}}
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
     try{await deviceSay(text,rate)}catch(e){if(!voiceWarned){voiceWarned=true;toast(inClaude?'הקול לא זמין בתוך אפליקציית Claude במכשיר הזה. בגרסת Chrome הקול עובד.':'הקול של המכשיר לא זמין. כדאי לבדוק שהעוצמה פתוחה ושמותקן קול באנגלית.',7000)}}
   }finally{setAv('idle')}
@@ -615,7 +615,14 @@ async function say(text,rate){
 const mayaCache=new Map();let GT=null,mayaAIoff=false,KT=null,kokoroOff=false,kokoroNoted=false,kokoroSlow=false;
 /* Maya's own voice: Kokoro af_heart, made on the device (WebGPU when the device has it) */
 let kokoroStarted=false,kokoroPrimed=new Set(),kokoroP=null;
-function voiceReady(voice){mayaPreload(voice);if(!kokoroP||kokoroOff||kokoroSlow)return Promise.resolve();return kokoroP.then(()=>{if(KT&&!kokoroOff&&!kokoroSlow)return KT.warm(voice||'af_heart').catch(()=>{})})}
+const warmed=new Set();
+/* any practice that speaks with a live teacher's voice waits on a calm overlay until the voice is ready */
+async function voiceGate(lt){const v=lt.voice||'af_heart';if(kokoroOff||kokoroSlow||settings.mayaVoice==='gemini'||(KT&&KT.ready()&&warmed.has(v)))return;
+  const nm=lt.he||lt.n;const st=el('p',{class:'wiz-sub',role:'status','aria-live':'polite',text:'מכין את הקול של '+nm+'…'});
+  const ov=el('div',{class:'voice-wait'},el('div',{class:'live-wait'},avatar(lt.av,'sm'),el('div',{class:'live-spin','aria-hidden':'true'}),st,el('p',{class:'small',text:'מתחילים ברגע שהקול מוכן.'})));
+  document.body.append(ov);let cached=null;const t=setInterval(()=>{if(KT&&cached===null)KT.cached().then(v=>cached=v);if(KT&&!KT.ready()&&cached===false&&KT.progress()>0)st.textContent='מוריד את הקול של '+nm+' פעם אחת… '+KT.progress()+'%'},700);
+  try{await Promise.race([voiceReady(v),new Promise(r=>setTimeout(r,240000))])}finally{clearInterval(t);ov.remove()}}
+function voiceReady(voice){mayaPreload(voice);if(!kokoroP||kokoroOff||kokoroSlow)return Promise.resolve();return kokoroP.then(()=>{if(KT&&!kokoroOff&&!kokoroSlow)return KT.warm(voice||'af_heart').then(()=>{warmed.add(voice||'af_heart')}).catch(()=>{})})}
 function mayaPreload(voice){voice=voice||'af_heart';if(kokoroOff||settings.mayaVoice==='gemini')return;
   if(kokoroStarted){if(KT&&!kokoroPrimed.has(voice)){kokoroPrimed.add(voice);KT.load().then(()=>KT.prime(['Hi there.','Try again.','Can you say it?','Perfect!'],{voice})).catch(()=>{})}return}
   kokoroStarted=true;kokoroPrimed.add(voice);kokoroP=import('./ktts.js?v='+VERSION).then(K=>{KT=K;return K.load().then(()=>K.warm(voice)).then(async()=>{

@@ -15,7 +15,10 @@ function worker(){if(W)return W;W=new Worker(WSRC,{type:'module'});
   W.onmessage=e=>{const m=e.data;if(m.type==='progress')prog(m.p);else if(m.type==='audio'||m.type==='error'){const w=waits.get(m.id);if(w){waits.delete(m.id);m.type==='audio'?w.res(m):w.rej(new Error(m.msg))}}else if(m.type==='loaded'){const w=waits.get('load');if(w){waits.delete('load');cfg=m.cfg;w.res(m)}}};
   W.onerror=e=>{for(const [k,w] of waits)w.rej(new Error('worker: '+(e.message||'error')));waits.clear()};return W}
 function ask(msg){return new Promise((res,rej)=>{const id=msg.type==='load'?'load':++seq;waits.set(id,{res,rej});worker().postMessage(Object.assign({},msg,{id}))})}
-export function load(force){if(!ttsP)ttsP=(async()=>{cfg=force||await pick();await wsrc();await ask({type:'load',cfg});pct=100;listeners.forEach(f=>{try{f(100)}catch{}});return true})().catch(e=>{ttsP=null;try{W&&W.terminate()}catch{}W=null;throw e});return ttsP}
+/* is the voice model already saved on this device? then loading is only from the phone, not a download */
+let cachedP=null;
+export function cached(){return cachedP||(cachedP=(async()=>{try{const c=await caches.open('transformers-cache');const ks=await c.keys();return ks.some(r=>/Kokoro-82M[^/]*\/resolve\/[^/]+\/onnx\/model/.test(r.url))}catch{return false}})())}
+export function load(force){if(!ttsP)ttsP=(async()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}cfg=force||await pick();await wsrc();await ask({type:'load',cfg});pct=100;listeners.forEach(f=>{try{f(100)}catch{}});return true})().catch(e=>{ttsP=null;try{W&&W.terminate()}catch{}W=null;throw e});return ttsP}
 export const ready=()=>pct===100;
 /* one sentence -> AudioBuffer */
 const memo=new Map();
