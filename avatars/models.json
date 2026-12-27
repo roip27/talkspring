@@ -1,1 +1,39 @@
-{"maya":{"v":1,"file":"avatars/maya.lock"}}
+{
+ "fam": {
+  "pub": "BLhtBRXDQwigEeQ3hNwtLydyX/fB9aawO77JHUyMOMw5igFlivlLrL4wyp350fMHcZyB3j3huhvpqScIblGfprQ=",
+  "wk": "VFNMSzFSwD7jNHJL7xMlZWchUM/ogInlWSEvYkEsHh2Z3D9MQtz6nJUd12igBc2+xXX0KOaIY+btr6rd/7Na+/4CsdaZT9BxuFz/HBwY7lRn0m7F4UGZnPNgzhKL/6m+SW1/NpkE+dKPw7lGjUbakGJancBL2zpkPif4DGqDJvqzCF9WJeMmmwxy+8R4k2wnG9+MZidMXybINM8FlhBHtGMTIMH40bZEON/rK6DS7Y68FiFNMej+DVXrbg=="
+ },
+ "maya": {
+  "v": 2,
+  "file": "avatars/maya2.lock",
+  "engine": "page"
+ },
+ "chars": [
+  {
+   "id": "daniel",
+   "v": 1,
+   "file": "avatars/daniel.lock",
+   "engine": "page",
+   "n": "Daniel",
+   "he": "דניאל",
+   "g": "m",
+   "acc": "us",
+   "voice": "am_michael",
+   "role": "מורה לאנגלית",
+   "d": "Daniel, 34, a warm, clear and friendly American English teacher who loves coffee, hiking and good conversation",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "av": {
+    "bg": "#bfdbfe",
+    "skin": "#f2c9a5",
+    "hair": "#b45309",
+    "style": "short",
+    "shirt": "#115e59",
+    "eyes": "#4b5563",
+    "beard": "stubble"
+   }
+  }
+ ]
+}
