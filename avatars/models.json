@@ -103,6 +103,37 @@
     "eyes": "#4b5563",
     "glasses": 1
    }
+  },
+  {
+   "id": "lily",
+   "v": 1,
+   "file": "avatars/lily.lock",
+   "engine": "page",
+   "n": "Lily",
+   "he": "לילי",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_kore",
+   "speed": 0.98,
+   "role": "בת 24, צעירה ושובבה, שיחה יומיומית",
+   "d": "Lily, 24, a young, playful American who loves easy everyday chat about friends, food, music and weekend plans",
+   "replaces": "lily",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/lily-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#ffe4e6",
+    "skin": "#c68a5e",
+    "hair": "#2b1a12",
+    "style": "curly",
+    "shirt": "#f97316",
+    "eyes": "#3f2a1d"
+   }
   }
  ]
 }
