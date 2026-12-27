@@ -39,7 +39,7 @@ if((/[?&]mt=1/.test(location.search)||/[?&]voice=kokoro/.test(location.search))&
 <script type="module">
 import * as M from '../maya.js?v=7';
 import {speakBuffer} from '../gtts.js?v=1';
-import * as K from '../ktts.js?v=1';
+import * as K from '../ktts.js?v=2';
 const st=document.getElementById('st');document.getElementById('stage').append(document.getElementById('codebox'));
 function go(url){const t0=performance.now();st.textContent='טוען…';
  M.mount(document.getElementById('stage'),{url}).then(()=>{st.textContent='מוכנה ('+Math.round(performance.now()-t0)+'ms)';window.__ok=true})
@@ -71,13 +71,13 @@ async function sayAI(text){actx=actx||new (window.AudioContext||window.webkitAud
  try{let r=cache.get(ck);if(!r){r=await speakBuffer(actx,text,{key,voice});cache.set(ck,r)}
   st.textContent='מדברת ('+r.model+', '+Math.round(performance.now()-t0)+'ms)';await M.sayAudio(text,r.buf,actx);st.textContent='קול AI: '+voice+' · '+r.model}
  catch(e){st.textContent='הקול של Gemini לא הגיע: '+(e.code||'')+' '+(e.detail||e.message||'');window.__ttsErr=e}}
-let kStat={};function prepK(){const t0=performance.now();K.onProgress(p=>{if(p<100)st.textContent='מורידה את הקול של מאיה… '+p+'%'});
- K.load().then(()=>{kStat.load=Math.round(performance.now()-t0);if(!window.__noModel)st.textContent='הקול של מאיה מוכן ('+(kStat.load/1000).toFixed(1)+' שניות)';window.__kStat=kStat}).catch(e=>{st.textContent='הקול של מאיה לא נטען: '+(e.message||e);window.__kErr=String(e)})}
+let kStat={};function prepK(){const t0=performance.now();const dv=new URLSearchParams(location.search).get('dev');window.__K=K;K.onProgress(p=>{if(p<100)st.textContent='מורידה את הקול של מאיה… '+p+'%'});
+ K.load(dv==='wasm'?{dtype:'q8',device:'wasm'}:dv==='webgpu'?{dtype:'fp32',device:'webgpu'}:undefined).then(()=>{kStat.load=Math.round(performance.now()-t0);if(!window.__noModel)st.textContent='הקול של מאיה מוכן ('+(kStat.load/1000).toFixed(1)+' שניות)';window.__kStat=kStat}).catch(e=>{st.textContent='הקול של מאיה לא נטען: '+(e.message||e);window.__kErr=String(e)})}
 async function sayK(text){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')await actx.resume();
- const parts=K.sentences(text);let next=null;const gen=s=>{const t0=performance.now();return K.speakBuffer(actx,s,{voice:'af_heart',speed:.92}).then(b=>{(kStat.gen=kStat.gen||[]).push([Math.round(performance.now()-t0),Math.round(b.duration*1000)]);window.__kStat=kStat;return b})};
+ const parts=K.chunks(text);const tStart=performance.now();let firstAt=0;let next=null;const gen=s=>{const t0=performance.now();return K.speakBuffer(actx,s,{voice:'af_heart',speed:.92}).then(b=>{(kStat.gen=kStat.gen||[]).push([Math.round(performance.now()-t0),Math.round(b.duration*1000)]);window.__kStat=kStat;return b})};
  st.textContent='מכינה…';next=gen(parts[0]);
- for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?gen(parts[i+1]):null;st.textContent='מדברת';await M.sayAudio(parts[i],buf,actx)}
- const g=kStat.gen||[];const last=g.slice(-parts.length);const gm=last.reduce((a,x)=>a+x[0],0),am=last.reduce((a,x)=>a+x[1],0);st.textContent='Kokoro af_heart · הכנה '+(gm/1000).toFixed(1)+' שניות לדיבור של '+(am/1000).toFixed(1)+' שניות'+(self.crossOriginIsolated?' · כמה ליבות':'')}
+ for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?gen(parts[i+1]):null;if(!firstAt){firstAt=performance.now()-tStart;kStat.first=(kStat.first||[]).concat(Math.round(firstAt))}st.textContent='מדברת';await M.sayAudio(parts[i],buf,actx)}
+ const g=kStat.gen||[];const last=g.slice(-parts.length);const gm=last.reduce((a,x)=>a+x[0],0),am=last.reduce((a,x)=>a+x[1],0);st.textContent='Kokoro af_heart ('+K.config().device+') · מאיה התחילה לדבר אחרי '+(firstAt/1000).toFixed(1)+' שניות · הכנה '+(gm/1000).toFixed(1)+' שניות לדיבור של '+(am/1000).toFixed(1)+' שניות'+(self.crossOriginIsolated?' · כמה ליבות':'')}
 function say(text){if(modeSel.value==='kokoro')return sayK(text).catch(e=>{st.textContent='שגיאה: '+(e.message||e)});if(modeSel.value==='ai')return sayAI(text);st.textContent='מדברת…';M.say(text,{voice:chosen,rate:.97}).then(()=>{const d=M._dbg();st.textContent='קול: '+((chosen&&chosen.name)||(d&&d.voiceName)||'ברירת מחדל')})}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>say(b.dataset.t));
 document.getElementById('lis').onclick=()=>M.state('listening');
