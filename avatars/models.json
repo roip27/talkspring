@@ -194,6 +194,36 @@
     "shirt": "#4d7c0f",
     "eyes": "#4b3a2a"
    }
+  },
+  {
+   "id": "isabella",
+   "v": 1,
+   "file": "avatars/isabella.lock",
+   "engine": "page",
+   "n": "Isabella",
+   "he": "איזבלה",
+   "g": "f",
+   "acc": "gb",
+   "voice": "bf_isabella",
+   "speed": 0.92,
+   "role": "בת 29, בריטית חמה",
+   "d": "Isabella, 29, a warm British English teacher",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/isabella-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#f3e8ff",
+    "skin": "#f0c4a0",
+    "hair": "#8b4a2b",
+    "style": "bun",
+    "shirt": "#7e22ce",
+    "eyes": "#4b5563"
+   }
   }
  ]
 }
