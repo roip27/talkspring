@@ -973,7 +973,8 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
     var Vt = V[n] || 1;
     var src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
     var t0 = actx.currentTime + 0.06;
-    function frame(){ var t = actx.currentTime - t0 + (LEAD_MS - syncOffset)/1000; return Math.floor(t*100); }
+    var outLat = (actx.outputLatency || actx.baseLatency || 0);
+    function frame(){ var t = actx.currentTime - t0 - outLat + (LEAD_MS - syncOffset)/1000; return Math.floor(t*100); }
     var P = new Promise(function(res){ pendingRes = res; });
     session = { phrases:[all], active:all, phraseStart:performance.now(), msPerUnit:1, ext:true,
       lastEvent:performance.now(), startedAny:true, spokeAt:performance.now(), onEnd:pendingRes, src:src,
@@ -992,6 +993,7 @@ function createMaya(box,opts){return new Promise(function(resolve,reject){
       stopSpeaking(); },
     setOffset: function(ms){ syncOffset = +ms || 0; },
     get voiceName(){ return voice ? voice.name : null; },
+    get audioEnv(){ return session && session.envFn ? session.envFn() : null; },
     get calib(){ return calib; }, get log(){ return syncLog.slice(); },
     word: function(w, ms){ /* single-word fallback */
       if (!session || !session.ext) extSpeak(w, 1);
