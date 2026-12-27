@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.6.1';
+const VERSION='3.7.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -9,12 +9,22 @@ const LEVEL_HE={A1:'מתחיל',A2:'בסיסי',B1:'בינוני',B2:'בינונ
 const LEVEL_COLOR={A1:'#047857',A2:'#0e7490',B1:'#1d4ed8',B2:'#7c3aed',C1:'#be123c',C2:'#a16207'};
 const BASE={A1:20,A2:35,B1:50,B2:65,C1:80,C2:90};
 const LEVEL_STYLE={A1:'about 500 most common words, present simple, yes/no or either/or questions, speak slowly and clearly',A2:'common everyday words, present and past simple, simple follow-up questions',B1:'everyday topics, past and future, ask for opinions and reasons',B2:'natural speed, some phrasal verbs and idioms, hypotheticals, ask them to explain and compare',C1:'natural fast speech, idioms and nuance, challenge them to be precise and persuasive',C2:'like a native friend, rich vocabulary, humour and subtle nuance'};
+const AGE_RATE={k6:.8,k8:.88};
 const LEVEL_RATE={A1:.85,A2:.92,B1:1,B2:1.05,C1:1.08,C2:1.1};
-const AGES={kid:'ילד/ה (6 עד 11)',teen:'נער/ה (12 עד 17)',adult:'מבוגר/ת'};
+const AGES={k6:'ילד/ה בגיל 6 עד 7',k8:'ילד/ה בגיל 8 עד 9',k10:'ילד/ה בגיל 10 עד 11',t12:'נער/ה בגיל 12 עד 14',t15:'נער/ה בגיל 15 עד 17',adult:'מבוגר/ת'};
+const AGE_OLD={kid:'k8',teen:'t12'};
+const ageGroup=a=>/^k/.test(a||'')||a==='kid'?'kid':/^t/.test(a||'')||a==='teen'?'teen':'adult';
+const AGE_STYLE={
+ k6:'The learner is a 6 to 7 year old child who may not read yet. Use only tiny phrases of 2 to 5 words, the most basic words (colours, animals, family, toys, food, numbers), lots of repetition and warm praise. Ask one very easy question (yes/no or "a cat or a dog?"). Model a phrase for them to copy, e.g. "Say: I like dogs!". You may add one fitting emoji at the end.',
+ k8:'The learner is an 8 to 9 year old child. Use short, simple sentences of up to 8 words, everyday words about school, games, pets, family and cartoons. Be playful and very encouraging, and keep topics child-friendly. You may add one fitting emoji at the end.',
+ k10:'The learner is a 10 to 11 year old child. Use simple full sentences, topics like hobbies, school subjects, sports, games and fun facts. Be friendly and curious, tell short funny stories, keep topics child-friendly.',
+ t12:'The learner is a 12 to 14 year old. Be casual and fun, talk about games, music, sports, school, friends and YouTube. Never preach, keep it age-appropriate.',
+ t15:'The learner is a 15 to 17 year old. Talk like a friendly young adult about plans, interests, friends, music, tech and travel. Respectful, natural teen-friendly tone, age-appropriate.',
+ adult:''};
 const GOALS={daily:'לדבר בביטחון ביום־יום',travel:'לטיולים בחו״ל',work:'לעבודה',school:'לבית הספר',exam:'למבחן (IELTS, TOEFL, פסיכומטרי)'};
 const INTERESTS=['טכנולוגיה','ספורט','אוכל','טיולים','סרטים וסדרות','מוזיקה','משחקים','בעלי חיים','מדע','משפחה','קניות','בריאות'];
-const EMO_AGE={kid:'🧒',teen:'🧑‍🎓',adult:'🧑‍💼'};
-const AGE_SHORT={kid:'ילד/ה',teen:'נער/ה',adult:'מבוגר/ת'},AGE_SUB={kid:'6 עד 11',teen:'12 עד 17',adult:'18 ומעלה'};
+const EMO_AGE={k6:'🧸',k8:'🎈',k10:'⚽',t12:'🎮',t15:'🎧',adult:'🧑‍💼'};
+const AGE_SHORT={k6:'גיל 6 עד 7',k8:'גיל 8 עד 9',k10:'גיל 10 עד 11',t12:'גיל 12 עד 14',t15:'גיל 15 עד 17',adult:'מבוגר/ת'},AGE_SUB={k6:'כיתות א׳ עד ב׳, הכל בקול ובתמונות',k8:'כיתות ג׳ עד ד׳, משפטים קצרים',k10:'כיתות ה׳ עד ו׳, שיחה פשוטה',t12:'חטיבת ביניים',t15:'תיכון',adult:'18 ומעלה'};
 const EMO_GOAL={daily:'💬',travel:'✈️',work:'💼',school:'🎒',exam:'📝'};
 const GOAL_SHORT={daily:'לדבר ביום־יום',travel:'לטיולים',work:'לעבודה',school:'לבית הספר',exam:'למבחן'};
 const EMO_INT={'טכנולוגיה':'💻','ספורט':'⚽','אוכל':'🍳','טיולים':'🏞️','סרטים וסדרות':'🍿','מוזיקה':'🎵','משחקים':'🎮','בעלי חיים':'🐶','מדע':'🔬','משפחה':'👨‍👩‍👧','קניות':'🛍️','בריאות':'🧘'};
@@ -38,19 +48,19 @@ function accVoice(acc){try{const vs=speechSynthesis.getVoices();const I=ACC_INFO
 function sampleTutor(t){voiceProf={id:'tutor-'+t.id,acc:t.accent,g:TUTOR_G[t.id]};voiceFor='';say(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.')).finally(()=>{voiceProf=null;voiceFor=''})}
 function tutorCard(t,on,pick){
   const I=ACC_INFO[t.accent]||ACC_INFO.us;const has=accVoice(t.accent);
-  const card=el('div',{class:'tcard'+(on?' on':''),role:'radio','aria-checked':on?'true':'false',tabindex:'0',onclick:e=>{if(e.target.closest('.tplay'))return;pick(t.id)},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(t.id)}}},
+  const go=()=>{pick(t.id);sampleTutor(t)};
+  return el('div',{class:'tcard'+(on?' on':''),role:'radio','aria-checked':on?'true':'false','aria-label':t.name+', '+I.he+'. לחיצה משמיעה את הקול ובוחרת',tabindex:'0',onclick:go,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}},
     avatar(t.av,'sm'),
     el('div',{class:'tinfo'},el('b',{text:t.name+' · '+t.en}),el('span',{class:'tacc',text:I.flag+' '+I.he+' ('+I.land+')'}),el('small',{text:((t.t.split('·')[1]||'').split(',').slice(1).join(',')||'').trim()}),
       !has&&('speechSynthesis' in window)&&speechSynthesis.getVoices().length>0&&el('small',{class:'twarn',text:'בטלפון הזה אין קול במבטא '+(ACC_HE[t.accent]||'')+', אז יישמע מבטא אחר'})),
-    el('button',{type:'button',class:'tplay','data-noic':'1','aria-label':'לשמוע את '+t.name,onclick:e=>{e.stopPropagation();sampleTutor(t)}},icon('vol'),el('small',{text:'לשמוע'})));
-  return card;
+    el('span',{class:'tplay','aria-hidden':'true'},icon('vol')));
 }
 function tutorList(cur,pick){const box=el('div',{class:'tlist',role:'radiogroup','aria-label':'בחירת מורה'});const draw=()=>box.replaceChildren(...TUTORS.map(t=>tutorCard(t,cur()===t.id,id=>{pick(id);draw()})));draw();
   try{if(speechSynthesis.getVoices().length===0)speechSynthesis.addEventListener('voiceschanged',draw,{once:true})}catch(e){}return box}
 function switchTutor(id){if(!prof||prof.tutor===id)return;prof.tutor=id;save();pickTutor();voiceFor='';if(conv&&['chat','call','debate','readtalk','lesson','placement'].includes(conv.mode)){conv.switched=true;toast(TUTOR.name+' ממשיך/ה את השיחה',3000);renderConv()}}
-function tutorSheet(){const ov=el('div',{class:'sheet-bg',onclick:e=>{if(e.target===ov)ov.remove()}},el('div',{class:'sheet',role:'dialog','aria-label':'החלפת מורה'},el('h3',{text:'החלפת מורה'}),el('p',{class:'wiz-sub',text:'לוחצים על "לשמוע" כדי לשמוע את המבטא, ואז בוחרים'}),tutorList(()=>prof&&prof.tutor,id=>{switchTutor(id);ov.remove()}),el('button',{class:'ghost block',onclick:()=>ov.remove()},'סגירה')));document.body.append(ov)}
+function tutorSheet(){const ov=el('div',{class:'sheet-bg',onclick:e=>{if(e.target===ov)ov.remove()}},el('div',{class:'sheet',role:'dialog','aria-label':'החלפת מורה'},el('h3',{text:'החלפת מורה'}),el('p',{class:'wiz-sub',text:'לוחצים על מורה כדי לשמוע אותו ולבחור'}),tutorList(()=>prof&&prof.tutor,id=>{switchTutor(id);setTimeout(()=>ov.remove(),2600)}),el('button',{class:'ghost block',onclick:()=>ov.remove()},'סגירה')));document.body.append(ov)}
 let TUTOR=TUTORS[0];
-const pickTutor=()=>{TUTOR=TUTORS.find(t=>t.id===prof?.tutor)||TUTORS[0];return TUTOR};
+const pickTutor=()=>{if(prof&&AGE_OLD[prof.age])prof.age=AGE_OLD[prof.age];TUTOR=TUTORS.find(t=>t.id===prof?.tutor)||TUTORS[0];return TUTOR};
 const SCENES=[
  {id:'cafe',t:'הזמנה בבית קפה',d:'You are a friendly barista in a small café in London. The learner is a customer ordering.',ages:'all',av:{bg:'#fde68a',skin:'#e0ac69',hair:'#2b1b12',style:'short',shirt:'#047857'}},
  {id:'airport',t:'צ׳ק־אין בשדה התעופה',d:'You are an airline check-in agent at JFK airport. The learner is a passenger checking in for a flight to Tel Aviv.',ages:'all',av:{bg:'#bfdbfe',skin:'#c68642',hair:'#111',style:'bun',shirt:'#1e3a8a'}},
@@ -477,7 +487,7 @@ function deviceSay(text,rate){return new Promise((res,rej)=>{
     let started=false;u.onstart=()=>{started=true;if(f3Live)f3Start(text,rate)};u.onend=()=>{f3Stop();res()};u.onerror=e=>rej({code:e.error||'error'});
     speechSynthesis.speak(u);setTimeout(()=>{if(!started&&!speechSynthesis.speaking)rej({code:'silent'})},2500)}catch(e){rej({code:'error'})}})}
 async function say(text,rate){
-  if(!text)return;rate=rate||prof?.rate||(prof&&LEVEL_RATE[prof.level])||1;
+  if(!text)return;rate=rate||prof?.rate||(prof&&(AGE_RATE[prof.age]||LEVEL_RATE[prof.level]))||1;text=String(text).replace(/\p{Extended_Pictographic}/gu,'').trim();if(!text)return;
   setAv('speaking');
   try{
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
@@ -634,7 +644,7 @@ function wizard(existing){
     if(st==='goal')body=[...T('בשביל מה האנגלית?','השיעורים ייבנו סביב המטרה שלך'),opts(Object.keys(GOALS).map(k=>({k,e:EMO_GOAL[k],t:GOAL_SHORT[k]})),k=>p.goal===k,k=>{p.goal=k})];
     if(st==='interests'){const cnt=el('p',{class:'wiz-sub'});const upd=()=>{cnt.textContent=p.interests.length?'נבחרו '+p.interests.length+' מתוך 5':'אפשר לבחור עד 5'};upd();
       body=[...T('על מה כיף לך לדבר?'),cnt,opts(INTERESTS.map(k=>({k,e:EMO_INT[k],t:k})),k=>p.interests.includes(k),k=>{if(p.interests.includes(k))p.interests=p.interests.filter(x=>x!==k);else if(p.interests.length<5)p.interests.push(k);else toast('אפשר לבחור עד 5 נושאים');upd()},'pills')]}
-    if(st==='tutor')body=[...T('מי ילמד אותך?','לוחצים על "לשמוע" כדי לשמוע כל מבטא. אפשר להחליף מורה בכל זמן'),tutorList(()=>p.tutor,k=>{p.tutor=k;const m=mascot.querySelector('svg');if(m)m.replaceWith(avatar(TUTORS.find(t=>t.id===k).av));refresh()})];
+    if(st==='tutor')body=[...T('מי ילמד אותך?','לוחצים על מורה כדי לשמוע איך הוא מדבר. אפשר להחליף מורה בכל זמן'),tutorList(()=>p.tutor,k=>{p.tutor=k;const m=mascot.querySelector('svg');if(m)m.replaceWith(avatar(TUTORS.find(t=>t.id===k).av));refresh()})];
     if(st==='daily')body=[...T('כמה זמן ביום מתאים לך?','גם 10 דקות ביום עושות הבדל'),opts(DAILY_OPTS.map(([m,e,t,sub])=>({k:m,e,t,s:sub})),k=>+p.daily===k,k=>{p.daily=k},'opt-list')];
     if(st==='level')body=[...T('איך האנגלית שלך היום?','לא צריך לדייק, אפשר לשנות אחר כך'),opts(LEVEL_OPTS.map(([k,e,t,sub])=>({k,e,t,s:sub})),k=>(p.level===null?'':p.level)===k&&p.level!==undefined,k=>{const nl=k||null;if(nl!==p.level)p.skills=null;p.level=nl})];
     const delBtn=!isNew&&st==='level'&&(()=>{let sure=false;return el('button',{type:'button',class:'ghost small err','data-noic':'1',onclick:async e=>{if(!sure){sure=true;e.currentTarget.textContent='ללחוץ שוב כדי למחוק את הפרופיל';return}await Profiles.del(p.id);document.body.classList.remove('wiz-on');await loadProfiles();home()}},'מחיקת הפרופיל')})();
@@ -742,7 +752,7 @@ function picker(title,items,onPick,withAv){
   shell({title,back:()=>goTab('practice'),mode:'none'});
   show([el('div',{class:'list'},items.map(it=>el('button',{class:'item',onclick:()=>onPick(it)},withAv?avatar(it.av,'sm'):it.ic&&el('span',{class:'ico '+(it.c||'c7')},icon(it.ic)),el('span',{style:'flex:1'},it.t,it.s&&el('small',{class:'ltr',text:it.s})),icon('left'))))]);
 }
-function pickScene(){const a=prof.age;picker('משחק תפקידים',SCENES.filter(s=>s.ages==='all'||s.ages.includes(a)),s=>startConv('roleplay',{scene:s}),true)}
+function pickScene(){const a=prof.age;picker('משחק תפקידים',SCENES.filter(s=>s.ages==='all'||s.ages.includes(ageGroup(a))),s=>startConv('roleplay',{scene:s}),true)}
 function pickChar(){picker('עם מי מדברים?',CHARS,c=>startConv('character',{char:c}),true)}
 function pickDebate(){picker('על מה מתווכחים?',DEBATES[prof.age].map(t=>({t,s:t,ic:'scale',c:'c5'})),d=>startConv('debate',{topic:d.t}))}
 function pickSound(){picker('מעבדת הגייה',SOUNDS.map(s=>({...s,s:s.s,ic:'ear',c:'c7'})),s=>lab(s))}
@@ -944,7 +954,7 @@ function tutorPrompt(){
   return `You are ${role}. ${learnerCtx()}
 ${task}
 Rules:
-- Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${prof.age==='kid'?'The learner is a child: be playful, simple and encouraging, and keep topics child-friendly.':''}
+- Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${AGE_STYLE[prof.age]||''}
 - The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips.
 - ${corr} A correction is: "original" = their sentence, "corrected" = a natural corrected version, "explain_he" = a short, kind Hebrew explanation of the rule, "native" = how a native speaker would naturally say it (may equal corrected).
 - Sound like a real person, not an interviewer or a quiz. In each reply: first react to what they actually said (a short genuine reaction such as "Oh nice!", "No way!", "Ha, same here", "Hmm, I see"), then add something of your own: a small opinion, feeling or a short story from your own life as your character.
@@ -959,7 +969,7 @@ Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew tra
 }
 function startConv(mode,extra={}){
   if(needAI())return;
-  conv={mode,showHe:['A1','A2'].includes(prof.level),handsFree:mode==='call'||mode==='video',...extra,turns:[],history:[],started:Date.now(),qcount:0,showText:mode!=='call',myTurns:0,fixes:0};
+  conv={mode,showHe:['A1','A2'].includes(prof.level)||['k6','k8'].includes(prof.age),handsFree:mode==='call'||mode==='video',...extra,turns:[],history:[],started:Date.now(),qcount:0,showText:mode!=='call',myTurns:0,fixes:0};
   sessionStart=mode==='lesson'?sessionStart:Date.now();
   const titles={chat:'שיחה חופשית',call:'שיחת טלפון',roleplay:extra.scene?.t,character:extra.char?.t,debate:'דיון',placement:'מבחן רמה',lesson:extra.title,readtalk:'קריאה ושיחה',video:extra.char?extra.char.n:''};
   conv.title=titles[mode]||'שיחה';
@@ -1023,7 +1033,7 @@ function updateVideo(){
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
   const age=prof&&prof.age;let list=[...CAST];
-  if(age==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
+  if(ageGroup(age)==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
   show([el('p',{class:'wiz-sub',text:'בוחרים עם מי לדבר. כל דמות מדברת אחרת ומספרת על החיים שלה.'}),
     el('div',{class:'cast'},list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]}))))]);
 }
@@ -1080,7 +1090,7 @@ async function startBridge(text){
   const lvl=prof.level||'A2';const mixed=heRatio(text)<.5;
   const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
   try{
-    const r=await ask(`A native Hebrew speaker (English level ${lvl}${prof.age==='kid'?', a child':''}) is practising spoken English. The tutor said: "${lastTutorLine()}". The learner answered ${mixed?'in English mixed with Hebrew':'in Hebrew'}: "${text}".
+    const r=await ask(`A native Hebrew speaker (English level ${lvl}${ageGroup(prof.age)==='kid'?', a child aged '+(AGE_SHORT[prof.age]||''):''}) is practising spoken English. The tutor said: "${lastTutorLine()}". The learner answered ${mixed?'in English mixed with Hebrew':'in Hebrew'}: "${text}".
 Give the natural English way to say exactly what the learner meant, in first person, at ${lvl} level, at most 14 words. Keep their meaning; do not answer for them or add ideas.
 Answer ONLY with JSON: {"en":"...","he_note":"one short Hebrew sentence: the key word or structure to notice","words":[{"en":"key word or phrase from en","he":"Hebrew"}]} (words: at most 3).`);
     conv.turns=conv.turns.filter(t=>t!==typing);
@@ -1508,7 +1518,7 @@ function settingsScreen(page){
   }
   const titles={tutor:'המורה שלי',key:'חיבור המורה',voice:'קול ומהירות',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
   shell({title:titles[page],back:menu,mode:'none'});
-  if(page==='tutor'){show([el('p',{class:'wiz-sub',text:'לוחצים על "לשמוע" כדי לשמוע כל מבטא, ובוחרים מורה'}),tutorList(()=>prof&&prof.tutor,id=>{prof.tutor=id;save();pickTutor();voiceFor=''})]);return}
+  if(page==='tutor'){show([el('p',{class:'wiz-sub',text:'לוחצים על מורה כדי לשמוע אותו ולבחור'}),tutorList(()=>prof&&prof.tutor,id=>{prof.tutor=id;save();pickTutor();voiceFor=''})]);return}
   if(page==='voice'){
     show([el('div',{class:'card'},el('div',{class:'list'},
         el('div',{},el('b',{text:'קול: '}),st(!!(tts||('speechSynthesis' in window)),tts?'הקול של Claude':'הקול של המכשיר','לא זמין')),

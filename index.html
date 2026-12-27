@@ -6,9 +6,9 @@
 <title>TalkSpring · אנגלית מדוברת</title>
 <meta name="claude:search" content="אפליקציה משפחתית ללימוד אנגלית מדוברת מעברית: מסלול של 40 יחידות לפי רמות CEFR, שיעורים בחמישה שלבים, שיחה קולית עם דמות מונפשת, מעבדת הגייה, מחברת טעויות, כרטיסיות עם חזרה מרווחת ומדדי מיומנות. מסך נקי ומודרני עם סרגל לשוניות, בדומה לאפליקציות מורה AI לשפות.">
 <meta name="theme-color" content="#f6f4ff">
-<link rel="manifest" href="manifest3.webmanifest?v=3.6.1">
-<link rel="icon" href="icon3-192.png?v=3.6.1">
-<link rel="apple-touch-icon" href="apple-touch-icon3.png?v=3.6.1">
+<link rel="manifest" href="manifest3.webmanifest?v=3.7.0">
+<link rel="icon" href="icon3-192.png?v=3.7.0">
+<link rel="apple-touch-icon" href="apple-touch-icon3.png?v=3.7.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -351,7 +351,8 @@ body.vc-on main{padding-top:8px}
 .tinfo{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
 .tinfo b{font-size:16px}.tacc{font-size:14px;font-weight:600;color:var(--primary)}
 .tinfo small{font-size:13px;color:var(--muted)}.tinfo .twarn{color:#b45309}
-.tplay{flex:none;flex-direction:column;gap:0;width:62px;height:62px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--primary);font-weight:700}
+.tplay{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--primary-soft);color:var(--primary)}
+.tcard.on .tplay{background:var(--primary);color:#fff}
 .tplay small{font-size:12px}
 .sheet-bg{position:fixed;inset:0;z-index:60;background:rgb(15 23 42/.45);display:flex;align-items:flex-end}
 .sheet-bg .sheet{background:var(--bg,#f6f4ff);width:100%;max-height:88dvh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
@@ -412,7 +413,7 @@ body.vc-on main{padding-top:8px}
 </div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="curriculum.js?v=3.6.1"></script>
-<script src="app.js?v=3.6.1"></script>
+<script src="curriculum.js?v=3.7.0"></script>
+<script src="app.js?v=3.7.0"></script>
 </body>
 </html>
