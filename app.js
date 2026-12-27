@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.19.5';
+const VERSION='3.19.6';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -45,7 +45,7 @@ TUTORS.push(
  {id:'isla',name:'איילה',en:'Isla',accent:'au',t:'איילה · אוסטרלית, שמחה וקלילה',d:'Isla, a cheerful, easy-going tutor from Sydney who loves the beach, surfing and animals. You speak standard Australian English.',av:{bg:'#ccfbf1',skin:'#e8b48f',hair:'#d9a441',style:'wavy',shirt:'#0d9488'}},
  {id:'nathan',name:'נייתן',en:'Nathan',accent:'au',t:'נייתן · אוסטרלי, רגוע ומצחיק',d:'Nathan, a relaxed, funny tutor from Melbourne who loves cricket, coffee and road trips. You speak standard Australian English.',av:{bg:'#e0f2fe',skin:'#c68642',hair:'#3b2416',style:'short',shirt:'#0369a1',beard:'stubble'}});
 TUTORS.push(
- {id:'sofia',name:'סופיה',en:'Sofia',accent:'us',t:'סופיה · אמריקאית, תוססת ומצחיקה',d:'Sofia, a bubbly, funny tutor from Miami who loves dancing, cooking and the beach. You speak standard American English.',av:{bg:'#ffe4e6',skin:'#d9a07a',hair:'#2b1b12',style:'curly',shirt:'#e11d48'}},
+ {id:'sofia',name:'סופיה',en:'Sofia',accent:'us',t:'סופיה · אמריקאית, אנרגטית ושמחה',d:'Sofia, 28, an energetic, bright and funny tutor from Miami who loves dancing, cooking and the beach. You speak clear, standard American English.',av:{bg:'#ffe4e6',skin:'#d9a07a',hair:'#2b1b12',style:'curly',shirt:'#e11d48'}},
  {id:'james',name:'ג׳יימס',en:'James',accent:'gb',t:'ג׳יימס · בריטי, סקרן ואוהב סיפורים',d:'James, a curious, story-loving tutor from Edinburgh who now lives in London and loves history, hiking and board games. You speak standard British English.',av:{bg:'#e0e7ff',skin:'#f1c27d',hair:'#7c2d12',style:'short',shirt:'#4338ca',glasses:1}},
  {id:'ananya',name:'אנאניה',en:'Ananya',accent:'in',t:'אנאניה · הודית, חמה וסבלנית',d:'Ananya, a warm, patient tutor from Bangalore who works in tech and loves cricket, cooking and Bollywood films. You speak clear, standard Indian English.',av:{bg:'#fef3c7',skin:'#a86f4b',hair:'#111',style:'long',shirt:'#d97706',earrings:1}},
  {id:'rohan',name:'רוהן',en:'Rohan',accent:'in',t:'רוהן · הודי, אנרגטי ומעודד',d:'Rohan, an energetic, encouraging tutor from Mumbai who loves cricket, startups and street food. You speak clear, standard Indian English.',av:{bg:'#dcfce7',skin:'#9c6644',hair:'#111',style:'short',shirt:'#15803d'}},
@@ -612,7 +612,7 @@ function mayaPreload(voice){voice=voice||'af_heart';if(kokoroOff||settings.mayaV
     for(const [i,ph] of ['Sounds good.','Okay, let us begin.'].entries()){if(i)await new Promise(r=>setTimeout(r,5000));const t0=performance.now();await K.speakBuffer(ac,ph,{voice});ms=performance.now()-t0;if(ms<=1500)break}
     window.__mayaVoice={device:K.config().device,phraseMs:Math.round(ms)};if(ms>1500){kokoroSlow=true;voiceTag();return}
     return K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!'],{voice})})}).catch(e=>{console.warn('Kokoro',e);kokoroOff=true})}
-async function kokoroSay(text,rate,ctx){const g=sayGen,t0=performance.now();const parts=KT.chunks(text),speed=.92*Math.max(.75,Math.min(1.1,rate||1)),voice=liveCh.voice||'af_heart';let next=KT.speakBuffer(ctx,parts[0],{speed,voice});next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
+async function kokoroSay(text,rate,ctx){const g=sayGen,t0=performance.now();const parts=KT.chunks(text),speed=(liveCh.speed||.92)*Math.max(.75,Math.min(1.1,rate||1)),voice=liveCh.voice||'af_heart';let next=KT.speakBuffer(ctx,parts[0],{speed,voice});next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
   for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next){const nt=parts[i+1];next.then(b=>{if(MY&&MY.prep)MY.prep(nt,b)}).catch(()=>{})}if(g!==sayGen)return;setAv('speaking');await playLive(parts[i],buf,ctx)}}
 /* the teacher's own voice plays even when the 3D face could not start on this device */
 let plainSrc=null;

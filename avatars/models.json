@@ -42,6 +42,36 @@
     "file": "avatars/daniel-pic.lock",
     "v": 1
    }
+  },
+  {
+   "id": "sofia",
+   "v": 1,
+   "file": "avatars/sofia.lock",
+   "engine": "page",
+   "n": "Sofia",
+   "he": "סופיה",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_bella",
+   "speed": 0.95,
+   "role": "מורה ממיאמי, אנרגטית ושמחה",
+   "d": "Sofia, 28, an energetic, bright and funny American English teacher from Miami who loves dancing, cooking and the beach",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/sofia-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#ccfbf1",
+    "skin": "#f2c9a5",
+    "hair": "#d08a6a",
+    "style": "wavy",
+    "shirt": "#0f766e",
+    "eyes": "#4b5563"
+   }
   }
  ]
 }
