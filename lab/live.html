@@ -1,0 +1,22 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TalkSpring · מורה חי (בדיקה)</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0e1a1c;color:#f2f7f5}#st{position:relative;width:min(100vw,520px);aspect-ratio:4/4.6;margin:0 auto;background:#16262a}
+.bar{max-width:520px;margin:8px auto;display:flex;gap:8px;flex-wrap:wrap;padding:0 8px}button{min-height:44px;font:inherit;padding:0 14px}#log{max-width:520px;margin:0 auto;padding:8px;font-size:13px;white-space:pre-wrap;direction:ltr}</style></head>
+<body><div id="st"></div><div class="bar"><button id="go">▶ Say it</button><input id="tx" dir="ltr" style="flex:1;min-height:40px" value="Hi! I'm Daniel. How was your day? Tell me about it, and take your time."></div><div id="log">…</div>
+<script type="module">
+import * as L from '../lock.js?v=lab2';
+const q=new URLSearchParams(location.search),id=q.get('id')||'daniel',log=t=>{document.getElementById('log').textContent+='\n'+t};
+window.__R={};
+const code=decodeURIComponent(location.hash.slice(1));
+const man=await (await fetch('../avatars/'+(q.get('models')||'models')+'.json?t='+Date.now(),{cache:'no-store'})).json();
+const c=(man.chars||[]).find(x=>x.id===id);log('teacher '+id+' '+(c?c.file:'?'));
+let t0=performance.now();const r=await fetch('../'+c.file+'?v='+c.v,{cache:'no-store'});const buf=await r.arrayBuffer();__R.fetchMs=Math.round(performance.now()-t0);__R.size=buf.byteLength;
+t0=performance.now();let bytes;try{bytes=await L.open(buf,code,man.fam)}catch(e){log('open failed '+(e.code||e));__R.err=e.code||String(e);throw e}__R.openMs=Math.round(performance.now()-t0);log('opened '+bytes.length);
+const T=await import('../live3d.js?v=lab2');t0=performance.now();await T.mount(document.getElementById('st'),{blob:new Blob([bytes],{type:'text/html'})});__R.mountMs=Math.round(performance.now()-t0);log('mounted '+__R.mountMs+'ms');
+const K=await import('../ktts.js?v=lab2');const ctx=new AudioContext();t0=performance.now();await K.load();await K.warm(c.voice);__R.voiceMs=Math.round(performance.now()-t0);log('voice '+K.config().device+' '+__R.voiceMs+'ms');
+window.__say=async(text)=>{text=text||document.getElementById('tx').value;if(ctx.state!=='running')await ctx.resume();const parts=K.chunks(text);const s=performance.now();let first=0;
+  let next=K.speakBuffer(ctx,parts[0],{voice:c.voice});for(let i=0;i<parts.length;i++){const b=await next;if(!i)first=Math.round(performance.now()-s);next=i+1<parts.length?K.speakBuffer(ctx,parts[i+1],{voice:c.voice}):null;
+    const v0=performance.now();const res=await T.sayAudio(parts[i],b,ctx);(__R.chunks=__R.chunks||[]).push({res,dur:Math.round(b.duration*1000),took:Math.round(performance.now()-v0)})}
+  __R.firstMs=first;log('first audio after '+first+'ms; '+JSON.stringify(__R.chunks.slice(-parts.length)))};
+document.getElementById('go').onclick=()=>__say();__R.ready=true;log('ready');
+</script></body></html>
