@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.9.1';
+const VERSION='3.10.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -351,7 +351,7 @@ const GEMINI_TIMEOUT=30000;
 const GEMINI_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-4-hydrogen','gemini-3-flash-preview'];
 async function geminiCall(model,msgs,json,mime,limit){
   const TO=limit||GEMINI_TIMEOUT;
-  const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{temperature:.7}};
+  const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:m.audio?[{inline_data:{mime_type:m.audio.mime,data:m.audio.data}},{text:m.content}]:[{text:m.content}]})),generationConfig:{temperature:.7}};
   if(mime)body.generationConfig.responseMimeType='application/json';
   if(!noThink)body.generationConfig.thinkingConfig={thinkingLevel:'low'};
   const ctl=typeof AbortController!=='undefined'?new AbortController():null;
@@ -538,32 +538,74 @@ function micHelp(reason){
     el('div',{class:'row',style:'margin-top:16px'},el('button',{class:'primary',onclick:()=>$('dlg').close()},'הבנתי')));
   $('dlgBody').replaceChildren(box);$('dlg').showModal();
 }
+let lastHeard=null,gRec=null;
+const pauseMs=()=>{const v=prof&&prof.pause;if(v)return v;if(prof&&/^k/.test(prof.age||''))return 2600;if(prof&&['A1','A2'].includes(prof.level))return 2200;return 1800};
+const useGeminiEars=()=>pref('stt')==='gemini'&&!!settings.key&&!sampleFn&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&typeof MediaRecorder!=='undefined';
+async function listenGemini(){
+  $('liveText').textContent='מקליט… כשמסיימים לדבר זה נעצר לבד';
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){finish(null);micHelp('denied');return}
+  const chunks=[];const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch{return false}})||'';
+  const r=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);gRec=r;const cap=setTimeout(()=>{try{r.state!=='inactive'&&r.stop()}catch{}},30000);
+  r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  r.onstop=async()=>{clearTimeout(cap);stream.getTracks().forEach(t=>t.stop());if(r.cancelled){gRec=null;return}
+    $('liveText').textContent='Gemini כותב את מה שאמרת…';
+    try{const blob=new Blob(chunks,{type:(r.mimeType||mime||'audio/webm').split(';')[0]});if(blob.size<1500){gRec=null;finish('');toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');return}
+      const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
+      const ctx=conv&&typeof lastTutorLine==='function'?lastTutorLine():'';
+      const out=await ask([{role:'user',audio:{mime:blob.type,data},content:`Transcribe exactly what the speaker says in this recording. The speaker is a native Hebrew speaker from Israel practising spoken English${prof&&/^k/.test(prof.age||'')?' (a child)':''}. Keep their grammar mistakes, do not fix or add anything. They may say Israeli names of people, towns or sports teams (for example Maccabi Haifa, Hapoel Tel Aviv, Be'er Sheva, Nahariya) or Hebrew words: write names in their usual English spelling and Hebrew words in Hebrew letters.${ctx?' For context, the tutor just said: "'+ctx.slice(0,200)+'"':''} If there is no speech, return an empty text. Answer ONLY with JSON: {"text":"..."}`}]);
+      gRec=null;const txt=String((out&&out.text)||'').trim();lastHeard={text:txt,alts:[],gemini:true};if(!txt)toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');finish(txt)}
+    catch(e){gRec=null;finish(null);toast(errText(e))}};
+  r.start();
+  // stop by itself after about 1.6 seconds of silence once the learner has spoken
+  try{const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(an.fftSize);let spoke=false,quiet=0;
+    const iv=setInterval(()=>{if(r.state==='inactive'){clearInterval(iv);ac.close().catch(()=>{});return}an.getByteTimeDomainData(buf);let sum=0;for(const v of buf){const x=(v-128)/128;sum+=x*x}const rms=Math.sqrt(sum/buf.length);
+      if(rms>.04){spoke=true;quiet=0}else if(spoke){quiet+=100;if(quiet>=pauseMs()){clearInterval(iv);ac.close().catch(()=>{});try{r.stop()}catch{}}}},100)}catch(e){}
+}
 function listen(live){
   if(listening){stopListening();return null}
   stopSay();finalBuf='';onLive=live;
   const p=new Promise(r=>resolver=r);
   const showSheet=()=>{listening=true;$('liveText').textContent='';$('listen').classList.remove('hidden');document.querySelectorAll('.mic').forEach(b=>b.classList.add('live'));setAv('listening')};
+  if(useGeminiEars()){showSheet();listenGemini();return p}
   if(dict){showSheet();dict.start().catch(e=>{finish(null);micHelp(e&&e.code==='not_granted'?'denied':'none')});return p}
   if(SR){
     try{
-      rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-      let gotAny=false,errCode=null;
-      rec.onresult=ev=>{let interim='';for(let k=ev.resultIndex;k<ev.results.length;k++){const r=ev.results[k];if(r.isFinal)finalBuf+=(finalBuf?' ':'')+r[0].transcript.trim();else interim+=r[0].transcript}gotAny=true;const t=(finalBuf+' '+interim).trim();$('liveText').textContent=t;onLive&&onLive(t)};
-      rec.onerror=ev=>{errCode=ev.error};
-      rec.onend=()=>{const txt=finalBuf.trim()||($('liveText').textContent||'').trim();rec=null;
-        if(errCode==='not-allowed'||errCode==='service-not-allowed'){finish(null);micHelp(inClaude?'none':'denied');return}
-        if(errCode==='audio-capture'){finish(null);toast('לא נמצא מיקרופון במכשיר.');return}
-        if(errCode==='network'){finish(null);toast('זיהוי הדיבור צריך אינטרנט. נסו שוב.');return}
-        if(!txt&&(errCode==='no-speech'||!gotAny)){finish('');toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');return}
-        finish(txt)};
-      showSheet();rec.start();
+      const pause=pauseMs(),t0=Date.now();let restarts=0,base='',sess='',lastAt=0,stopAsked=false,gotAny=false,errCode=null,alts=[],silT=0,tick=0;
+      const head=document.querySelector('#listen .sheet b');const headTxt='מקשיב… דברו באנגלית';if(head)head.textContent=headTxt;
+      const show=t=>{$('liveText').textContent=t;onLive&&onLive(t)};
+      const all=()=>(base+' '+sess).trim();
+      const arm=()=>{clearTimeout(silT);clearInterval(tick);if(!lastAt)return;silT=setTimeout(()=>{stopAsked=true;try{rec&&rec.stop()}catch{}},pause);
+        tick=setInterval(()=>{const q=Date.now()-lastAt;if(head)head.textContent=q>700?'עדיין מקשיב… אפשר להמשיך ('+Math.max(1,Math.ceil((pause-q)/1000))+')':headTxt},250)};
+      const startRec=()=>{
+        const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=true;r.maxAlternatives=3;
+        r.onresult=ev=>{let fin=[],interim='';for(let k=0;k<ev.results.length;k++){const x=ev.results[k];const tx=(x[0].transcript||'').trim();if(!tx)continue;if(x.isFinal){const prev=fin[fin.length-1];if(prev&&tx.toLowerCase().startsWith(prev.toLowerCase()))fin[fin.length-1]=tx;else if(!(prev&&prev.toLowerCase().includes(tx.toLowerCase())))fin.push(tx);for(let a=1;a<x.length;a++)if(x[a]&&x[a].transcript)alts.push(x[a].transcript.trim())}else interim+=(interim?' ':'')+tx}
+          sess=(fin.join(' ')+' '+interim).trim();gotAny=true;lastAt=Date.now();show(all());arm()};
+        r.onerror=ev=>{errCode=ev.error};
+        r.onend=()=>{if(rec===r)rec=null;
+          if(errCode==='not-allowed'||errCode==='service-not-allowed'){clearTimeout(silT);clearInterval(tick);finish(null);micHelp(inClaude?'none':'denied');return}
+          if(errCode==='audio-capture'){clearTimeout(silT);clearInterval(tick);finish(null);toast('לא נמצא מיקרופון במכשיר.');return}
+          if(errCode==='network'){clearTimeout(silT);clearInterval(tick);finish(null);toast('זיהוי הדיבור צריך אינטרנט. נסו שוב.');return}
+          if(r.aborted)return;
+          // the phone may close the session at a short pause: keep listening until the learner's pause is long enough
+          if(!stopAsked&&gotAny&&restarts<6&&Date.now()-lastAt<pause&&Date.now()-t0<60000){restarts++;base=all();sess='';errCode=null;try{startRec();return}catch(e){}}
+          clearTimeout(silT);clearInterval(tick);if(head)head.textContent=headTxt;
+          const txt=all();
+          if(!txt){finish('');toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');return}
+          lastHeard={text:txt,alts:[...new Set(alts)].filter(a=>a&&a.toLowerCase()!==txt.toLowerCase()&&!txt.toLowerCase().includes(a.toLowerCase())).slice(0,3)};
+          finish(txt)};
+        r.start();
+      };
+      listenStop=()=>{stopAsked=true;clearTimeout(silT);clearInterval(tick);if(head)head.textContent=headTxt;if(rec){try{rec.stop()}catch{finish(all())}}else finish(all())};
+      listenAbort=()=>{stopAsked=true;clearTimeout(silT);clearInterval(tick);if(head)head.textContent=headTxt;if(rec){rec.aborted=true;try{rec.abort()}catch{}}rec=null};
+      showSheet();startRec();
     }catch(e){finish(null);micHelp('none')}
     return p;
   }
   finish(null);micHelp('none');return p;
 }
-function stopListening(){if(dict&&listening){dict.stop().catch(()=>{});return}if(rec){try{rec.stop()}catch{finish(finalBuf.trim())}}else if(listening)finish(finalBuf.trim())}
-function cancelListening(){onLive=null;if(dict&&listening){resolver=null;dict.stop().catch(()=>{});finish(null);return}if(rec){const r=rec;rec=null;resolver=null;try{r.abort()}catch{}}finish(null)}
+let listenStop=null,listenAbort=null;
+function stopListening(){if(gRec){try{gRec.stop()}catch{}return}if(listenStop&&listening&&!dict){listenStop();return}if(dict&&listening){dict.stop().catch(()=>{});return}if(rec){try{rec.stop()}catch{finish(finalBuf.trim())}}else if(listening)finish(finalBuf.trim())}
+function cancelListening(){onLive=null;if(gRec){const g=gRec;gRec=null;g.cancelled=true;try{g.stop()}catch{}resolver=null;finish(null);return}if(dict&&listening){resolver=null;dict.stop().catch(()=>{});finish(null);return}if(rec){resolver=null;if(listenAbort)listenAbort();else{const r=rec;rec=null;try{r.abort()}catch{}}}finish(null)}
 function setupDict(){if(!dict)return;
   dict.onPartial(({text})=>{const t=(finalBuf+' '+text).trim();$('liveText').textContent=t;onLive&&onLive(t)});
   dict.onFinal(({text})=>{finalBuf+=(finalBuf?' ':'')+text;$('liveText').textContent=finalBuf;onLive&&onLive(finalBuf)});
@@ -988,7 +1030,7 @@ function tutorPrompt(){
 ${task}
 Rules:
 - Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${AGE_STYLE[prof.age]||''} ${isKid()?KID_STAGE_STYLE[kidData().stage]+' Keep the age-appropriate topics and tone, but let the difficulty follow this stage, not the age.':''}
-- The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips.
+- The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips. Speech recognition often gets names wrong, above all Israeli names of people, towns and sports teams and Hebrew words (for example "coffee" for "Haifa"). If a word does not fit the conversation, or you are not sure what they meant, ask briefly with your best guess, e.g. "Did you say Haifa?", instead of guessing silently. Never answer as if they said a word that is not in their message, and do not correct a word that is only a recognition slip.
 - ${corr} A correction is: "original" = their sentence, "corrected" = a natural corrected version, "explain_he" = a short, kind Hebrew explanation of the rule, "native" = how a native speaker would naturally say it (may equal corrected).
 - Sound like a real person, not an interviewer or a quiz. In each reply: first react to what they actually said (a short genuine reaction such as "Oh nice!", "No way!", "Ha, same here", "Hmm, I see"), then add something of your own: a small opinion, feeling or a short story from your own life as your character.
 - Do not end every reply with a question. About every second or third reply, end with a comment or a little story that invites them to respond. When you do ask, ask a follow-up about what they just said rather than jumping to a new topic. Never ask two questions in one reply.
@@ -1081,7 +1123,8 @@ function renderTurn(t){
       el('div',{class:'tools'},el('button',{onclick:()=>say(t.text)},icon('vol'),'להשמיע'),el('button',{onclick:()=>say(t.text,.8)},icon('slow'),'לאט'),el('button',{onclick:e=>explain(t,e.currentTarget)},'פירוק בעברית')),
       t.panel);
   }
-  if(t.kind==='me'){const w=el('div',{style:'display:contents'},el('div',{class:'msg me'},el('div',{class:'en',text:t.text})));
+  if(t.kind==='me'){const isLast=!t.he&&conv.mode!=='placement'&&[...conv.turns].reverse().find(x=>x.kind==='me')===t&&!conv.turns.some(x=>x.kind==='typing');
+    const bub=el('div',{class:'msg me'},el('div',{class:'en',text:t.text}),isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));const w=el('div',{style:'display:contents'},bub);
     if(t.fix&&!hide)w.append(retryNote(t));
     if(t.fix&&!hide)w.append(el('div',{class:'fix'},el('div',{class:'small',style:'font-weight:600',text:'אפשר לומר כך:'}),el('div',{class:'en',text:t.fix.corrected}),t.fix.native&&t.fix.native!==t.fix.corrected&&el('div',{class:'small ltr',text:'Like a native: '+t.fix.native}),el('div',{class:'small',text:t.fix.explain_he||''}),el('div',{class:'row',style:'margin-top:6px'},el('button',{class:'outline',style:'min-height:36px',onclick:()=>say(t.fix.native||t.fix.corrected)},icon('vol'),'להשמיע'),el('button',{class:'outline',style:'min-height:36px',onclick:e=>{const box=e.currentTarget.closest('.fix');if(box.querySelector('.drill'))return;const sp=speakItem({target:t.fix.native||t.fix.corrected,hint:'אמרו את הגרסה הנכונה'});sp.node.classList.add('drill');box.append(sp.node)}},icon('mic'),'לתרגל את המשפט'))));
     return w}
@@ -1090,11 +1133,20 @@ function renderTurn(t){
   if(t.kind==='error')return el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:t.text}),t.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==t);t.retry()}},'לנסות שוב'));
   return null;
 }
+function editMine(t,bub){
+  const inp=el('input',{dir:'ltr',value:t.text,'aria-label':'מה אמרת באמת',style:'flex:1;min-width:0'});
+  const f=el('form',{class:'row',style:'gap:6px',onsubmit:e=>{e.preventDefault();const v=inp.value.trim();if(!v||v===t.text){repaint();return}
+    stopSay();const i=conv.turns.indexOf(t);conv.turns=conv.turns.slice(0,i+1);t.text=v;delete t.fix;t.graded=false;conv.pending=null;
+    if(conv.history.length>=2&&conv.history[conv.history.length-1].role==='assistant')conv.history.splice(-2,2);
+    repaint();tutorTurn(v+' (The learner fixed what speech recognition wrote: this is what they really said.)')}},inp,el('button',{class:'primary',type:'submit'},'שליחה'),el('button',{class:'outline',type:'button',onclick:()=>repaint()},'ביטול'));
+  bub.replaceChildren(el('div',{class:'small',text:'כתבו מה אמרתם באמת, והמורה תענה מחדש:'}),f);inp.focus();
+}
 function repaint(){if(!conv)return;const c=$('chat');if(c)c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean));if(faceOn()){updateVideo();return}if(c)scrollDown()}
 async function tutorTurn(userText){
   const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
   const intro=tutorPrompt();
-  const userMsg={role:'user',content:conv.history.length?'Learner: '+userText:'(The session starts.) '+userText};
+  let heardNote='';if(lastHeard&&lastHeard.text&&userText.startsWith(lastHeard.text)&&lastHeard.alts&&lastHeard.alts.length)heardNote=' (Speech recognition also heard: '+lastHeard.alts.map(a=>'"'+a+'"').join(' or ')+')';lastHeard=null;
+  const userMsg={role:'user',content:(conv.history.length?'Learner: ':'(The session starts.) ')+userText+heardNote};
   const msgs=[...conv.history,userMsg].map((m,i)=>i===0?{role:'user',content:intro+'\n\n'+m.content}:m);
   try{
     let r=await ask(msgs);
@@ -1548,8 +1600,8 @@ function settingsScreen(page,from){
       el('p',{class:'small muted',style:'margin-top:12px;text-align:center',text:'גרסה '+VERSION+(inClaude?' · בתוך Claude':' · גרסת Chrome')})]);
     return;
   }
-  const titles={profile:prof?'ההגדרות של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',kstage:'השלב בשיעורי הילדים',read:'קריאה',tutor:'המורה שלי',key:'חיבור המורה',sound:'בדיקת קול ומיקרופון',voice:'מהירות הדיבור',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
-  shell({title:titles[page],back:from==='who'?()=>goTab(tab):(from==='profile'||['daily','hehelp','level','del','kstage','read'].includes(page))?()=>settingsScreen('profile'):menu,mode:'none'});
+  const titles={profile:prof?'ההגדרות של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',kstage:'השלב בשיעורי הילדים',stt:'זיהוי הדיבור',pause:'זמן לחשוב באמצע משפט',read:'קריאה',tutor:'המורה שלי',key:'חיבור המורה',sound:'בדיקת קול ומיקרופון',voice:'מהירות הדיבור',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
+  shell({title:titles[page],back:from==='who'?()=>goTab(tab):(from==='profile'||['daily','hehelp','level','del','kstage','read','stt','pause'].includes(page))?()=>settingsScreen('profile'):menu,mode:'none'});
   if(page==='profile'&&prof){
     const row=(e,t,sub,go,cls)=>el('button',{class:'item set-row'+(cls?' '+cls:''),'data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),icon('left'));
     const I=ACC_INFO[TUTOR.accent]||ACC_INFO.us;
@@ -1564,6 +1616,8 @@ function settingsScreen(page,from){
       row('🔊','מהירות הדיבור',{0.8:'איטי',0.9:'קצת איטי',1:'רגיל',1.1:'מהיר'}[prof.rate]||'לפי הרמה והגיל',()=>settingsScreen('voice','profile')),
       row('✏️','תיקונים בזמן שיחה',{all:'כל טעות',important:'רק חשובות',none:'רק בסוף'}[corrMode()],()=>settingsScreen('corr','profile')),
       row('🎭','הדמות בשיחה',({big:'גדולה',small:'קטנה',off:'מוסתרת'}[pref('avatar')]||'גדולה')+' · '+(pref('face3d')==='off'?'ציור':'תלת־ממד כשיש'),()=>settingsScreen('avatar','profile')),
+      row('🎙️','זיהוי הדיבור',pref('stt')==='gemini'?'Gemini: מדויק יותר בשמות ובמבטא':'הטלפון: מהיר, רואים את המילים תוך כדי',()=>settingsScreen('stt')),
+      row('⏳','זמן לחשוב באמצע משפט',(pauseMs()/1000).toLocaleString('he')+' שניות של שקט ואז נשלח',()=>settingsScreen('pause')),
       row('🇮🇱','עזרה בעברית',{more:'תמיד להציג תרגום',less:'בלי תרגום מראש'}[prof.heHelp]||'לפי הרמה',()=>settingsScreen('hehelp')),
       row('🗑️','מחיקת הפרופיל','מוחק את ההתקדמות של '+prof.name,()=>settingsScreen('del'),'danger-row')),
       el('p',{class:'small muted',style:'margin-top:14px',text:'ההגדרות כאן שייכות רק ל'+prof.name+'. לכל בן משפחה יש הגדרות משלו.'})]);return}
@@ -1573,6 +1627,12 @@ function settingsScreen(page,from){
   if(page==='read'&&prof){show([el('p',{class:'wiz-sub',text:'לילד שעוד לא קורא, ההוראות נאמרות בקול בעברית והמילים באנגלית מוסתרות עד השלבים המתקדמים.'}),
       seg('קריאה',[[1,'🖼️','עוד לא קורא','תמונות וקול בלבד'],[0,'📖','קורא','מוצגות גם המילים']],()=>noRead()?1:0,async v=>{prof.noRead=!!v;await save()}),
       !hasHe()&&el('div',{class:'note',text:'בטלפון הזה לא נמצא קול בעברית, אז את ההוראות בעברית כדאי שמבוגר יקרא. אפשר להוסיף קול עברית בהגדרות הטלפון, בהמרת טקסט לדיבור של Google.'})]);return}
+  if(page==='pause'&&prof){show([el('p',{class:'wiz-sub',text:'כמה שניות של שקט ההקלטה מחכה לפני שהיא שולחת. אפשר תמיד ללחוץ "סיימתי לדבר" כדי לשלוח מיד.'}),
+      seg('זמן לחשוב',[[0,'🧭','לפי הגיל והרמה','עכשיו: '+((()=>{const x=prof.pause;prof.pause=0;const v=pauseMs();prof.pause=x;return v})()/1000)+' שניות'],[1300,'⚡','קצר','1.3 שניות'],[2000,'🙂','רגיל','2 שניות'],[3000,'🤔','ארוך','3 שניות'],[4500,'🐢','ארוך מאוד','4.5 שניות']],()=>+(prof.pause||0),async v=>{prof.pause=v||undefined;await save()})]);return}
+  if(page==='stt'&&prof){const can=!!settings.key&&!sampleFn;show([el('p',{class:'wiz-sub',text:'מי הופך את מה שאומרים לטקסט'}),
+      seg('זיהוי הדיבור',[['phone','📱','הזיהוי של הטלפון','מהיר, רואים את המילים תוך כדי דיבור. לפעמים טועה בשמות ישראליים'],['gemini','✨','Gemini','מדויק יותר בשמות, במקומות ובמבטא ישראלי. לוקח עוד כ־2 עד 4 שניות']],()=>pref('stt')==='gemini'?'gemini':'phone',v=>setPref('stt',v)),
+      !can&&el('div',{class:'note',text:sampleFn?'בתוך אפליקציית Claude הזיהוי הוא של Claude, אז ההגדרה הזו לא משנה כאן.':'כדי להשתמש ב־Gemini צריך קודם לחבר מפתח Gemini בהגדרות הכלליות.'}),
+      el('p',{class:'small muted',text:'בכל מקרה, אם נכתב משהו שלא אמרת, לוחצים על "לא מה שאמרתי?" מתחת להודעה שלך, מתקנים, והמורה עונה מחדש.'})]);return}
   if(page==='daily'&&prof){show([el('p',{class:'wiz-sub',text:'כמה זמן ביום '+prof.name+' רוצה לתרגל'}),seg('יעד',DAILY_OPTS,()=>+(prof.daily||15),async v=>{prof.daily=v;await save()})]);return}
   if(page==='hehelp'&&prof){show([el('p',{class:'wiz-sub',text:'האם להציג תרגום לעברית בשיחות מראש. תמיד אפשר לפתוח אותו בכפתור "תרגום".'}),seg('עזרה בעברית',[['auto','🧭','לפי הרמה','תרגום ברמות A1 ו־A2 ולילדים צעירים'],['more','🇮🇱','תמיד להציג תרגום','הכי נוח בהתחלה'],['less','🇬🇧','בלי תרגום מראש','רק כשלוחצים']],()=>prof.heHelp||'auto',async v=>{prof.heHelp=v==='auto'?null:v;await save()})]);return}
   if(page==='level'&&prof){show([el('p',{class:'wiz-sub',text:'הרמה עולה מעצמה כשהשיחות מראות התקדמות. אפשר גם לבדוק עכשיו או לבחור ידנית.'}),
