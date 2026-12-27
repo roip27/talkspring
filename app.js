@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.19.7';
+const VERSION='3.19.8';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -205,7 +205,8 @@ const PICFOR=new Map(),PICURL=new Map();
 function picURL(id){if(!PICURL.has(id))PICURL.set(id,livePicBlob({id}).then(b=>b?URL.createObjectURL(b):(PICURL.delete(id),null),()=>{PICURL.delete(id);return null}));return PICURL.get(id)}
 function liveMark(){for(const c of LIVE){if(!liveEntry(modelsMan,c.id)||!liveEntry(modelsMan,c.id).pic)continue;PICFOR.set(c.av,c.id);if(c.id==='maya')PICFOR.set(MAYA.av,'maya');
   const t=TUTORS.find(x=>x.id===c.id);if(t)PICFOR.set(t.av,c.id);const k=CAST.find(x=>x.id===c.id);if(k)PICFOR.set(k.av,c.id)}}
-const liveTutor=t=>{t=t||TUTOR;return t&&LIVE.find(c=>c.id===t.id&&liveEntry(modelsMan,c.id))};
+const liveFor=()=>{const kid=typeof prof!=='undefined'&&prof&&ageGroup(prof.age)==='kid';return LIVE.filter(c=>kid?c.kids:!c.kidsOnly)};
+const liveTutor=t=>{t=t||TUTOR;return t&&liveFor().find(c=>c.id===t.id&&liveEntry(modelsMan,c.id))};
 function liveEntry(man,id){if(!man)return null;const c=(man.chars||[]).find(x=>x.id===id);if(c&&c.file)return c;return id==='maya'?man.maya:null}
 modelsInfo().then(liveFrom);
 async function mayaBlob(id,onp){id=id||'maya';onp=onp||(()=>{});const rec=await MayaStore.get(id);const man=await modelsInfo();const m=liveEntry(man,id);
@@ -919,7 +920,7 @@ function practiceTab(){
   tab='practice';shell({title:'תרגול חופשי',back:home});
   const groups=[
     ['לדבר',[
-      ...(ageGroup(prof&&prof.age)==='kid'?[]:[LIVE.length>1?{e:'✨',c:'c3',t:'שיחת וידאו עם מורה חי',d:LIVE.map(c=>c.he||c.n).join(', ')+' · תלת־ממד וקול AI',go:pickCast}:{e:'✨',c:'c3',t:'שיחת וידאו עם מאיה',d:'תלת־ממד חי וקול AI · חדש',go:startMaya}]),
+      ...(!liveFor().length?[]:[liveFor().length>1||liveFor()[0].id!=='maya'?{e:'✨',c:'c3',t:'שיחת וידאו עם מורה חי',d:liveFor().map(c=>c.he||c.n).join(', ')+' · תלת־ממד וקול AI',go:pickCast}:{e:'✨',c:'c3',t:'שיחת וידאו עם מאיה',d:'תלת־ממד חי וקול AI · חדש',go:startMaya}]),
       {e:'🎥',c:'c4',t:'שיחת וידאו',d:'30 דמויות, ומאיה ראשונה',go:pickCast},
       {e:'💬',c:'c1',t:'שיחה חופשית',d:'על כל נושא',go:()=>startConv('chat')},
       {e:'📞',c:'c2',t:'שיחת טלפון',d:'רק קול',go:()=>startConv('call')},
@@ -1274,13 +1275,13 @@ async function livePicBlob(c){const man=await modelsInfo();const e=liveEntry(man
   const L=await import('./lock.js?v='+VERSION);const b=new Blob([await L.open(await r.arrayBuffer(),settings.famCode,man.fam)],{type:'image/jpeg'});
   try{await MayaStore.put(b,{src:'pic',v:pic.v},'pic-'+c.id)}catch{}return b}
 function livePic(c){PICFOR.set(c.av,c.id);return avatar(c.av,'sm')}
-const replacedByLive=c=>LIVE.some(l=>l.id!=='maya'&&(l.replaces===c.id||l.id===c.id||String(l.n).toLowerCase()===String(c.n).toLowerCase()));
+const replacedByLive=c=>liveFor().some(l=>l.id!=='maya'&&(l.replaces===c.id||l.id===c.id||String(l.n).toLowerCase()===String(c.n).toLowerCase()));
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
   const age=prof&&prof.age;let list=CAST.filter(c=>!replacedByLive(c));
   if(ageGroup(age)==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
   show([el('p',{class:'wiz-sub',text:'בוחרים עם מי לדבר. כל דמות מדברת אחרת ומספרת על החיים שלה.'}),
-    el('div',{class:'cast'},(ageGroup(age)==='kid'?[]:LIVE.map(c=>el('button',{class:'cast-card maya-card','data-noic':'1',onclick:()=>startLive(c)},livePic(c),el('b',{text:c.n+' ✨'}),el('small',{text:c.role||'מורה לאנגלית'}),el('small',{class:'live-tag',text:'✨ תלת־ממד חי'}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]||'🇺🇸'})))).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))))]);
+    el('div',{class:'cast'},(liveFor().map(c=>el('button',{class:'cast-card maya-card','data-noic':'1',onclick:()=>startLive(c)},livePic(c),el('b',{text:c.n+' ✨'}),el('small',{text:c.role||'מורה לאנגלית'}),el('small',{class:'live-tag',text:'✨ תלת־ממד חי'}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]||'🇺🇸'})))).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))))]);
 }
 function scrollDown(){requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
 function renderTurn(t){
