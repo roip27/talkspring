@@ -1,0 +1,47 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TalkSpring · נעילת דמות</title>
+<style>
+:root{--bg:#f7f5ff;--card:#fff;--ink:#1f1937;--muted:#5b5475;--pri:#6d28d9;--ok:#047857;--bad:#b91c1c;--line:#e4defa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Arial,sans-serif;line-height:1.55}
+.wrap{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:22px;margin:6px 0 4px}p{margin:0 0 12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+label{display:block;font-weight:700;margin:10px 0 6px}
+input[type=password],input[type=text]{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font:inherit;font-size:16px}
+input[type=file]{width:100%;min-height:48px;font:inherit}
+button{min-height:48px;border:0;border-radius:12px;padding:0 18px;font:inherit;font-weight:800;background:var(--pri);color:#fff;cursor:pointer;margin-top:14px;width:100%}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
+.msg{margin-top:12px;font-weight:700}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.small{font-size:14px;color:var(--muted)}
+</style></head><body><div class="wrap">
+<h1>🔒 נעילת קובץ דמות</h1>
+<p>הדף נועל את קובץ הדמות עם קוד משפחה שאתם בוחרים. הנעילה קורית כאן במכשיר, והקוד לא נשלח לשום מקום.</p>
+<div class="card">
+<label for="f">1. קובץ הדמות (‎.glb‎)</label>
+<input type="file" id="f" accept=".glb,model/gltf-binary">
+<label for="c1">2. קוד משפחה (לפחות 8 תווים)</label>
+<input type="password" id="c1" autocomplete="new-password" aria-describedby="hint">
+<label for="c2">3. אותו קוד שוב</label>
+<input type="password" id="c2" autocomplete="new-password">
+<p class="small" id="hint">את אותו קוד תקלידו פעם אחת בהגדרות של TalkSpring בכל מכשיר. כדאי לבחור משהו שקל לזכור וקשה לנחש.</p>
+<button id="go" disabled>לנעול ולהוריד</button>
+<div class="msg" id="out" role="status" aria-live="polite"></div>
+</div></div>
+<script type="module">
+import {lock,unlock} from '../lock.js?v=1';
+const $=id=>document.getElementById(id),out=$('out');
+function check(){const ok=$('f').files.length&&$('c1').value.length>=8&&$('c1').value===$('c2').value;$('go').disabled=!ok;
+  out.className='msg';out.textContent=$('c2').value&&$('c1').value!==$('c2').value?'שני הקודים לא זהים':'';if(out.textContent)out.classList.add('bad')}
+['f','c1','c2'].forEach(id=>$(id).addEventListener('input',check));$('f').addEventListener('change',check);
+$('go').onclick=async()=>{const f=$('f').files[0],code=$('c1').value;$('go').disabled=true;out.className='msg';out.textContent='נועל…';
+ try{const bytes=new Uint8Array(await f.arrayBuffer());
+  if(String.fromCharCode(...bytes.slice(0,4))!=='glTF')throw new Error('זה לא קובץ דמות (‎.glb‎)');
+  const enc=await lock(bytes,code);const back=await unlock(enc,code);
+  if(back.length!==bytes.length)throw new Error('בדיקת הפתיחה נכשלה');
+  const name=f.name.replace(/\.glb$/i,'')+'.lock';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([enc],{type:'application/octet-stream'}));a.download=name;document.body.append(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  out.classList.add('ok');out.textContent='✓ הקובץ '+name+' ירד. אפשר לשלוח אותו ל־Claude, והקוד נשאר רק אצלכם.';$('c1').value=$('c2').value=''}
+ catch(e){out.classList.add('bad');out.textContent='לא הצלחתי לנעול: '+(e.message||e.code||e);$('go').disabled=false}};
+</script></body></html>

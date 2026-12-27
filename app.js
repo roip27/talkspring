@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.15.1';
+const VERSION='3.16.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -185,7 +185,7 @@ const SKIN=['#f9d9c2','#f2c9a5','#e0ac69','#c68642','#a86b3c','#8d5524','#6b3e1f
 const MAYA={id:'maya',n:'Maya',he:'מאיה',role:'מורה לאנגלית · פיילוט',acc:'us',g:'f',age:'young',maya:true,d:'Maya, 29, a warm and patient English teacher from San Diego who loves helping people feel confident speaking English',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#9a3412',style:'long',shirt:'#f8fafc',eyes:'#4d7c0f'}};
 const MayaStore={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{const r=indexedDB.open('talkspring-models',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
   async get(){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('m').objectStore('m').get('maya');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch{return null}},
-  async put(blob){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('m','readwrite');t.objectStore('m').put({blob,size:blob.size,at:Date.now()},'maya');t.oncomplete=res;t.onerror=()=>rej(t.error)})},
+  async put(blob,meta){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('m','readwrite');t.objectStore('m').put(Object.assign({blob,size:blob.size,at:Date.now(),src:'file'},meta||{}),'maya');t.oncomplete=res;t.onerror=()=>rej(t.error)})},
   async del(){try{const db=await this.open();return new Promise(res=>{const t=db.transaction('m','readwrite');t.objectStore('m').delete('maya');t.oncomplete=res;t.onerror=res})}catch{}}};
 let mayaHas=null;MayaStore.get().then(r=>{mayaHas=!!r}).catch(()=>{mayaHas=false});
 function pickMayaFile(given){return new Promise(res=>{const inp=given||el('input',{type:'file',accept:'.glb,model/gltf-binary',style:'display:none'});if(!given)document.body.append(inp);
@@ -193,7 +193,21 @@ function pickMayaFile(given){return new Promise(res=>{const inp=given||el('input
     try{const head=new Uint8Array(await f.slice(0,4).arrayBuffer());if(String.fromCharCode(...head)!=='glTF'){toast('זה לא קובץ דמות. צריך לבחור את הקובץ maya.glb',6000);return res(false)}
       await MayaStore.put(f);mayaHas=true;toast('הדמות של מאיה נשמרה בטלפון ✓');res(true)}catch(e){toast('לא הצלחתי לשמור את הקובץ: '+(e&&e.message||e),6000);res(false)}};
   if(!given)inp.click()})}
-async function startMaya(){mayaCtx();if(!(mayaHas||await MayaStore.get())){const ok=await pickMayaFile();if(!ok)return}startConv('video',{char:MAYA})}
+/* locked model on the site: opened with the family code typed once on each device */
+let modelsMan;async function modelsInfo(){if(modelsMan!==undefined)return modelsMan;try{const r=await fetch('./avatars/'+(/[?&]models=test\b/.test(location.search)?'models-test':'models')+'.json?t='+Date.now(),{cache:'no-store'});modelsMan=r.ok?await r.json():null}catch{modelsMan=null}return modelsMan}
+async function mayaBlob(){const rec=await MayaStore.get();const man=await modelsInfo();const m=man&&man.maya;
+  if(rec&&(rec.src!=='lock'||!m||rec.v===m.v))return rec.blob;
+  if(!m)return rec?rec.blob:null;
+  const code=settings.famCode;if(!code)throw {code:'nocode'};
+  const r=await fetch('./'+m.file+'?v='+m.v,{cache:'no-store'});if(!r.ok)throw {code:'fetch'};
+  const L=await import('./lock.js?v='+VERSION);const bytes=await L.unlock(await r.arrayBuffer(),code);
+  const blob=new Blob([bytes],{type:'model/gltf-binary'});try{await MayaStore.put(blob,{src:'lock',v:m.v})}catch{}mayaHas=true;return blob}
+async function startMaya(){mayaCtx();const man=await modelsInfo();
+  if(!(mayaHas||await MayaStore.get())){
+    if(man&&man.maya){if(!settings.famCode){toast('כדי לפתוח את מאיה צריך להקליד פעם אחת את קוד המשפחה',6000);return openAvatarSettings()}}
+    else{const ok=await pickMayaFile();if(!ok)return}}
+  startConv('video',{char:MAYA})}
+function openAvatarSettings(){try{settingsScreen('avatar')}catch{try{settingsScreen()}catch{}}}
 let MCTX=null;function mayaCtx(){try{if(!MCTX)MCTX=new (window.AudioContext||window.webkitAudioContext)();if(MCTX.state==='suspended')MCTX.resume()}catch{}return MCTX}
 const CAST=[
  {id:'mia',n:'Mia',he:'מיה',role:'בריסטה בסיאטל',acc:'us',g:'f',age:'young',d:'Mia, 24, a cheerful barista in Seattle who loves indie music, rainy days and latte art',av:{bg:'#fde68a',skin:SKIN[1],hair:'#7c2d12',style:'bun',shirt:'#047857',eyes:'#3f6212',freckles:1,earrings:'#fbbf24'}},
@@ -498,8 +512,8 @@ let MY=null,myLive=false;
 function mountMaya(slot){
   const myConv=conv;const box=el('div',{class:'vc-3d maya3d'});
   slot.classList.add('loading3d');const fail=m=>{if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
-  MayaStore.get().then(rec=>{if(!rec){fail('קובץ הדמות של מאיה לא נמצא בטלפון. אפשר לטעון אותו בהגדרות ← הדמות בשיחה');throw 0}
-    const url=URL.createObjectURL(rec.blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
+  mayaBlob().catch(e=>{fail(e&&e.code==='badcode'?'קוד המשפחה לא פותח את מאיה. אפשר לבדוק אותו בהגדרות ← הדמות בשיחה':e&&e.code==='nocode'?'צריך להקליד את קוד המשפחה בהגדרות ← הדמות בשיחה':'');throw e&&e.code?0:e}).then(blob=>{if(!blob){fail('קובץ הדמות של מאיה לא נמצא. אפשר לטעון אותו בהגדרות ← הדמות בשיחה');throw 0}
+    const url=URL.createObjectURL(blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
       return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
    .then(()=>{if(conv!==myConv||!slot.isConnected){MY.destroy();MY=null;return}
      slot.replaceChildren(box);box.append(el('a',{class:'maya-credit',href:'https://avaturn.me',target:'_blank',rel:'noopener',text:'Avatar: Avaturn (modified)'}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
@@ -1174,9 +1188,18 @@ function updateVideo(){
   else if(conv.pending&&conv.pending.type==='retry'&&!typing){const P=conv.pending,tw=P.turn,tg=(tw.diff||diffWords('',P.target)).target;
     fx.append(el('div',{class:'fix vc-fix'},el('div',{class:'small corr-lab',text:'✏️ המשפט הנכון:'}),marked(tg,'isNew','add'),el('div',{class:'small',text:(tw.fix&&tw.fix.explain_he)||''}),retryNote(tw)))}
 }
-function mayaRow(){const st=el('span',{class:'small',text:'בודק…'});const box=el('div',{class:'card maya-set'},el('b',{text:'מאיה ✨ · דמות פיילוט'}),el('p',{class:'small',text:'דמות תלת־ממד חיה עם קול AI של Gemini, בשיחת וידאו. קובץ הדמות נשמר רק בטלפון הזה.'}),st,
+function mayaRow(){const st=el('span',{class:'small',text:'בודק…'});
+  const code=el('input',{type:'password',id:'famCode',autocomplete:'off',value:settings.famCode||'',placeholder:'הקוד שבחרתם',dir:'auto'});
+  const cst=el('p',{class:'small',role:'status','aria-live':'polite'});
+  const saveCode=el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{settings.famCode=code.value.trim();saveSettings();modelsMan=undefined;
+    if(!settings.famCode){cst.textContent='הקוד נמחק מהמכשיר';return}
+    const man=await modelsInfo();if(!(man&&man.maya)){cst.textContent='✓ הקוד נשמר במכשיר. מאיה הנעולה עוד לא עלתה לאתר.';return}
+    cst.textContent='פותח את מאיה…';const rec=await MayaStore.get();if(rec&&rec.src==='lock')await MayaStore.del();
+    try{await mayaBlob();cst.textContent='✓ הקוד נכון, מאיה מוכנה בשיחת הווידאו';upd()}catch(e){cst.textContent=e&&e.code==='badcode'?'הקוד הזה לא פותח את מאיה. כדאי לבדוק אותו ולנסות שוב.':'לא הצלחתי להוריד את מאיה. כדאי לבדוק את החיבור ולנסות שוב.'}}},'💾 שמירת הקוד');
+  const box=el('div',{class:'card maya-set'},el('b',{text:'מאיה ✨ · דמות פיילוט'}),el('p',{class:'small',text:'דמות תלת־ממד חיה עם קול AI של Gemini, בשיחת וידאו.'}),
+    el('label',{for:'famCode',class:'small',style:'display:block;font-weight:700;margin-top:6px'},'🔑 קוד המשפחה'),el('div',{class:'row',style:'gap:8px;align-items:center'},code,saveCode),cst,st,
   el('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},(()=>{const inp=el('input',{type:'file',accept:'.glb,model/gltf-binary',class:'maya-file',id:'mayaFile','aria-label':'קובץ הדמות של מאיה'});const lab=el('label',{class:'ghost small btnlike',for:'mayaFile'},'📂 לטעון או להחליף את קובץ הדמות',inp);const arm=()=>pickMayaFile(inp).then(ok=>{if(ok)upd();arm()});arm();return lab})(),el('button',{class:'ghost small','data-noic':'1',onclick:async()=>{await MayaStore.del();mayaHas=false;upd()}},'🗑️ להסיר')));
-  const upd=()=>MayaStore.get().then(r=>{st.textContent=r?'✓ קובץ הדמות שמור ('+(r.size/1048576).toFixed(1)+'MB)':'עוד לא נטען קובץ דמות'});upd();return box}
+  const upd=()=>MayaStore.get().then(r=>{st.textContent=r?(r.src==='lock'?'✓ מאיה נפתחה עם קוד המשפחה ונשמרה במכשיר':'✓ קובץ הדמות שמור ('+(r.size/1048576).toFixed(1)+'MB)'):'מאיה עוד לא נפתחה במכשיר הזה'});upd();return box}
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
   const age=prof&&prof.age;let list=[...CAST];
