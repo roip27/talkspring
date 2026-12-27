@@ -12,7 +12,7 @@ const man=await (await fetch('../avatars/'+(q.get('models')||'models')+'.json?t=
 const c=(man.chars||[]).find(x=>x.id===id);log('teacher '+id+' '+(c?c.file:'?'));
 let t0=performance.now();const r=await fetch('../'+c.file+'?v='+c.v,{cache:'no-store'});const buf=await r.arrayBuffer();__R.fetchMs=Math.round(performance.now()-t0);__R.size=buf.byteLength;
 t0=performance.now();let bytes;try{bytes=await L.open(buf,code,man.fam)}catch(e){log('open failed '+(e.code||e));__R.err=e.code||String(e);throw e}__R.openMs=Math.round(performance.now()-t0);log('opened '+bytes.length);
-const T=await import('../live3d.js?v=lab3');t0=performance.now();await T.mount(document.getElementById('st'),{blob:new Blob([bytes],{type:'text/html'})});__R.mountMs=Math.round(performance.now()-t0);log('mounted '+__R.mountMs+'ms');
+const T=await import('../live3d.js?v=lab4');window.__T=T;t0=performance.now();await T.mount(document.getElementById('st'),{blob:new Blob([bytes],{type:'text/html'})});__R.mountMs=Math.round(performance.now()-t0);log('mounted '+__R.mountMs+'ms');
 const K=await import('../ktts.js?v=lab3');const ctx=new AudioContext();t0=performance.now();await K.load();await K.warm(c.voice);__R.voiceMs=Math.round(performance.now()-t0);log('voice '+K.config().device+' '+__R.voiceMs+'ms');
 window.__say=async(text)=>{text=text||document.getElementById('tx').value;if(ctx.state!=='running')await ctx.resume();const parts=K.chunks(text);const s=performance.now();let first=0;
   let next=K.speakBuffer(ctx,parts[0],{voice:c.voice});for(let i=0;i<parts.length;i++){const b=await next;if(!i)first=Math.round(performance.now()-s);next=i+1<parts.length?K.speakBuffer(ctx,parts[i+1],{voice:c.voice}):null;if(next){const nt=parts[i+1];next.then(x=>T.prep(nt,x))}
