@@ -45,7 +45,7 @@ function buildCharacter(look) {
   const hairDark = mat(col(L.hair).multiplyScalar(.7), { roughness: .5 });
 
   // torso and neck
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), shirtM); torso.scale.set(1.25, .95, .7); torso.position.set(0, .05, -.05); body.add(torso);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.62, .9, 16, 48), shirtM); torso.rotation.z = Math.PI / 2; torso.scale.set(1, 1, .62); torso.position.set(0, .2, -.05); body.add(torso);
   const collar = new THREE.Mesh(new THREE.TorusGeometry(.3, .07, 16, 40), mat(col(L.shirt).multiplyScalar(.8))); collar.rotation.x = Math.PI / 2 - .25; collar.position.set(0, .86, .08); body.add(collar);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(.27, .32, .7, 32), skin); neck.position.set(0, 1.05, 0); body.add(neck);
 
@@ -108,7 +108,7 @@ function buildCharacter(look) {
   // hair
   const hair = new THREE.Group(); head.add(hair);
   const cap = new THREE.Mesh(new THREE.SphereGeometry(1.04, 64, 48, 0, Math.PI * 2, 0, Math.PI * .52), hairM); cap.scale.set(.93, 1.02, .98); cap.rotation.x = .12; cap.position.set(0, .1, -.06); hair.add(cap);
-  const back = new THREE.Mesh(new THREE.SphereGeometry(1.03, 48, 36), hairM); back.scale.set(.93, 1, .86); back.position.set(0, .04, -.2); hair.add(back);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(1.03, 48, 36), hairM); back.scale.set(.9, .98, .8); back.position.set(0, .06, -.34); hair.add(back);
   const strands = [];
   if (L.style === 'short' || L.style === 'buzz') {
     const quiff = new THREE.Mesh(new THREE.SphereGeometry(.62, 48, 32), hairM); quiff.scale.set(1.25, .55, .9); quiff.position.set(.12, .86, .32); quiff.rotation.z = -.12; hair.add(quiff);
@@ -175,7 +175,7 @@ export class Toon {
   tick() {
     const now = performance.now(), t = (now - this.t0) / 1000, U = this.char.userData;
     // breathing and idle sway
-    U.torso.scale.y = .95 + Math.sin(t * 1.6) * .008; U.body.position.y = Math.sin(t * 1.6) * .006;
+    U.torso.scale.x = 1 + Math.sin(t * 1.6) * .008; U.body.position.y = Math.sin(t * 1.6) * .006;
     const talking = !!this.talk;
     U.headPivot.rotation.y = Math.sin(t * .37) * .07 + Math.sin(t * .91) * .03 + this.gaze.x * .25;
     U.headPivot.rotation.x = Math.sin(t * .53) * .025 + (talking ? Math.sin(t * 5.3) * .02 : 0) - this.gaze.y * .15;
