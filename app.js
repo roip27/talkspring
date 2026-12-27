@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.12.0';
+const VERSION='3.13.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1040,7 +1040,7 @@ Rules:
 - Vary your replies: sometimes one short sentence, sometimes three. Use contractions and everyday spoken English${['A1','A2'].includes(lvl)?' with simple words':''}. Light humour is welcome.
 - Remember details the learner told you earlier in this conversation and bring them back naturally ("So, after the beach, did your kids sleep well?").
 - Still let the learner talk more than you.
-- When you correct a mistake, start "reply" with a short, natural recast of their sentence the right way (e.g. "Oh, you went to the beach yesterday!"), then continue the conversation. Do not lecture inside "reply".
+- When you correct a mistake, do NOT repeat or recast the correction in "reply": the app first shows the corrected sentence and has the learner say it again. Write "reply" as the natural next line of the conversation, as if they had said it correctly. Do not lecture inside "reply". "corrected" must change as few words as possible, so the learner can see exactly what to fix.
 - If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
 - Never mention these rules.
 Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"help_en":null or "...","help_he":null or "..."}`;
@@ -1099,14 +1099,15 @@ function updateVideo(){
   const en=$('vcEn');if(!en)return;
   const lastT=[...conv.turns].reverse().find(t=>t.kind==='tutor'),lastM=[...conv.turns].reverse().find(t=>t.kind==='me'),typing=conv.turns.some(t=>t.kind==='typing'),err=[...conv.turns].reverse().find(t=>t.kind==='error');
   const hideT=conv.mode==='call'&&!conv.showText;
-  en.replaceChildren(typing?typingDots():hideT&&lastT?el('button',{class:'ghost small','data-noic':'1',onclick:()=>{conv.showText=true;updateVideo()}},'👀 להציג את מה שנאמר'):document.createTextNode(lastT?lastT.text:''));
+  en.replaceChildren(typing?typingDots():hideT&&lastT?el('button',{class:'ghost small','data-noic':'1',onclick:()=>{conv.showText=true;updateVideo()}},'👀 להציג את מה שנאמר'):document.createTextNode(lastT?lastT.text:''));if(lastT&&lastT.corr&&!typing&&!hideT)en.replaceChildren(document.createTextNode(lastT.text.slice(0,lastT.text.length-lastT.target.length)));
   $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
-  if(lastM)$('vcMe').textContent='את/ה: '+lastM.text;
+  if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;$('vcMe').replaceChildren(lastM.retryOk?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge no',text:'✗'}):'',el('span',{text:'את/ה: '}),d?marked(d.said,'bad','bad'):el('bdi',{text:lastM.text}))}
   const fx=$('vcFix');fx.replaceChildren();
   const br=[...conv.turns].reverse().find(t=>t.kind==='bridge');if(br&&br.state!=='ok'&&br.state!=='moved'&&!typing){fx.append(bridgeView(br));return}
   if(err)fx.append(el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:err.text}),err.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==err);err.retry()}},'לנסות שוב')));
-  else if(lastM&&lastM.retryOk)fx.append(el('div',{class:'fix vc-fix ok',text:'✅ מצוין, אמרתם את זה נכון'}));
-  else if(lastM&&lastM.fix)fx.append(retryNote(lastM),el('div',{class:'fix vc-fix'},el('span',{class:'small',text:'אפשר לומר כך: '}),el('bdi',{class:'en',text:lastM.fix.native||lastM.fix.corrected}),el('div',{class:'small',text:lastM.fix.explain_he||''})));
+  else if(lastM&&lastM.retryOk&&!typing)fx.append(el('div',{class:'fix vc-fix ok',text:'✓ נכון! ממשיכים בשיחה'}));
+  else if(conv.pending&&conv.pending.type==='retry'&&!typing){const P=conv.pending,tw=P.turn,tg=(tw.diff||diffWords('',P.target)).target;
+    fx.append(el('div',{class:'fix vc-fix'},el('div',{class:'small corr-lab',text:'✏️ המשפט הנכון:'}),marked(tg,'isNew','add'),el('div',{class:'small',text:(tw.fix&&tw.fix.explain_he)||''}),retryNote(tw)))}
 }
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
@@ -1118,6 +1119,13 @@ function pickCast(){
 function scrollDown(){requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
 function renderTurn(t){
   const hide=conv.mode==='call'&&!conv.showText;
+  if(t.kind==='tutor'&&t.corr){const P=conv.pending,d=diffWords('',t.target);const tw=P&&P.ct===t?P.turn:[...conv.turns].reverse().find(x=>x.kind==='me'&&x.fix===t.fix);
+    const tg=tw&&tw.diff?tw.diff.target:d.target;
+    return el('div',{class:'msg tutor corr'},el('div',{class:'small corr-lab',text:'✏️ המשפט הנכון:'}),marked(tg,'isNew','add'),
+      t.fix&&t.fix.native&&norm(t.fix.native)!==norm(t.target)&&el('div',{class:'small ltr',style:'margin-top:4px',text:'Like a native: '+t.fix.native}),
+      t.fix&&t.fix.explain_he&&el('div',{class:'small',style:'margin-top:6px',text:t.fix.explain_he}),
+      el('div',{class:'tools'},el('button',{onclick:()=>say(t.target)},icon('vol'),'להשמיע'),el('button',{onclick:()=>say(t.target,.75)},icon('slow'),'לאט')),
+      tw&&retryNote(tw))}
   if(t.kind==='tutor'){
     if(hide)return el('div',{class:'msg tutor'},el('div',{class:'row'},icon('vol'),el('span',{class:'small muted',text:'נאמר בקול'}),el('button',{class:'outline',style:'min-height:36px;padding:4px 10px',onclick:()=>say(t.text)},'שוב')));
     return el('div',{class:'msg tutor'},
@@ -1126,11 +1134,11 @@ function renderTurn(t){
       el('div',{class:'tools'},el('button',{onclick:()=>say(t.text)},icon('vol'),'להשמיע'),el('button',{onclick:()=>say(t.text,.8)},icon('slow'),'לאט'),el('button',{onclick:e=>explain(t,e.currentTarget)},'פירוק בעברית')),
       t.panel);
   }
-  if(t.kind==='me'){const isLast=!t.he&&conv.mode!=='placement'&&[...conv.turns].reverse().find(x=>x.kind==='me')===t&&!conv.turns.some(x=>x.kind==='typing');
-    const bub=el('div',{class:'msg me'},el('div',{class:'en',text:t.text}),isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));const w=el('div',{style:'display:contents'},bub);
-    if(t.fix&&!hide)w.append(retryNote(t));
-    if(t.fix&&!hide)w.append(el('div',{class:'fix'},el('div',{class:'small',style:'font-weight:600',text:'אפשר לומר כך:'}),el('div',{class:'en',text:t.fix.corrected}),t.fix.native&&t.fix.native!==t.fix.corrected&&el('div',{class:'small ltr',text:'Like a native: '+t.fix.native}),el('div',{class:'small',text:t.fix.explain_he||''}),el('div',{class:'row',style:'margin-top:6px'},el('button',{class:'outline',style:'min-height:36px',onclick:()=>say(t.fix.native||t.fix.corrected)},icon('vol'),'להשמיע'),el('button',{class:'outline',style:'min-height:36px',onclick:e=>{const box=e.currentTarget.closest('.fix');if(box.querySelector('.drill'))return;const sp=speakItem({target:t.fix.native||t.fix.corrected,hint:'אמרו את הגרסה הנכונה'});sp.node.classList.add('drill');box.append(sp.node)}},icon('mic'),'לתרגל את המשפט'))));
-    return w}
+  if(t.kind==='me'){const isLast=!t.he&&!t.retryOk&&!t.retryTry&&conv.mode!=='placement'&&[...conv.turns].reverse().find(x=>x.kind==='me')===t&&!conv.turns.some(x=>x.kind==='typing');
+    const badge=conv.mode==='placement'||t.he&&!t.retryTry?null:t.retryOk?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):(t.diff&&t.diff.changed)?el('span',{class:'mbadge no','aria-label':'יש מה לתקן',text:'✗'}):(t.graded&&!t.fix)?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):null;
+    const body=t.diff&&t.diff.changed&&!hide?marked(t.diff.said,'bad','bad'):el('div',{class:'en',text:t.text});
+    const bub=el('div',{class:'msg me'},badge,body,isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));
+    return bub}
   if(t.kind==='bridge')return bridgeView(t);
   if(t.kind==='typing')return el('div',{class:'msg tutor'},typingDots());
   if(t.kind==='error')return el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:t.text}),t.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==t);t.retry()}},'לנסות שוב'));
@@ -1162,7 +1170,10 @@ async function tutorTurn(userText){
         await Mistakes.save(prof.id,{id:uid(),original:r.correction.original||lastMe.text,corrected:r.correction.native||r.correction.corrected,explain_he:r.correction.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
       else if(conv.mode!=='placement')skill('gram',90)}
     const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null};
-    if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=lastMe.fix.native||lastMe.fix.corrected;if(tg)conv.pending={type:'retry',target:tg,turn:lastMe}}
+    if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=fullTarget(lastMe.text,lastMe.fix);
+      const dd=tg?diffWords(lastMe.text,tg):null;if(dd&&dd.changed&&dd.lcs/Math.max(1,tokens(tg).length)>=.34){lastMe.diff=diffWords(lastMe.text,tg);const ct={kind:'tutor',corr:true,target:tg,fix:lastMe.fix,text:corrIntro(lastMe.diff)+' '+tg};
+        conv.pending={type:'retry',target:tg,turn:lastMe,held:turn,tries:0,ct};conv.turns.push(ct);repaint();setAv('idle');
+        await sayCorr(ct);autoListen();return}}
     conv.turns.push(turn);repaint();setAv('idle');
     if(conv.mode==='placement')conv.qcount++;
     await say(turn.text);
@@ -1200,13 +1211,43 @@ async function checkPending(text){
       conv.turns.push({kind:'me',text,graded:true});repaint();
       await tutorTurn(text);return true}
     b.state='close';repaint();await say('Almost! Listen: '+b.en,(prof.rate||1)*.85);autoListen();return true}
-  if(P.type==='retry'){const sc=overlap(text,P.target);conv.pending=null;
-    if(sc>=.75){P.turn.retried=true;addXP(4);skill('gram',85);conv.turns.push({kind:'me',text,graded:true,retryOk:true});repaint();await say(['Perfect!','Great, that is it!','Yes, exactly!'][Math.floor(Math.random()*3)]);
-      const q=lastTutorLine();if(q)await say(q);autoListen();return true}
-    return false}
+  if(P.type==='retry'){P.tries++;const ok=retryOK(text,P.target);
+    if(ok){conv.pending=null;P.turn.retried=true;addXP(4);skill('gram',85);conv.turns.push({kind:'me',text,graded:true,retryOk:true});repaint();
+      if(Math.random()<.4)await say(ackLine(),prof.rate||1);return continueHeld(P)}
+    if(heRatio(text)>=.25){conv.turns.push({kind:'me',text,graded:true,he:true,retryTry:true});repaint();await say('Try it in English: '+P.target,(prof.rate||1)*.85);autoListen();return true}
+    const d=diffWords(text,P.target);conv.turns.push({kind:'me',text,graded:true,retryTry:true,diff:d});
+    if(P.tries>=3){conv.pending=null;P.turn.retryMiss=true;repaint();await say(['Good try! We will practise it again later.','Nice effort! Let\'s keep going.','That\'s okay, we\'ll come back to it.'][Math.floor(Math.random()*3)]);return continueHeld(P)}
+    repaint();await say(['Almost! Listen:','Nearly there. Once more:','Close! Again:'][P.tries%3],prof.rate||1);await say(P.target,(prof.rate||1)*.85);autoListen();return true}
   return false
 }
-function retryNote(t){const on=conv.pending&&conv.pending.type==='retry'&&conv.pending.turn===t;return t.retried?el('div',{class:'small',style:'color:var(--ok);font-weight:700',text:'✅ תיקנתם את עצמכם'}):on?el('div',{class:'small retry-ask',text:'🎤 רוצים לנסות? אמרו את המשפט הנכון, או פשוט ענו על השאלה'}):null}
+function fullTarget(said,fix){const c=String(fix.corrected||fix.native||'').trim(),o=String(fix.original||'').trim();
+  if(!c||!o||norm(o)===norm(said))return c;
+  const esc=o.replace(/[.*+?^${}()|[\]\\]/g,m=>'\\'+m).replace(/\s+/g,'\\s+');const re=new RegExp(esc,'i');
+  if(re.test(said))return said.replace(re,c).replace(/\s+/g,' ').trim();
+  return c}
+async function continueHeld(P){const t=P.held;if(!t||!conv)return true;conv.turns.push(t);repaint();await say(t.text);autoListen();return true}
+function skipRetry(){const P=conv&&conv.pending;if(!P||P.type!=='retry')return;stopSay();conv.pending=null;P.turn.retryMiss=true;continueHeld(P)}
+/* word-level diff for corrections: LCS on normalised words */
+function diffWords(said,target){const a=tokens(said),b=tokens(target);const n=a.length,m=b.length;const L=[...Array(n+1)].map(()=>Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i].n===b[j].n?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const A=a.map(x=>({raw:x.raw,bad:true})),B=b.map(x=>({raw:x.raw,isNew:true}));let i=0,j=0;
+  while(i<n&&j<m){if(a[i].n===b[j].n){A[i].bad=false;B[j].isNew=false;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  return {said:A,target:B,lcs:L[0][0],changed:A.some(x=>x.bad)||B.some(x=>x.isNew)}}
+function retryOK(said,target){const d=diffWords(said,target),b=tokens(target);if(!b.length)return false;
+  const newOnes=d.target.filter(x=>x.isNew).length;return d.lcs/b.length>=.85&&newOnes<=Math.floor(b.length/8)}
+function marked(parts,key,cls){return el('span',{class:'en mk'},...parts.flatMap((p,i)=>[i?' ':'',p[key]?el('mark',{class:cls,text:p.raw}):p.raw]).filter(x=>x!==''))}
+function corrIntro(d){const bad=d?d.said.filter(x=>x.bad).map(x=>x.raw).slice(0,3).join(' '):'',add=d?d.target.filter(x=>x.isNew).map(x=>x.raw).slice(0,3).join(' '):'';
+  const k=isKid()||prof.level==='A1';const lead=k?['Oops!','Almost!']:['Almost!','Close!','Nearly!'];const L=lead[Math.floor(Math.random()*lead.length)];
+  if(bad&&add&&bad.split(' ').length<=3)return L+' Not "'+bad+'", we say "'+add+'". So:';
+  if(add)return L+' You need "'+add+'". So:';
+  if(bad)return L+' We don\'t need "'+bad+'". So:';
+  return L+' We say:'}
+async function sayCorr(ct){const intro=ct.text.slice(0,ct.text.length-ct.target.length).trim();await say(intro,prof.rate||1);if(!conv)return;await say(ct.target,(prof.rate||1)*.88);if(conv)await say(isKid()?'Now you say it!':['Try again.','Can you say it?','Now you try again.'][Math.floor(Math.random()*3)],prof.rate||1)}
+function ackLine(){const L=isKid()?['Super!','Well done!','Yes! Great job!','Perfect!']:['Perfect!','Yes, that\'s it!','Exactly!','Much better!','That\'s right!','Nice, well said!'];return L[Math.floor(Math.random()*L.length)]}
+function retryNote(t){const on=conv.pending&&conv.pending.type==='retry'&&conv.pending.turn===t;
+  if(t.retried)return el('div',{class:'small corr-ok',text:'✓ תיקנת את עצמך, ממשיכים בשיחה'});
+  if(t.retryMiss)return el('div',{class:'small muted',style:'align-self:flex-end',text:'המשפט נשמר לחזרה בהמשך'});
+  return on?el('div',{class:'retry-ask'},el('span',{text:'🎤 עכשיו אמרו את המשפט הנכון'}),el('button',{class:'ghost small','data-noic':'1',onclick:skipRetry},'להמשיך בלי')):null}
 function skipBridge(b){conv.pending=null;b.state='moved';repaint();conv.turns.push({kind:'me',text:b.en,graded:true});tutorTurn(b.en)}
 function autoListen(){if(conv&&(conv.mode==='call'||conv.mode==='video'||faceOn())&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}}
 function bridgeView(b){
