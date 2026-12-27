@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.20.0';
+const VERSION='3.20.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -932,8 +932,7 @@ function practiceTab(){
   tab='practice';shell({title:'תרגול חופשי',back:home});
   const groups=[
     ['לדבר',[
-      ...(!liveFor().length?[]:[liveFor().length>1||liveFor()[0].id!=='maya'?{e:'✨',c:'c3',t:'שיחת וידאו עם מורה חי',d:liveFor().map(c=>c.he||c.n).join(', ')+' · תלת־ממד וקול AI',go:pickCast}:{e:'✨',c:'c3',t:'שיחת וידאו עם מאיה',d:'תלת־ממד חי וקול AI · חדש',go:startMaya}]),
-      {e:'🎥',c:'c4',t:'שיחת וידאו',d:'30 דמויות, ומאיה ראשונה',go:pickCast},
+      {e:'🎥',c:'c4',t:'שיחת וידאו',d:liveFor().length?'✨ '+liveFor().map(c=>c.he||c.n).join(', ')+' בתלת־ממד, ועוד דמויות':'30 דמויות לשיחה',go:pickCast},
       {e:'💬',c:'c1',t:'שיחה חופשית',d:'על כל נושא',go:()=>startConv('chat')},
       {e:'📞',c:'c2',t:'שיחת טלפון',d:'רק קול',go:()=>startConv('call')},
       {e:'🎭',c:'c3',t:'משחק תפקידים',d:'קפה, שדה תעופה, רופא',go:pickScene},
