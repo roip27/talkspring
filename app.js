@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.19.0';
+const VERSION='3.19.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -202,12 +202,16 @@ function liveFrom(man){if(!man)return;const list=[];const add=c=>{if(!c||!c.id||
   add(MAYA);(man.chars||[]).filter(c=>c&&c.file).forEach(add);LIVE=list}
 function liveEntry(man,id){if(!man)return null;const c=(man.chars||[]).find(x=>x.id===id);if(c&&c.file)return c;return id==='maya'?man.maya:null}
 modelsInfo().then(liveFrom);
-async function mayaBlob(id){id=id||'maya';const rec=await MayaStore.get(id);const man=await modelsInfo();const m=liveEntry(man,id);
+async function mayaBlob(id,onp){id=id||'maya';onp=onp||(()=>{});const rec=await MayaStore.get(id);const man=await modelsInfo();const m=liveEntry(man,id);
   if(rec&&(rec.src!=='lock'||!m||rec.v===m.v))return rec.blob;
   if(!m)return rec?rec.blob:null;
   const code=settings.famCode;if(!code)throw {code:'nocode'};
   const r=await fetch('./'+m.file+'?v='+m.v,{cache:'no-store'});if(!r.ok)throw {code:'fetch'};
-  const L=await import('./lock.js?v='+VERSION);const bytes=await L.open(await r.arrayBuffer(),code,man.fam);
+  let data;const total=+r.headers.get('content-length')||0;
+  if(total&&r.body&&r.body.getReader){const rd=r.body.getReader(),buf=new Uint8Array(total);let got=0,last=-1;
+    for(;;){const {done,value}=await rd.read();if(done)break;if(got+value.length>buf.length)throw {code:'fetch'};buf.set(value,got);got+=value.length;const pc=Math.floor(got*100/total);if(pc!==last){last=pc;onp('download',pc)}}
+    data=got===total?buf:buf.slice(0,got)}else data=await r.arrayBuffer();
+  onp('open');const L=await import('./lock.js?v='+VERSION);const bytes=await L.open(data,code,man.fam);
   const blob=new Blob([bytes],{type:m.engine==='page'?'text/html':'model/gltf-binary'});try{await MayaStore.put(blob,{src:'lock',v:m.v},id)}catch{}if(id==='maya')mayaHas=true;return blob}
 async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice);const man=await modelsInfo();liveFrom(man);ch=LIVE.find(x=>x.id===ch.id)||ch;
   if(!await MayaStore.get(ch.id)){
@@ -521,13 +525,14 @@ let MY=null,myLive=false;
 let liveCh=MAYA;
 function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;mayaPreload(ch.voice);const nm=ch.he||ch.n;
   const myConv=conv;const box=el('div',{class:'vc-3d maya3d'});
-  slot.classList.add('loading3d');const fail=m=>{if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
-  mayaBlob(ch.id).catch(e=>{fail(e&&e.code==='badcode'?'קוד המשפחה לא פותח את '+nm+'. אפשר לבדוק אותו בהגדרות ← קוד המשפחה':e&&e.code==='nocode'?'צריך להקליד את קוד המשפחה בהגדרות ← קוד המשפחה':'');throw e&&e.code?0:e}).then(blob=>{if(!blob){fail('קובץ הדמות של '+nm+' לא נמצא באתר');throw 0}
-    if(/html/.test(blob.type))return import('./live3d.js?v='+VERSION).then(m=>{MY=m;return m.mount(box,{blob})});
+  slot.classList.add('loading3d');slot.dataset.load='טוען פנים בתלת־ממד…';const fail=m=>{if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
+  const onp=(ph,pc)=>{slot.dataset.load=ph==='download'?'מוריד את '+nm+' פעם אחת… '+pc+'%':ph==='open'?'פותח את '+nm+'…':'מכין את '+nm+'…'};
+  mayaBlob(ch.id,onp).catch(e=>{fail(e&&e.code==='badcode'?'קוד המשפחה לא פותח את '+nm+'. אפשר לבדוק אותו בהגדרות ← קוד המשפחה':e&&e.code==='nocode'?'צריך להקליד את קוד המשפחה בהגדרות ← קוד המשפחה':'');throw e&&e.code?0:e}).then(blob=>{if(!blob){fail('קובץ הדמות של '+nm+' לא נמצא באתר');throw 0}
+    if(/html/.test(blob.type)){onp('prep');/* a page needs to be in the document to start: load it under the drawing, show it when ready */box.style.opacity='0';box.style.position='absolute';box.style.inset='0';slot.append(box);return import('./live3d.js?v='+VERSION).then(m=>{MY=m;return m.mount(box,{blob})}).catch(e=>{box.remove();throw e})}
     const url=URL.createObjectURL(blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
       return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
    .then(()=>{if(conv!==myConv||!slot.isConnected){MY.destroy();MY=null;return}
-     slot.replaceChildren(box);const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
+     [...slot.children].forEach(c=>{if(c!==box)c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
    .catch(e=>{if(e)console.warn('Maya',e);fail(e?'הדמות של '+nm+' לא נטענה במכשיר הזה. ממשיכים עם ציור.':'')});
 }
 function mountFace3d(ch,slot){

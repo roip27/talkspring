@@ -10,7 +10,7 @@ export function mount(el,{blob}){return new Promise((res,rej)=>{
   const t0=Date.now();let done=false;
   const tick=()=>{if(done||!fr)return;let api=null;try{api=fr.contentWindow&&fr.contentWindow.TS}catch(e){}
     if(api&&api.isReady()){done=true;ts=api;try{api.prepare()}catch(e){}res(api);return}
-    if(Date.now()-t0>90000){done=true;rej(new Error('teacher page did not start'));return}
+    if(Date.now()-t0>60000){done=true;rej(new Error('teacher page did not start'));return}
     setTimeout(tick,150)};
   fr.onload=tick;fr.src=url})}
 export function sayAudio(t,buf,ctx){return ts?ts.sayBuffer(t,buf,ctx):Promise.resolve('noapi')}
