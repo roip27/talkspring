@@ -192,13 +192,13 @@ function buildCharacter(look) {
     if (L.style === 'long' || L.style === 'pony') {
       for (const s of [-1, 1]) for (let i = 0; i < 16; i++) {
         const z = .45 - i * .09 + R() * .03, th = s * (.95 + i * .1), r0 = scalpPt(th, .9 + R() * .2, 1.0);
-        const pts = [r0, V3(.98 * s, .1, z * .9), V3(1.0 * s + (R() - .5) * .08, -.6, z * .85 - .05), V3(.92 * s + (R() - .5) * .12, -1.35 - R() * .25, z * .7)];
-        const m = streakM && s > 0 && (i === 1 || i === 2) ? streakM[0] : pick(); hair.add(lock(pts, .16 + R() * .04, m));
+        const pts = [r0, V3(.9 * s, .1, z * .9), V3(.92 * s + (R() - .5) * .06, -.6, z * .85 - .05), V3(.86 * s + (R() - .5) * .1, -1.35 - R() * .25, z * .7)];
+        const m = streakM && s > 0 && (i === 1 || i === 2) ? streakM[0] : pick(); hair.add(lock(pts, .13 + R() * .03, m));
       }
       const mass = new THREE.Mesh(new THREE.CapsuleGeometry(.78, 1.2, 16, 40), HM[0]); mass.scale.set(1.08, 1, .45); mass.position.set(0, -.55, -.52); hair.add(mass);
       for (let i = 0; i < 22; i++) { const x = -.85 + i / 21 * 1.7; hair.add(lock([V3(x * .7, .75, -.72), V3(x * 1.0, -.1, -.9), V3(x * 1.05, -.9, -.82), V3(x * .98, -1.5, -.66)], .2, pick())) }
     }
-    if (L.style === 'bob') for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const z = .42 - i * .1, r0 = scalpPt(s * (.95 + i * .12), .85 + R() * .2, 1.0); hair.add(lock([r0, V3(1.0 * s, .0, z), V3(.96 * s, -.45, z * .9), V3(.8 * s, -.62, z * .85 + .04)], .14, pick())) }
+    if (L.style === 'bob') for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const z = .42 - i * .1, r0 = scalpPt(s * (.95 + i * .12), .85 + R() * .2, 1.0); hair.add(lock([r0, V3(.9 * s, .0, z), V3(.86 * s, -.45, z * .9), V3(.74 * s, -.6, z * .85 + .04)], .12, pick())) }
     if (L.style === 'bun') { const bun = new THREE.Mesh(new THREE.SphereGeometry(.36, 40, 30), HM[2]); bun.position.set(0, .98, -.55); hair.add(bun); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; hair.add(lock([V3(Math.cos(a) * .3, .98 + Math.sin(a) * .3, -.4), V3(Math.cos(a + .6) * .36, .98 + Math.sin(a + .6) * .36, -.6), V3(Math.cos(a + 1.2) * .2, .98 + Math.sin(a + 1.2) * .2, -.82)], .1, pick())) } }
   }
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } });
