@@ -6,7 +6,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const col = c => new THREE.Color(c);
 
 function skinMat(c) {
-  return new THREE.MeshPhysicalMaterial({ color: col(c), roughness: .62, sheen: .6, sheenRoughness: .8, sheenColor: col('#ffcfb8'), clearcoat: .08 });
+  return new THREE.MeshPhysicalMaterial({ color: col(c), roughness: .66, sheen: .6, sheenRoughness: .8, sheenColor: col('#ffcfb8') });
 }
 function mat(c, o = {}) { return new THREE.MeshStandardMaterial({ color: col(c), roughness: .7, ...o }) }
 
@@ -44,10 +44,10 @@ function headGeometry(g) {
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     let x = v.x * .9, y = v.y * (g === 'm' ? 1.06 : 1.03), z = v.z * .93;
-    if (y < 0) { const k = Math.min(1, -y); x *= 1 - .13 * k ** 1.4; z = z > 0 ? z * (1 + .06 * k) : z * (1 - .2 * k) }
+    if (y < 0) { const k = Math.min(1, -y); x *= 1 - .12 * k ** 1.4; z = z > 0 ? z * (1 + .06 * k) : z * (1 - .2 * k); y *= 1 - .1 * k ** 2 }
     let push = 0;
     for (const s of [-1, 1]) push += bump({ x, y, z }, .42 * s, -.3, .62, .42, .07);
-    push += bump({ x, y, z }, 0, -.86, .5, .3, .05) - bump({ x, y, z }, 0, .05, .85, .28, .02);
+    push += -bump({ x, y, z }, 0, .05, .85, .28, .02);
     const n = new THREE.Vector3(x, y, z).normalize(); x += n.x * push; y += n.y * push; z += n.z * push;
     p.setXYZ(i, x, y, z);
   }

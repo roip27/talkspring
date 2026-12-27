@@ -1,17 +1,27 @@
 <!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TalkSpring toon lab</title>
+<title>TalkSpring: דמות מצוירת (ניסיון)</title>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
-<style>body{margin:0;font-family:system-ui;background:#f4f1ff}.g{display:grid;grid-template-columns:repeat(4,260px);gap:8px;padding:8px}.c{aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff7ee,#d9cdfb)}.c.b{background:radial-gradient(circle at 50% 35%,#fdf2e9,#f3b9a5)}.c.d{background:radial-gradient(circle at 50% 35%,#eefbf5,#9fd8c7)}p{margin:6px 10px;font-size:13px}</style></head>
-<body><div id="one" class="c" style="width:420px;margin:8px auto"></div><div class="g"><div class="c" id="a"></div><div class="c b" id="b"></div><div class="c d" id="c"></div><div class="c" id="d"></div></div><p id="st">loading</p>
-<script>window.onerror=(m,u,l)=>{document.getElementById("st").textContent="ERR "+m+" "+u+":"+l};window.addEventListener("unhandledrejection",e=>{document.getElementById("st").textContent="REJ "+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)})</script>
+<style>body{margin:0;font-family:system-ui,Rubik,sans-serif;background:#f4f1ff;color:#1e1b3a}main{max-width:440px;margin:0 auto;padding:12px}h1{font-size:19px;margin:6px 0 10px}
+#stage{aspect-ratio:3/4;border-radius:24px;overflow:hidden;background:radial-gradient(circle at 50% 32%,#fff7ee,#d9cdfb);box-shadow:0 8px 30px #4c3aa02a}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.chips button{border:0;border-radius:999px;padding:9px 14px;background:#fff;font:inherit;box-shadow:0 1px 4px #0002;cursor:pointer}.chips button.on{background:#5b3fd6;color:#fff}
+.talk{width:100%;min-height:52px;border:0;border-radius:16px;background:#5b3fd6;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}p{font-size:14px;color:#5a5475}#st{font-size:12px}</style></head>
+<body><main><h1>ניסיון: מורה מצויר שנבנה כולו בקוד</h1><div id="stage"></div>
+<div class="chips" id="chips"></div><button class="talk" id="talk">🔊 שיגיד משהו</button>
+<p>הדמות ממצמצת, מסתכלת סביב, נושמת וזזה, והפה זז עם הדיבור. אין כאן מודל קנוי או תמונה: הכל נבנה בקוד.</p><p id="st"></p></main>
+<script>window.onerror=(m,u,l)=>{document.getElementById("st").textContent="ERR "+m+" "+u+":"+l}</script>
 <script type="module">
-const c=document.createElement("canvas");document.getElementById("st").textContent="webgl "+!!(c.getContext("webgl2")||c.getContext("webgl"));
-const {Toon}=await import('../toon.js?v=8');
-const L=[{skin:'#e9b896',hair:'#2b1d18',streak:'#7a3fc7',iris:'#6a8a3a',shirt:'#2a2533',style:'long',g:'f'},
-{skin:'#c98d68',hair:'#1c1412',iris:'#4a3020',shirt:'#3b7bd6',style:'short',g:'m',beard:true},
-{skin:'#f2c9a8',hair:'#b5652e',iris:'#3f78b8',shirt:'#e0663c',style:'bob',g:'f',lips:'#d4747a'},
-{skin:'#8a5a3c',hair:'#151010',iris:'#3a2618',shirt:'#2f9e7a',style:'bun',g:'f',lips:'#a8545a'}];
-const T=['a','b','c','d'].map((id,i)=>new Toon(document.getElementById(id),L[i]));
-const big=new Toon(document.getElementById('one'),L[+new URLSearchParams(location.search).get('i')||0]);window.big=big;window.T=T;setTimeout(()=>{T.forEach(t=>t.speak('Hello! How are you today? I am so happy to see you.'))},400);
-document.getElementById('st').textContent+=' ok';
+const {Toon}=await import('../toon.js?v=9');
+const L=[{n:'Mia',skin:'#e9b896',hair:'#2b1d18',streak:'#7a3fc7',iris:'#6a8a3a',shirt:'#2a2533',style:'long',g:'f',bg:'#d9cdfb',say:"Hi! I'm Mia. Tell me, what did you do this weekend?"},
+{n:'Omar',skin:'#c98d68',hair:'#1c1412',iris:'#4a3020',shirt:'#3b7bd6',style:'short',g:'m',beard:true,bg:'#f3b9a5',say:"Hey, I'm Omar. Nice to meet you! Are you ready to practise?"},
+{n:'Ruby',skin:'#f2c9a8',hair:'#b5652e',iris:'#3f78b8',shirt:'#e0663c',style:'bob',g:'f',lips:'#d4747a',bg:'#9fd8c7',say:"Hello! I'm Ruby, from London. Shall we have a cup of tea and a chat?"},
+{n:'Zara',skin:'#8a5a3c',hair:'#151010',iris:'#3a2618',shirt:'#2f9e7a',style:'bun',g:'f',lips:'#a8545a',bg:'#cfe3ff',say:"Hi there, I'm Zara. What would you like to talk about today?"},
+{n:'Leo',skin:'#f0c4a0',hair:'#d9a441',iris:'#4f86c6',shirt:'#f2b632',style:'short',g:'m',bg:'#ffe3a8',say:"Hi! I'm Leo. Do you like dogs or cats?"}];
+let cur=null,i=+new URLSearchParams(location.search).get('i')||0;const stage=document.getElementById('stage');
+function pick(k){i=k;speechSynthesis.cancel();cur&&cur.destroy();cur=new Toon(stage,L[k]);stage.style.background=`radial-gradient(circle at 50% 32%,#fffaf3,${L[k].bg})`;window.big=cur;
+  [...document.querySelectorAll('#chips button')].forEach((b,j)=>b.classList.toggle('on',j===k))}
+document.getElementById('chips').append(...L.map((c,k)=>{const b=document.createElement('button');b.textContent=c.n;b.onclick=()=>pick(k);return b}));
+document.getElementById('talk').onclick=()=>{const t=L[i].say;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;
+  const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const g=L[i].g;u.voice=vs.find(v=>g==='f'?/female|samantha|zira|aria|jenny|libby/i.test(v.name):/male|daniel|david|guy|ryan/i.test(v.name))||vs[0]||null;
+  u.onstart=()=>cur.speak(t,u.rate);u.onboundary=e=>cur.boundary(e.charIndex);u.onend=()=>cur.stop();speechSynthesis.speak(u);setTimeout(()=>{if(!speechSynthesis.speaking)cur.speak(t,u.rate)},800)};
+pick(i);
 </script></body></html>
