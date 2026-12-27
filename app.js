@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.19.1';
+const VERSION='3.19.2';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -213,7 +213,7 @@ async function mayaBlob(id,onp){id=id||'maya';onp=onp||(()=>{});const rec=await 
     data=got===total?buf:buf.slice(0,got)}else data=await r.arrayBuffer();
   onp('open');const L=await import('./lock.js?v='+VERSION);const bytes=await L.open(data,code,man.fam);
   const blob=new Blob([bytes],{type:m.engine==='page'?'text/html':'model/gltf-binary'});try{await MayaStore.put(blob,{src:'lock',v:m.v},id)}catch{}if(id==='maya')mayaHas=true;return blob}
-async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice);const man=await modelsInfo();liveFrom(man);ch=LIVE.find(x=>x.id===ch.id)||ch;
+async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice);const man=await modelsInfo();liveFrom(man);ch=LIVE.find(x=>x.id===ch.id)||ch;liveCh=ch;
   if(!await MayaStore.get(ch.id)){
     if(liveEntry(man,ch.id)){if(!settings.famCode){toast('כדי לפתוח את '+(ch.he||ch.n)+' צריך להקליד פעם אחת את קוד המשפחה',6000);return openAvatarSettings()}}
     else if(ch.id==='maya'){const ok=await pickMayaFile();if(!ok)return}
@@ -532,7 +532,7 @@ function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;mayaPreload(ch.voice);const nm
     const url=URL.createObjectURL(blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
       return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
    .then(()=>{if(conv!==myConv||!slot.isConnected){MY.destroy();MY=null;return}
-     [...slot.children].forEach(c=>{if(c!==box)c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
+     [...slot.children].forEach(c=>{if(c!==box&&!c.classList.contains('maya-voice'))c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
    .catch(e=>{if(e)console.warn('Maya',e);fail(e?'הדמות של '+nm+' לא נטענה במכשיר הזה. ממשיכים עם ציור.':'')});
 }
 function mountFace3d(ch,slot){
@@ -587,7 +587,7 @@ async function say(text,rate){
   if(!text)return;rate=rate||prof?.rate||(prof&&(AGE_RATE[prof.age]||LEVEL_RATE[prof.level]))||1;text=speakable(String(text).replace(/\p{Extended_Pictographic}/gu,'')).trim();if(!text)return;
   setAv('speaking');
   try{
-    if(myLive&&MY){await mayaSay(text,rate);return}
+    if((myLive&&MY)||(conv&&conv.mode==='video'&&conv.char&&conv.char.maya)){await mayaSay(text,rate);return}
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
     try{await deviceSay(text,rate)}catch(e){if(!voiceWarned){voiceWarned=true;toast(inClaude?'הקול לא זמין בתוך אפליקציית Claude במכשיר הזה. בגרסת Chrome הקול עובד.':'הקול של המכשיר לא זמין. כדאי לבדוק שהעוצמה פתוחה ושמותקן קול באנגלית.',7000)}}
   }finally{setAv('idle')}
@@ -599,24 +599,33 @@ function mayaPreload(voice){voice=voice||'af_heart';if(kokoroOff||settings.mayaV
   if(kokoroStarted){if(KT&&!kokoroPrimed.has(voice)){kokoroPrimed.add(voice);KT.load().then(()=>KT.prime(['Hi there.','Try again.','Can you say it?','Perfect!'],{voice})).catch(()=>{})}return}
   kokoroStarted=true;kokoroPrimed.add(voice);import('./ktts.js?v='+VERSION).then(K=>{KT=K;return K.load().then(()=>K.warm(voice)).then(async()=>{
     /* a device that needs more than ~1.5s per short phrase would leave silent gaps: use the fast voice there */
-    const t0=performance.now();await K.speakBuffer(mayaCtx()||new (window.AudioContext||window.webkitAudioContext)(),'Sounds good.',{voice});const ms=performance.now()-t0;
-    window.__mayaVoice={device:K.config().device,phraseMs:Math.round(ms)};if(ms>1500){kokoroSlow=true;return}
+    /* measured twice: the first try can run while the teacher's 3D page is still loading and the phone is busy */
+    const ac=mayaCtx()||new (window.AudioContext||window.webkitAudioContext)();let ms=0;
+    for(const [i,ph] of ['Sounds good.','Okay, let us begin.'].entries()){if(i)await new Promise(r=>setTimeout(r,5000));const t0=performance.now();await K.speakBuffer(ac,ph,{voice});ms=performance.now()-t0;if(ms<=1500)break}
+    window.__mayaVoice={device:K.config().device,phraseMs:Math.round(ms)};if(ms>1500){kokoroSlow=true;voiceTag();return}
     return K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!'],{voice})})}).catch(e=>{console.warn('Kokoro',e);kokoroOff=true})}
 async function kokoroSay(text,rate,ctx){const t0=performance.now();const parts=KT.chunks(text),speed=.92*Math.max(.75,Math.min(1.1,rate||1)),voice=liveCh.voice||'af_heart';let next=KT.speakBuffer(ctx,parts[0],{speed,voice});next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
-  for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next){const nt=parts[i+1];next.then(b=>{if(MY&&MY.prep)MY.prep(nt,b)}).catch(()=>{})}if(!myLive||!MY)return;setAv('speaking');await MY.sayAudio(parts[i],buf,ctx)}}
+  for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next){const nt=parts[i+1];next.then(b=>{if(MY&&MY.prep)MY.prep(nt,b)}).catch(()=>{})}if(!conv||conv.mode!=='video')return;setAv('speaking');await playLive(parts[i],buf,ctx)}}
+/* the teacher's own voice plays even when the 3D face could not start on this device */
+let plainSrc=null;
+function playLive(text,buf,ctx){if(myLive&&MY)return MY.sayAudio(text,buf,ctx);
+  return new Promise(res=>{try{const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);plainSrc=s;s.onended=()=>{if(plainSrc===s)plainSrc=null;res()};s.start()}catch(e){res()}})}
+/* a small line under the teacher that says which voice is speaking */
+function voiceTag(kind){const slot=$('vcFace');if(!slot)return;let t=slot.querySelector('.maya-voice');if(!t){t=el('div',{class:'maya-voice'});slot.append(t)}
+  const nm=liveCh.he||liveCh.n;t.textContent=kind==='kokoro'?'🔊 הקול של '+nm+' ('+(liveCh.voice||'af_heart')+')':kind==='gemini'?'🔊 קול זמני: Gemini'+(kokoroSlow?' · המכשיר איטי לקול של '+nm:KT&&!KT.ready()?' · הקול של '+nm+' עוד יורד':''):kind==='device'?'🔊 קול זמני: קול המכשיר':kokoroSlow?'🔊 המכשיר איטי לקול של '+nm:''}
 async function mayaSay(text,rate){
   const ctx=mayaCtx();
   if(ctx&&ctx.state!=='running')try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch{}
   if(kokoroSlow&&!kokoroNoted){kokoroNoted=true;toast('המכשיר הזה איטי מדי לקול של '+(liveCh.he||liveCh.n)+', אז כדי שהשיחה תזרום היא מדברת בקול מהיר יותר',7000)}
-  if(KT&&KT.ready()&&!kokoroOff&&!kokoroSlow&&ctx&&ctx.state==='running'){try{await kokoroSay(text,rate,ctx);return}catch(e){console.warn('Kokoro say',e);kokoroOff=true}}
+  if(KT&&KT.ready()&&!kokoroOff&&!kokoroSlow&&ctx&&ctx.state==='running'){try{voiceTag('kokoro');await kokoroSay(text,rate,ctx);return}catch(e){console.warn('Kokoro say',e);kokoroOff=true}}
   else if(KT&&!kokoroOff&&!kokoroSlow&&!kokoroNoted&&settings.mayaVoice!=='gemini'){kokoroNoted=true;toast('הקול של '+(liveCh.he||liveCh.n)+' עוד יורד למכשיר, פעם אחת. עד אז הקול זמני.',6000)}
   if(settings.key&&ctx&&ctx.state==='running'&&!mayaAIoff){try{GT=GT||await import('./gtts.js?v='+VERSION);const ck=text+'|'+rate;let r=mayaCache.get(ck);
     if(!r){setAv('thinking');r=await GT.speakBuffer(ctx,text,{key:settings.key,voice:liveCh.g==='m'?'Charon':'Kore',style:rate<.9?'a warm, patient English teacher speaking slowly and very clearly':'a warm, friendly English teacher speaking clearly at a natural pace'});mayaCache.set(ck,r);if(mayaCache.size>40)mayaCache.delete(mayaCache.keys().next().value)}
-    if(!myLive||!MY)return;setAv('speaking');await MY.sayAudio(text,r.buf,ctx);return}
+    if(!conv||conv.mode!=='video')return;voiceTag('gemini');setAv('speaking');await playLive(text,r.buf,ctx);return}
    catch(e){console.warn('Maya AI voice',e);if(e&&(e.code===400||e.code===403||e.code===404))mayaAIoff=true;if(!voiceWarned){voiceWarned=true;toast('הקול של Gemini לא זמין כרגע, ממשיכים בקול של המכשיר',6000)}}}
-  if(myLive&&MY)await MY.say(text,{rate:rate*.97,voice:enVoice||undefined});
+  voiceTag('device');if(myLive&&MY)await MY.say(text,{rate:rate*.97,voice:enVoice||undefined});else await deviceSay(text,rate);
 }
-function stopSay(){try{MY&&MY.stopSay()}catch{}try{tts&&tts.stop()}catch{}try{speechSynthesis.cancel()}catch{}setAv('idle')}
+function stopSay(){try{MY&&MY.stopSay()}catch{}try{plainSrc&&plainSrc.stop()}catch{}plainSrc=null;try{tts&&tts.stop()}catch{}try{speechSynthesis.cancel()}catch{}setAv('idle')}
 
 /* ================= voice in ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
