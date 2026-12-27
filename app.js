@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.5.0';
+const VERSION='3.6.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -8,6 +8,8 @@ const LEVELS=['A1','A2','B1','B2','C1','C2'];
 const LEVEL_HE={A1:'מתחיל',A2:'בסיסי',B1:'בינוני',B2:'בינוני-גבוה',C1:'מתקדם',C2:'שוטף'};
 const LEVEL_COLOR={A1:'#047857',A2:'#0e7490',B1:'#1d4ed8',B2:'#7c3aed',C1:'#be123c',C2:'#a16207'};
 const BASE={A1:20,A2:35,B1:50,B2:65,C1:80,C2:90};
+const LEVEL_STYLE={A1:'about 500 most common words, present simple, yes/no or either/or questions, speak slowly and clearly',A2:'common everyday words, present and past simple, simple follow-up questions',B1:'everyday topics, past and future, ask for opinions and reasons',B2:'natural speed, some phrasal verbs and idioms, hypotheticals, ask them to explain and compare',C1:'natural fast speech, idioms and nuance, challenge them to be precise and persuasive',C2:'like a native friend, rich vocabulary, humour and subtle nuance'};
+const LEVEL_RATE={A1:.85,A2:.92,B1:1,B2:1.05,C1:1.08,C2:1.1};
 const AGES={kid:'ילד/ה (6 עד 11)',teen:'נער/ה (12 עד 17)',adult:'מבוגר/ת'};
 const GOALS={daily:'לדבר בביטחון ביום־יום',travel:'לטיולים בחו״ל',work:'לעבודה',school:'לבית הספר',exam:'למבחן (IELTS, TOEFL, פסיכומטרי)'};
 const INTERESTS=['טכנולוגיה','ספורט','אוכל','טיולים','סרטים וסדרות','מוזיקה','משחקים','בעלי חיים','מדע','משפחה','קניות','בריאות'];
@@ -475,7 +477,7 @@ function deviceSay(text,rate){return new Promise((res,rej)=>{
     let started=false;u.onstart=()=>{started=true;if(f3Live)f3Start(text,rate)};u.onend=()=>{f3Stop();res()};u.onerror=e=>rej({code:e.error||'error'});
     speechSynthesis.speak(u);setTimeout(()=>{if(!started&&!speechSynthesis.speaking)rej({code:'silent'})},2500)}catch(e){rej({code:'error'})}})}
 async function say(text,rate){
-  if(!text)return;rate=rate||prof?.rate||1;
+  if(!text)return;rate=rate||prof?.rate||(prof&&LEVEL_RATE[prof.level])||1;
   setAv('speaking');
   try{
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
@@ -672,6 +674,7 @@ async function todayTab(){
   const u=nextUnit();
   const weakSound=SOUNDS.find(s=>s.id===u.sound)||SOUNDS[new Date().getDate()%SOUNDS.length];
   const tasks=!prof.level?[{id:'placement',e:'🎯',c:'c9',t:'מבחן רמה',d:'שש שאלות שקובעות איפה להתחיל',go:()=>startConv('placement')}]:[
+    levelCard(),
     (dueW+dueM)?{id:'review',e:'🔁',c:'c8',t:'חזרה: '+((dueW+dueM)===1?'פריט אחד':(dueW+dueM)+' פריטים'),d:'מילים וטעויות שמחכות לך היום',go:()=>reviewMix()}:null,
     {id:'lesson',e:'📘',c:'c1',t:'שיעור: '+u.t,d:u.level+' · '+u.grammar,go:()=>startLesson(u)},
     {id:'sound',e:'👂',c:'c7',t:'צליל היום: '+weakSound.t,d:'האזנה, אמירה והסבר איך לבטא',go:()=>lab(weakSound)},
@@ -764,6 +767,7 @@ async function progressTab(sub){
   const row=(e,t,sub2,go)=>el('button',{class:'item set-row','data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub2&&el('small',{text:sub2})),icon('left'));
   show([
     el('section',{class:'hero'},el('div',{class:'ring',style:'--p:'+((LEVELS.indexOf(prof.level||'A1')+1)/6*100)},el('div',{},el('b',{text:prof.level||'?'}))),el('div',{},el('p',{class:'muted small',style:'margin:0',text:'הרמה שלך'}),el('h2',{style:'margin:2px 0',text:prof.level?LEVEL_HE[prof.level]:'עוד לא נבחנו'}),el('p',{class:'muted small',style:'margin:0',text:(prof.minutes||0)+' דקות תרגול בסך הכול'}))),
+    el('h3',{class:'sec',text:'הגרף שלך'}),el('div',{class:'card'},levelChart(),el('p',{class:'small muted',style:'margin:6px 0 0',text:'הקו מראה את ממוצע המיומנויות. אחרי כל שיחה בודקים באיזו רמה דיברת, וכשרוב השיחות מעל הרמה, מציעים בדיקה קצרה לעלייה.'})),
     el('h3',{class:'sec',text:'המיומנויות שלך'}),skillsCard,
     el('div',{class:'list',style:'margin-top:18px'},
       row('📅','השבוע שלי',(days.reduce((a,d)=>a+(prof.log[d]||0),0))+' דקות השבוע',()=>progressTab('week')),
@@ -935,12 +939,12 @@ function tutorPrompt(){
   if(m==='call')task+=' This is a voice-only phone call, so keep replies short and spoken-style.';
   if(m==='lesson'){const L=conv.lesson;task=`This is the speaking part of a lesson on "${L.u.topic}" (grammar: ${L.u.grammar}). Ask these questions one by one, reacting naturally to each answer: ${L.questions.map(q=>'"'+q+'"').join(', ')}. Encourage the learner to use the phrases: ${L.phrases.map(p=>p.en).join(' | ')}.`}
   if(m==='readtalk'){const R=conv.passage;task=`The learner has just read this short text aloud: "${R.text}". Discuss it: ask these questions one by one, then one question connecting it to their own life: ${R.questions.map(q=>'"'+q+'"').join(', ')}.`}
-  if(m==='placement'){role='a friendly CEFR speaking examiner';task='Run a short adaptive speaking placement interview of 6 questions. Start at A2. If the learner answers well, make the next question harder (B1, B2, C1); if they struggle, make it easier (A1). Ask exactly one question per turn. Do not correct errors during the test (correction is null).'}
+  if(m==='placement'){role='a friendly CEFR speaking examiner';task='Run a short adaptive speaking placement interview of 6 questions. Start at '+(conv.check&&prof.level?prof.level:'A2')+'. If the learner answers well, make the next question harder (B1, B2, C1); if they struggle, make it easier (A1). Ask exactly one question per turn. Do not correct errors during the test (correction is null).'}
   const corr=m==='placement'?'Never correct during the test.':settings.corr==='none'?'Do not correct during the conversation (correction is null); just keep talking.':settings.corr==='important'?'Only correct mistakes that change the meaning or are very common for Hebrew speakers.':'Correct every real grammar or word-choice mistake.';
   return `You are ${role}. ${learnerCtx()}
 ${task}
 Rules:
-- Speak only English in "reply", at ${lvl} level: ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${prof.age==='kid'?'The learner is a child: be playful, simple and encouraging, and keep topics child-friendly.':''}
+- Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${prof.age==='kid'?'The learner is a child: be playful, simple and encouraging, and keep topics child-friendly.':''}
 - The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips.
 - ${corr} A correction is: "original" = their sentence, "corrected" = a natural corrected version, "explain_he" = a short, kind Hebrew explanation of the rule, "native" = how a native speaker would naturally say it (may equal corrected).
 - Sound like a real person, not an interviewer or a quiz. In each reply: first react to what they actually said (a short genuine reaction such as "Oh nice!", "No way!", "Ha, same here", "Hmm, I see"), then add something of your own: a small opinion, feeling or a short story from your own life as your character.
@@ -955,7 +959,7 @@ Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew tra
 }
 function startConv(mode,extra={}){
   if(needAI())return;
-  conv={mode,handsFree:mode==='call'||mode==='video',...extra,turns:[],history:[],started:Date.now(),qcount:0,showText:mode!=='call',myTurns:0,fixes:0};
+  conv={mode,showHe:['A1','A2'].includes(prof.level),handsFree:mode==='call'||mode==='video',...extra,turns:[],history:[],started:Date.now(),qcount:0,showText:mode!=='call',myTurns:0,fixes:0};
   sessionStart=mode==='lesson'?sessionStart:Date.now();
   const titles={chat:'שיחה חופשית',call:'שיחת טלפון',roleplay:extra.scene?.t,character:extra.char?.t,debate:'דיון',placement:'מבחן רמה',lesson:extra.title,readtalk:'קריאה ושיחה',video:extra.char?extra.char.n:''};
   conv.title=titles[mode]||'שיחה';
@@ -1122,6 +1126,39 @@ function bridgeView(b){
       canListen()&&el('button',{onclick:()=>{const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}},icon('mic'),'לומר עכשיו'),
       el('button',{onclick:()=>skipBridge(b)},'לדלג')));
 }
+
+/* ===== level growth: evidence from every conversation, monthly check, level-up ===== */
+function snapshot(){if(!prof.skills)return;prof.hist=prof.hist||{};const sk=prof.skills;const avg=Math.round((sk.pron+sk.flu+sk.gram+sk.vocab+sk.listen)/5);prof.hist[today()]={a:avg,l:prof.level||'A1'};const ks=Object.keys(prof.hist).sort();if(ks.length>120)delete prof.hist[ks[0]]}
+function recordEvidence(cefr,turns){
+  if(!prof.level||!LEVELS.includes(cefr)||turns<4)return;
+  prof.ev=[...(prof.ev||[]),{d:today(),l:cefr}].slice(-8);snapshot();
+  const cur=LEVELS.indexOf(prof.level),last=prof.ev.slice(-5);
+  const up=last.filter(e=>LEVELS.indexOf(e.l)>cur).length,down=last.filter(e=>LEVELS.indexOf(e.l)<cur).length;
+  const since=prof.levelAt?Math.round((Date.parse(today())-Date.parse(prof.levelAt))/864e5):99;
+  if(last.length>=4&&up>=4&&since>=7&&cur<LEVELS.length-1)prof.levelHint={dir:'up',to:LEVELS[cur+1],d:today()};
+  else if(last.length>=5&&down>=5&&since>=14&&cur>0)prof.levelHint={dir:'down',to:LEVELS[cur-1],d:today()};
+  save();
+}
+function setLevel(lvl,how){const old=prof.level;if(!LEVELS.includes(lvl))return;prof.level=lvl;prof.levelAt=today();prof.levelHint=null;prof.ev=[];prof.lvlHist=[...(prof.lvlHist||[]),{d:today(),l:lvl,how}].slice(-20);snapshot();save();return old}
+function checkDue(){if(!prof.level)return false;const last=prof.checkAt||prof.levelAt||prof.skills0at;if(!last)return true;return (Date.parse(today())-Date.parse(last))/864e5>=30}
+function levelCard(){
+  const h=prof.levelHint;
+  if(h&&h.dir==='up')return {id:'levelup',e:'🚀',c:'c5',t:'נראה שהתקדמת לרמה '+h.to+'!',d:'בדיקה קצרה של שש שאלות, ואם תעבור/י, השיעורים יעלו רמה',go:()=>startConv('placement',{check:true})};
+  if(h&&h.dir==='down')return {id:'levelup',e:'🧭',c:'c5',t:'בדיקת רמה קצרה',d:'נראה שהשיחות קצת קשות. בדיקה של שש שאלות תתאים אותן',go:()=>startConv('placement',{check:true})};
+  if(checkDue())return {id:'levelup',e:'🎯',c:'c9',t:'בדיקת רמה חודשית',d:'שש שאלות, כדי לראות כמה התקדמת',go:()=>startConv('placement',{check:true})};
+  return null;
+}
+function levelChart(){
+  const H=prof.hist||{};const ks=Object.keys(H).sort().slice(-60);if(ks.length<2)return el('p',{class:'small muted',text:'הגרף יופיע אחרי כמה שיחות בימים שונים.'});
+  const W=320,Hh=150,pad=26,xs=i=>pad+(W-pad-8)*(ks.length===1?0:i/(ks.length-1)),ys=v=>Hh-18-(Hh-30)*(v/100);
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+Hh);svg.setAttribute('class','lchart');svg.setAttribute('role','img');svg.setAttribute('aria-label','גרף התקדמות');
+  const mk=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);svg.append(e);return e};
+  LEVELS.forEach(l=>{const y=ys(BASE[l]);mk('line',{x1:pad,x2:W-8,y1:y,y2:y,class:'lgrid'});const t=mk('text',{x:4,y:y+4,class:'llab'});t.textContent=l});
+  mk('polyline',{points:ks.map((k,i)=>xs(i)+','+ys(H[k].a)).join(' '),class:'lline'});
+  ks.forEach((k,i)=>{if(i===0||H[k].l!==H[ks[i-1]].l||i===ks.length-1){const c=mk('circle',{cx:xs(i),cy:ys(H[k].a),r:4,class:'ldot'})}});
+  const f=mk('text',{x:pad,y:Hh-2,class:'llab'});f.textContent=ks[0].slice(5).split('-').reverse().join('.');const g=mk('text',{x:W-40,y:Hh-2,class:'llab'});g.textContent=ks[ks.length-1].slice(5).split('-').reverse().join('.');
+  return svg;
+}
 async function sendText(text){
   text=(text||'').trim();if(!text||!conv)return;
   if(conv.turns.some(t=>t.kind==='typing'))return;
@@ -1158,12 +1195,12 @@ async function finishPlacement(){
 ${transcript}
 Answer ONLY with JSON: {"level":"A1|A2|B1|B2|C1|C2","skills":{"pron":0-100,"flu":0-100,"gram":0-100,"vocab":0-100,"listen":0-100},"strengths_he":["..."],"weaknesses_he":["..."],"next_he":"one sentence in Hebrew: what to practise first"}`,{tier:'complex'});
     const lvl=LEVELS.includes(r.level)?r.level:'A2';
-    prof.level=lvl;const b=BASE[lvl];const s=r.skills||{};
-    prof.skills={pron:+s.pron||b,flu:+s.flu||b,gram:+s.gram||b,vocab:+s.vocab||b,listen:+s.listen||b};if(!prof.skills0){prof.skills0={...prof.skills};prof.skills0at=today()}
+    const wasCheck=conv&&conv.check,old=prof.level;setLevel(lvl,wasCheck?'check':'test');prof.checkAt=today();const b=BASE[lvl];const s=r.skills||{};
+    prof.skills={pron:+s.pron||b,flu:+s.flu||b,gram:+s.gram||b,vocab:+s.vocab||b,listen:+s.listen||b};snapshot();if(!prof.skills0){prof.skills0={...prof.skills};prof.skills0at=today()}
     markDone('placement');addXP(20);await addMinutes();
     await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:'מבחן רמה: '+lvl,summary:(r.strengths_he||[]).join(' '),next:r.next_he||''}).catch(()=>{});
     shell({title:'מבחן רמה',back:()=>goTab('today'),mode:'none'});
-    show([el('section',{class:'hero'},el('div',{class:'ring',style:'--p:'+((LEVELS.indexOf(lvl)+1)/6*100)},el('div',{},el('b',{text:lvl}))),el('div',{},el('p',{class:'muted small',style:'margin:0',text:'הרמה שלך'}),el('h2',{style:'margin:2px 0',text:LEVEL_HE[lvl]}))),
+    show([el('section',{class:'hero'},el('div',{class:'ring',style:'--p:'+((LEVELS.indexOf(lvl)+1)/6*100)},el('div',{},el('b',{text:lvl}))),el('div',{},el('p',{class:'muted small',style:'margin:0',text:old&&old!==lvl?(LEVELS.indexOf(lvl)>LEVELS.indexOf(old)?'🎉 עלית רמה! מ־'+old+' ל־'+lvl:'הרמה עודכנה מ־'+old+' ל־'+lvl+', כדי שיהיה נוח יותר'):old===lvl?'הרמה נשארת '+lvl+'. ממשיכים להתקדם':'הרמה שלך'}),el('h2',{style:'margin:2px 0',text:LEVEL_HE[lvl]}))),
       el('h3',{text:'מה כבר טוב'}),el('div',{class:'card'},el('ul',{class:'clean'},(r.strengths_he||[]).map(x=>el('li',{text:x})))),
       el('h3',{text:'על מה לעבוד'}),el('div',{class:'card'},el('ul',{class:'clean'},(r.weaknesses_he||[]).map(x=>el('li',{text:x})))),
       r.next_he&&el('div',{class:'note',text:r.next_he}),
@@ -1184,11 +1221,12 @@ async function endConv(){
   try{
     const r=await ask(`Summarise this English practice session for a native Hebrew speaker (${AGES[prof.age]}, level ${prof.level||'A2'}). Write all explanations in Hebrew. Ignore punctuation and capital letters.
 ${transcript}
-Answer ONLY with JSON: {"summary_he":"2 sentences: what went well","takeaway_he":"the one most important thing to work on next, one Hebrew sentence","mistakes":[{"original":"learner's phrase","corrected":"correct natural English","explain_he":"short rule in Hebrew"}],"new_words":[{"en":"useful word or phrase from the session or one the learner needed","he":"Hebrew meaning","example":"short English example sentence"}],"facts":["short neutral fact the learner shared about themselves that a tutor would remember, e.g. 'has a daughter in first grade', 'likes aquariums'"]}. At most 5 mistakes, 6 new words and 3 facts. Facts: only hobbies, plans, family members' roles, work topics; never health, money, religion, politics or anything private; empty list if none.`);
+Answer ONLY with JSON: {"cefr":"A1|A2|B1|B2|C1|C2: the CEFR level the learner's own lines show in this session (range, accuracy, fluency); null if they said too little","summary_he":"2 sentences: what went well","takeaway_he":"the one most important thing to work on next, one Hebrew sentence","mistakes":[{"original":"learner's phrase","corrected":"correct natural English","explain_he":"short rule in Hebrew"}],"new_words":[{"en":"useful word or phrase from the session or one the learner needed","he":"Hebrew meaning","example":"short English example sentence"}],"facts":["short neutral fact the learner shared about themselves that a tutor would remember, e.g. 'has a daughter in first grade', 'likes aquariums'"]}. At most 5 mistakes, 6 new words and 3 facts. Facts: only hobbies, plans, family members' roles, work topics; never health, money, religion, politics or anything private; empty list if none.`);
     const added=[];for(const w of (r.new_words||[]).slice(0,6)){if(await addWord(w))added.push(w)}
     const known=await Mistakes.all(prof.id).catch(()=>[]);
     for(const m of (r.mistakes||[]).slice(0,5)){if(!known.some(k=>norm(k.corrected)===norm(m.corrected||''))&&m.corrected)await Mistakes.save(prof.id,{id:uid(),original:m.original,corrected:m.corrected,explain_he:m.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
     addXP(10);
+    recordEvidence(r.cefr,mine.length);
     const nf=(r.facts||[]).filter(f=>typeof f==='string'&&f.length<120);
     if(nf.length){prof.facts=[...(prof.facts||[]).filter(f=>!nf.includes(f)),...nf].slice(-12);await save()}
     if(isLesson){const L=conv.lesson;L.summary=r.summary_he||'';L.takeaway=r.takeaway_he||'';L.next=r.takeaway_he||'';conv=null;return lessonDone(L)}
