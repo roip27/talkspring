@@ -9,8 +9,9 @@ function prog(e){if(!e||!e.file)return;if(e.status==='progress'&&e.total){files[
   let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}if(t){pct=Math.min(99,Math.round(l/t*100));listeners.forEach(f=>{try{f(pct)}catch{}})}}
 let cfg={dtype:'q8',device:'wasm'};export const config=()=>cfg;
 async function pick(){try{if(navigator.gpu){const a=await navigator.gpu.requestAdapter();if(a)return {dtype:'fp32',device:'webgpu'}}}catch{}return {dtype:'q8',device:'wasm'}}
-let W=null,seq=0;const waits=new Map();
-let WSRC=null;async function wsrc(){if(!WSRC){const t=await (await fetch(new URL('./kworker.js?v=2',import.meta.url),{cache:'no-cache'})).text();WSRC=URL.createObjectURL(new Blob([t],{type:'text/javascript'}))}return WSRC}
+let W=null,seq=0,restarts=0,lastError='';const waits=new Map();
+export const stats=()=>({device:cfg.device,restarts,lastError});
+let WSRC=null;async function wsrc(){if(!WSRC){const t=await (await fetch(new URL('./kworker.js?v=3',import.meta.url),{cache:'no-cache'})).text();WSRC=URL.createObjectURL(new Blob([t],{type:'text/javascript'}))}return WSRC}
 function worker(){if(W)return W;W=new Worker(WSRC,{type:'module'});
   W.onmessage=e=>{const m=e.data;if(m.type==='progress')prog(m.p);else if(m.type==='audio'||m.type==='error'){const w=waits.get(m.id);if(w){waits.delete(m.id);m.type==='audio'?w.res(m):w.rej(new Error(m.msg))}}else if(m.type==='loaded'){const w=waits.get('load');if(w){waits.delete('load');cfg=m.cfg;w.res(m)}}};
   W.onerror=e=>{for(const [k,w] of waits)w.rej(new Error('worker: '+(e.message||'error')));waits.clear()};return W}
@@ -23,7 +24,8 @@ export const ready=()=>pct===100;
 /* one sentence -> AudioBuffer */
 const memo=new Map();
 async function raw(text,o){const k=(o.voice||'af_heart')+'|'+(o.speed||0.92)+'|'+text;if(memo.has(k))return memo.get(k);
-  await load();const a=await ask({type:'gen',text,voice:o.voice||'af_heart',speed:o.speed||0.92});
+  await load();let a;try{a=await ask({type:'gen',text,voice:o.voice||'af_heart',speed:o.speed||0.92})}
+  catch(e){restarts++;lastError=String(e&&e.message||e);const keep=cfg;try{W&&W.terminate()}catch{}W=null;ttsP=null;await load(keep);a=await ask({type:'gen',text,voice:o.voice||'af_heart',speed:o.speed||0.92})}
   let bad=false;for(let i=0;i<a.pcm.length;i+=97)if(!Number.isFinite(a.pcm[i])){bad=true;break}if(bad)throw new Error('bad audio');
   const r={pcm:a.pcm,rate:a.rate};if(o.keep||text.length<40){memo.set(k,r);if(memo.size>80)memo.delete(memo.keys().next().value)}return r}
 export async function speakBuffer(ctx,text,o){o=o||{};const r=await raw(text,o);const buf=ctx.createBuffer(1,r.pcm.length,r.rate);buf.copyToChannel(r.pcm,0);return buf}
