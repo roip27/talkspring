@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.19.6';
+const VERSION='3.19.7';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -45,7 +45,7 @@ TUTORS.push(
  {id:'isla',name:'איילה',en:'Isla',accent:'au',t:'איילה · אוסטרלית, שמחה וקלילה',d:'Isla, a cheerful, easy-going tutor from Sydney who loves the beach, surfing and animals. You speak standard Australian English.',av:{bg:'#ccfbf1',skin:'#e8b48f',hair:'#d9a441',style:'wavy',shirt:'#0d9488'}},
  {id:'nathan',name:'נייתן',en:'Nathan',accent:'au',t:'נייתן · אוסטרלי, רגוע ומצחיק',d:'Nathan, a relaxed, funny tutor from Melbourne who loves cricket, coffee and road trips. You speak standard Australian English.',av:{bg:'#e0f2fe',skin:'#c68642',hair:'#3b2416',style:'short',shirt:'#0369a1',beard:'stubble'}});
 TUTORS.push(
- {id:'sofia',name:'סופיה',en:'Sofia',accent:'us',t:'סופיה · אמריקאית, אנרגטית ושמחה',d:'Sofia, 28, an energetic, bright and funny tutor from Miami who loves dancing, cooking and the beach. You speak clear, standard American English.',av:{bg:'#ffe4e6',skin:'#d9a07a',hair:'#2b1b12',style:'curly',shirt:'#e11d48'}},
+ {id:'sofia',name:'סופיה',en:'Sofia',accent:'us',t:'סופיה · אמריקאית, אנרגטית',d:'Sofia, 28, an energetic, bright and funny tutor from Miami who loves dancing, cooking and the beach. You speak clear, standard American English.',av:{bg:'#ffe4e6',skin:'#d9a07a',hair:'#2b1b12',style:'curly',shirt:'#e11d48'}},
  {id:'james',name:'ג׳יימס',en:'James',accent:'gb',t:'ג׳יימס · בריטי, סקרן ואוהב סיפורים',d:'James, a curious, story-loving tutor from Edinburgh who now lives in London and loves history, hiking and board games. You speak standard British English.',av:{bg:'#e0e7ff',skin:'#f1c27d',hair:'#7c2d12',style:'short',shirt:'#4338ca',glasses:1}},
  {id:'ananya',name:'אנאניה',en:'Ananya',accent:'in',t:'אנאניה · הודית, חמה וסבלנית',d:'Ananya, a warm, patient tutor from Bangalore who works in tech and loves cricket, cooking and Bollywood films. You speak clear, standard Indian English.',av:{bg:'#fef3c7',skin:'#a86f4b',hair:'#111',style:'long',shirt:'#d97706',earrings:1}},
  {id:'rohan',name:'רוהן',en:'Rohan',accent:'in',t:'רוהן · הודי, אנרגטי ומעודד',d:'Rohan, an energetic, encouraging tutor from Mumbai who loves cricket, startups and street food. You speak clear, standard Indian English.',av:{bg:'#dcfce7',skin:'#9c6644',hair:'#111',style:'short',shirt:'#15803d'}},
@@ -183,7 +183,7 @@ const ICONS={
 /* ================= video-call cast: 30 original characters ================= */
 const SKIN=['#f9d9c2','#f2c9a5','#e0ac69','#c68642','#a86b3c','#8d5524','#6b3e1f'];
 /* Maya: pilot 3D tutor (Muse's avatar, Avaturn model kept only on this device) */
-const MAYA={id:'maya',voice:'af_heart',credit:{t:'Avatar: Avaturn (modified)',u:'https://avaturn.me'},n:'Maya',he:'מאיה',role:'מורה מניו יורק, חמה ומעודדת',acc:'us',g:'f',age:'young',maya:true,d:'Maya, 30, a warm, encouraging English teacher from New York who loves theatre, running and helping people feel confident speaking English',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#9a3412',style:'long',shirt:'#f8fafc',eyes:'#4d7c0f'}};
+const MAYA={id:'maya',voice:'af_heart',credit:{t:'Avatar: Avaturn (modified)',u:'https://avaturn.me'},n:'Maya',he:'מאיה',role:'בת 30, חמה ומעודדת',acc:'us',g:'f',age:'young',maya:true,d:'Maya, 30, a warm, encouraging English teacher from New York who loves theatre, running and helping people feel confident speaking English',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#9a3412',style:'long',shirt:'#f8fafc',eyes:'#4d7c0f'}};
 const MayaStore={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{const tm=setTimeout(()=>{this.db=null;rej(new Error('idb timeout'))},5000);const r=indexedDB.open('talkspring-models',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>{clearTimeout(tm);const d=r.result;d.onversionchange=()=>{d.close();this.db=null};res(d)};r.onerror=()=>{clearTimeout(tm);this.db=null;rej(r.error)}}catch(e){rej(e)}}))},
   async get(id){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('m').objectStore('m').get(id||'maya');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch{return null}},
   async put(blob,meta,id){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('m','readwrite');t.objectStore('m').put(Object.assign({blob,size:blob.size,at:Date.now(),src:'file'},meta||{}),id||'maya');t.oncomplete=res;t.onerror=()=>rej(t.error)})},
