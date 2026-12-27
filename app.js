@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.17.2';
+const VERSION='3.17.3';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -576,16 +576,21 @@ async function say(text,rate){
     try{await deviceSay(text,rate)}catch(e){if(!voiceWarned){voiceWarned=true;toast(inClaude?'הקול לא זמין בתוך אפליקציית Claude במכשיר הזה. בגרסת Chrome הקול עובד.':'הקול של המכשיר לא זמין. כדאי לבדוק שהעוצמה פתוחה ושמותקן קול באנגלית.',7000)}}
   }finally{setAv('idle')}
 }
-const mayaCache=new Map();let GT=null,mayaAIoff=false,KT=null,kokoroOff=false,kokoroNoted=false;
+const mayaCache=new Map();let GT=null,mayaAIoff=false,KT=null,kokoroOff=false,kokoroNoted=false,kokoroSlow=false;
 /* Maya's own voice: Kokoro af_heart, made on the device (WebGPU when the device has it) */
-let kokoroStarted=false;function mayaPreload(){if(kokoroStarted||kokoroOff||settings.mayaVoice==='gemini')return;kokoroStarted=true;import('./ktts.js?v='+VERSION).then(K=>{KT=K;return K.load().then(()=>K.warm()).then(()=>K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!']))}).catch(e=>{console.warn('Kokoro',e);kokoroOff=true})}
-async function kokoroSay(text,rate,ctx){const parts=KT.chunks(text),speed=.92*Math.max(.75,Math.min(1.1,rate||1));let next=KT.speakBuffer(ctx,parts[0],{speed});
+let kokoroStarted=false;function mayaPreload(){if(kokoroStarted||kokoroOff||settings.mayaVoice==='gemini')return;kokoroStarted=true;import('./ktts.js?v='+VERSION).then(K=>{KT=K;return K.load().then(()=>K.warm()).then(async()=>{
+    /* a device that needs more than ~1.5s per short phrase would leave silent gaps: use the fast voice there */
+    const t0=performance.now();await K.speakBuffer(mayaCtx()||new (window.AudioContext||window.webkitAudioContext)(),'Sounds good.');const ms=performance.now()-t0;
+    window.__mayaVoice={device:K.config().device,phraseMs:Math.round(ms)};if(ms>1500){kokoroSlow=true;return}
+    return K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!'])})}).catch(e=>{console.warn('Kokoro',e);kokoroOff=true})}
+async function kokoroSay(text,rate,ctx){const t0=performance.now();const parts=KT.chunks(text),speed=.92*Math.max(.75,Math.min(1.1,rate||1));let next=KT.speakBuffer(ctx,parts[0],{speed});next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
   for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed}):null;if(next)next.catch(()=>{});if(!myLive||!MY)return;setAv('speaking');await MY.sayAudio(parts[i],buf,ctx)}}
 async function mayaSay(text,rate){
   const ctx=mayaCtx();
   if(ctx&&ctx.state!=='running')try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch{}
-  if(KT&&KT.ready()&&!kokoroOff&&ctx&&ctx.state==='running'){try{await kokoroSay(text,rate,ctx);return}catch(e){console.warn('Kokoro say',e);kokoroOff=true}}
-  else if(KT&&!kokoroOff&&!kokoroNoted&&settings.mayaVoice!=='gemini'){kokoroNoted=true;toast('הקול של מאיה עוד יורד למכשיר, פעם אחת. עד אז היא מדברת בקול זמני.',6000)}
+  if(kokoroSlow&&!kokoroNoted){kokoroNoted=true;toast('המכשיר הזה איטי מדי לקול של מאיה, אז כדי שהשיחה תזרום היא מדברת בקול מהיר יותר',7000)}
+  if(KT&&KT.ready()&&!kokoroOff&&!kokoroSlow&&ctx&&ctx.state==='running'){try{await kokoroSay(text,rate,ctx);return}catch(e){console.warn('Kokoro say',e);kokoroOff=true}}
+  else if(KT&&!kokoroOff&&!kokoroSlow&&!kokoroNoted&&settings.mayaVoice!=='gemini'){kokoroNoted=true;toast('הקול של מאיה עוד יורד למכשיר, פעם אחת. עד אז היא מדברת בקול זמני.',6000)}
   if(settings.key&&ctx&&ctx.state==='running'&&!mayaAIoff){try{GT=GT||await import('./gtts.js?v='+VERSION);const ck=text+'|'+rate;let r=mayaCache.get(ck);
     if(!r){setAv('thinking');r=await GT.speakBuffer(ctx,text,{key:settings.key,voice:'Kore',style:rate<.9?'a warm, patient English teacher speaking slowly and very clearly':'a warm, friendly English teacher speaking clearly at a natural pace'});mayaCache.set(ck,r);if(mayaCache.size>40)mayaCache.delete(mayaCache.keys().next().value)}
     if(!myLive||!MY)return;setAv('speaking');await MY.sayAudio(text,r.buf,ctx);return}
