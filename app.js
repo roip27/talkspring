@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.13.3';
+const VERSION='3.14.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -779,7 +779,7 @@ async function todayTab(){
     (()=>{const c=CAST[(Math.floor(Date.now()/864e5)+(prof.name||'').length)%CAST.length];return {id:'talk',e:'🎥',c:'c4',t:'שיחת וידאו עם '+c.he,d:c.role,go:()=>startConv('video',{char:c})}})()
   ].filter(Boolean);
   const nDone=tasks.filter(x=>done(x.id)).length;
-  show([
+  show([resumeCard(),
     el('section',{class:'hero'},
       el('div',{class:'ring',style:'--p:'+pct,role:'img','aria-label':'התקדמות היום '+pct+' אחוז'},el('div',{},el('b',{text:todayMin}),el('span',{class:'small',text:'מתוך '+goalMin}))),
       el('div',{style:'flex:1'},el('p',{class:'muted small',style:'margin:0',text:'דקות היום'}),el('h2',{style:'margin:2px 0',text:'שלום '+prof.name}),el('p',{class:'muted small',style:'margin:0',text:pct>=100?'השלמת את היעד של היום!':'עוד '+Math.max(0,goalMin-todayMin)+' דקות ליעד'})),
@@ -829,13 +829,14 @@ function practiceTab(){
     ['לשפר הגייה',[
       {e:'📖',c:'c6',t:'קריאה בקול',d:'ציון לכל מילה',go:()=>sentences()},
       {e:'📰',c:'c2',t:'קריאה ושיחה',d:'קטע קצר ושיחה עליו',go:()=>readTalk()},
-      {e:'👂',c:'c7',t:'מעבדת הגייה',d:'צלילים קשים',go:pickSound}]],
+      {e:'👂',c:'c7',t:'מעבדת הגייה',d:'צלילים קשים',go:pickSound},
+      {e:'✍️',c:'c3',t:'הכתבה',d:'שומעים, כותבים, בודקים איות',go:()=>dictation()}]],
     ['לחזור ולבדוק',[
       {e:'🃏',c:'c8',t:'כרטיסיות',d:'מילים לחזרה',go:()=>cards()},
       {e:'📒',c:'c10',t:'מחברת טעויות',d:'תרגול חוזר',go:()=>notebook()},
       {e:'🎯',c:'c9',t:'מבחן רמה',d:prof.level?'הרמה: '+prof.level:'שש שאלות',go:()=>startConv('placement')}]]
   ];
-  show(groups.map(([title,ms])=>el('section',{},el('h3',{class:'sec',text:title}),el('div',{class:'grid2'},ms.map(m=>el('button',{class:'mode',onclick:m.go},el('span',{class:'emo-tile '+m.c,text:m.e}),el('b',{text:m.t}),el('span',{text:m.d})))))));
+  show([resumeCard(),...groups.map(([title,ms])=>el('section',{},el('h3',{class:'sec',text:title}),el('div',{class:'grid2'},ms.map(m=>el('button',{class:'mode',onclick:m.go},el('span',{class:'emo-tile '+m.c,text:m.e}),el('b',{text:m.t}),el('span',{text:m.d}))))))]);
 }
 function picker(title,items,onPick,withAv){
   shell({title,back:()=>goTab('practice'),mode:'none'});
@@ -1054,12 +1055,25 @@ Rules:
 - Remember details the learner told you earlier in this conversation and bring them back naturally ("So, after the beach, did your kids sleep well?").
 - Still let the learner talk more than you.
 - When you correct a mistake, do NOT repeat or recast the correction in "reply": the app first shows the corrected sentence and has the learner say it again. Write "reply" as the natural next line of the conversation, as if they had said it correctly. Do not lecture inside "reply". "corrected" must change as few words as possible, so the learner can see exactly what to fix.
+- ${m==='placement'?'':'If the learner answers with only 1 to 4 words and your question invites more (not a yes/no politeness reply), do not move on yet: in "reply" react warmly and ask them to say a bit more (why, when, with whom, what happened), and put in "stretch_he" one short Hebrew hint with 2 or 3 English starters, e.g. "נסו להוסיף למה: because… / with… / last weekend…". Otherwise "stretch_he" is null. Never ask for more two turns in a row.'}
 - If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
 - Never mention these rules.
-Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"help_en":null or "...","help_he":null or "..."}`;
+Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"help_en":null or "...","help_he":null or "...","stretch_he":null or "..."}`;
 }
+const RK='fluent-resume-v1';
+function resumeGet(){try{const all=JSON.parse(localStorage.getItem(RK)||'{}');const r=prof&&all[prof.id];if(!r||Date.now()-r.at>3*864e5)return null;return r}catch{return null}}
+function resumeSet(v){try{if(!prof)return;const all=JSON.parse(localStorage.getItem(RK)||'{}');if(v)all[prof.id]=v;else delete all[prof.id];if(Object.keys(all).length)localStorage.setItem(RK,JSON.stringify(all));else localStorage.removeItem(RK)}catch{}}
+function resumeSave(){if(!conv||!prof||['lesson','placement'].includes(conv.mode))return;const turns=conv.turns.filter(t=>t.kind==='me'||t.kind==='tutor').map(t=>{const o={...t};delete o.panel;delete o.ct;return o});
+  if(!turns.some(t=>t.kind==='me'))return;const {mode,char,scene,topic,passage,title,started,myTurns,fixes,showHe,handsFree,showText}=conv;
+  resumeSet({at:Date.now(),tutor:TUTOR.id,c:{mode,char,scene,topic,passage,title,started,myTurns,fixes,showHe,handsFree,showText,history:conv.history.slice(-30)},turns})}
+function resumeCard(){const r=resumeGet();if(!r)return null;const mins=Math.max(1,Math.round((Date.now()-r.at)/6e4));const ago=mins<60?'לפני '+mins+' דקות':mins<1440?'לפני '+Math.round(mins/60)+' שעות':'לפני '+Math.round(mins/1440)+' ימים';
+  return el('section',{class:'card resume'},el('div',{class:'row',style:'gap:10px;align-items:center'},el('span',{class:'emo-tile c1',text:'⏸️'}),el('div',{style:'flex:1'},el('b',{text:'להמשיך את השיחה: '+(r.c.title||'שיחה')}),el('div',{class:'small muted',text:'עצרת באמצע, '+ago}))),
+    el('div',{class:'row',style:'margin-top:10px;gap:8px'},el('button',{class:'primary',onclick:()=>resumeConv(r)},'להמשיך מאיפה שעצרתי'),el('button',{class:'outline',onclick:e=>{resumeSet(null);e.currentTarget.closest('.resume').remove()}},'לא, תודה')))}
+function resumeConv(r){if(needAI())return;const t=TUTORS.find(x=>x.id===r.tutor);if(t)TUTOR=t;
+  conv={...r.c,turns:r.turns,history:r.c.history||[],qcount:0,pending:null,resumed:true};sessionStart=Date.now();renderConv();
+  tutorTurn('(The learner is back after a break to continue this conversation. Welcome them back in one short, warm line and pick up exactly where you left off. Do not correct anything in this turn.)')}
 function startConv(mode,extra={}){
-  if(needAI())return;
+  if(needAI())return;resumeSet(null);
   conv={mode,showHe:prof.heHelp==='more'?true:prof.heHelp==='less'?false:(['A1','A2'].includes(prof.level)||['k6','k8'].includes(prof.age)),handsFree:mode==='call'||mode==='video',...extra,turns:[],history:[],started:Date.now(),qcount:0,showText:mode!=='call',myTurns:0,fixes:0};
   sessionStart=mode==='lesson'?sessionStart:Date.now();
   const titles={chat:'שיחה חופשית',call:'שיחת טלפון',roleplay:extra.scene?.t,character:extra.char?.t,debate:'דיון',placement:'מבחן רמה',lesson:extra.title,readtalk:'קריאה ושיחה',video:extra.char?extra.char.n:''};
@@ -1119,6 +1133,7 @@ function updateVideo(){
   const br=[...conv.turns].reverse().find(t=>t.kind==='bridge');if(br&&br.state!=='ok'&&br.state!=='moved'&&!typing){fx.append(bridgeView(br));return}
   if(err)fx.append(el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:err.text}),err.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==err);err.retry()}},'לנסות שוב')));
   else if(lastM&&lastM.retryOk&&!typing)fx.append(el('div',{class:'fix vc-fix ok',text:'✓ נכון! ממשיכים בשיחה'}));
+  else if(lastT&&lastT.stretch&&!typing&&!(lastM&&conv.turns.indexOf(lastM)>conv.turns.indexOf(lastT)))fx.append(el('div',{class:'fix vc-fix stretch'},el('b',{text:'💡 תגידו קצת יותר: '}),el('span',{text:lastT.stretch})));
   else if(conv.pending&&conv.pending.type==='retry'&&!typing){const P=conv.pending,tw=P.turn,tg=(tw.diff||diffWords('',P.target)).target;
     fx.append(el('div',{class:'fix vc-fix'},el('div',{class:'small corr-lab',text:'✏️ המשפט הנכון:'}),marked(tg,'isNew','add'),el('div',{class:'small',text:(tw.fix&&tw.fix.explain_he)||''}),retryNote(tw)))}
 }
@@ -1144,6 +1159,7 @@ function renderTurn(t){
     return el('div',{class:'msg tutor'},
       t.help_en&&el('div',{class:'panel',style:'margin:0 0 8px'},el('div',{class:'en',style:'font-weight:600',text:t.help_en}),t.help_he&&el('div',{class:'small',text:t.help_he})),
       el('div',{class:'en',text:t.text}),
+      t.stretch&&el('div',{class:'stretch'},el('b',{text:'💡 תגידו קצת יותר: '}),el('span',{text:t.stretch})),
       el('div',{class:'tools'},el('button',{onclick:()=>say(t.text)},icon('vol'),'להשמיע'),el('button',{onclick:()=>say(t.text,.8)},icon('slow'),'לאט'),el('button',{onclick:e=>explain(t,e.currentTarget)},'פירוק בעברית')),
       t.panel);
   }
@@ -1151,6 +1167,7 @@ function renderTurn(t){
     const badge=conv.mode==='placement'||t.he&&!t.retryTry?null:t.retryOk?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):(t.diff&&t.diff.changed)?el('span',{class:'mbadge no','aria-label':'יש מה לתקן',text:'✗'}):(t.graded&&!t.fix)?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):null;
     const body=t.diff&&t.diff.changed&&!hide?marked(t.diff.said,'bad','bad'):el('div',{class:'en',text:t.text});
     const bub=el('div',{class:'msg me'},badge,body,isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));
+    if(t.stretched&&!hide)return el('div',{style:'display:contents'},bub,el('div',{class:'small corr-ok',text:'👏 יופי, תשובה מלאה יותר'}));
     return bub}
   if(t.kind==='bridge')return bridgeView(t);
   if(t.kind==='typing')return el('div',{class:'msg tutor'},typingDots());
@@ -1170,7 +1187,7 @@ async function tutorTurn(userText){
   const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
   const intro=tutorPrompt();
   let heardNote='';if(lastHeard&&lastHeard.text&&userText.startsWith(lastHeard.text)&&lastHeard.alts&&lastHeard.alts.length)heardNote=' (Speech recognition also heard: '+lastHeard.alts.map(a=>'"'+a+'"').join(' or ')+')';lastHeard=null;
-  const extraNote=conv.noteNext||'';conv.noteNext='';const userMsg={role:'user',content:(conv.history.length?'Learner: ':'(The session starts.) ')+userText+heardNote+extraNote};
+  const lt0=[...conv.turns].reverse().find(t=>t.kind==='tutor'&&t!==typing);const extraNote=(conv.noteNext||'')+(lt0&&lt0.stretch?' (You just asked them to say more: do not ask for more again now.)':'');conv.noteNext='';const userMsg={role:'user',content:(conv.history.length?'Learner: ':'(The session starts.) ')+userText+heardNote+extraNote};
   const msgs=[...conv.history,userMsg].map((m,i)=>i===0?{role:'user',content:intro+'\n\n'+m.content}:m);
   try{
     let r=await ask(msgs);
@@ -1182,12 +1199,12 @@ async function tutorTurn(userText){
       if(r.correction&&r.correction.corrected&&conv.mode!=='placement'){lastMe.fix=r.correction;conv.fixes++;skill('gram',40);
         await Mistakes.save(prof.id,{id:uid(),original:r.correction.original||lastMe.text,corrected:r.correction.native||r.correction.corrected,explain_he:r.correction.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
       else if(conv.mode!=='placement')skill('gram',90)}
-    const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null};
+    const prevT=[...conv.turns].reverse().find(t=>t.kind==='tutor');const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null,stretch:conv.mode!=='placement'&&!(prevT&&prevT.stretch)&&r.stretch_he?String(r.stretch_he):null};
     if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=fullTarget(lastMe.text,lastMe.fix);
       const dd=tg?diffWords(lastMe.text,tg):null;const fo=String(lastMe.fix.original||'');if(dd&&dd.changed&&dd.lcs/Math.max(1,tokens(tg).length)>=.34&&(!fo||overlap(lastMe.text,fo)>=.6)){lastMe.diff=diffWords(lastMe.text,tg);const ct={kind:'tutor',corr:true,target:tg,fix:lastMe.fix,text:corrIntro(lastMe.diff,true)+' '+tg};
         conv.pending={type:'retry',target:tg,turn:lastMe,held:turn,tries:0,ct};conv.turns.push(ct);repaint();setAv('idle');
         await sayCorr(ct);autoListen();return}}
-    conv.turns.push(turn);repaint();setAv('idle');
+    conv.turns.push(turn);repaint();setAv('idle');resumeSave();
     if(conv.mode==='placement')conv.qcount++;
     await say(turn.text);
     if(conv&&(conv.mode==='call'||conv.mode==='video')&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}
@@ -1325,9 +1342,9 @@ async function sendText(text){
   $('typeBox').value='';
   if(conv.pending&&await checkPending(text))return;
   if(conv.mode!=='placement'&&heRatio(text)>=.25){conv.turns.push({kind:'me',text,graded:true,he:true});repaint();return startBridge(text)}
-  conv.turns.push({kind:'me',text});repaint();
+  const ltS=[...conv.turns].reverse().find(t=>t.kind==='tutor');conv.turns.push({kind:'me',text,stretched:!!(ltS&&ltS.stretch&&tokens(text).length>=5)});repaint();
   conv.myTurns++;addXP(3);
-  const n=tokens(text).length;skill('flu',n>=12?92:n>=8?75:n>=5?55:n>=3?38:22);
+  const n=tokens(text).length;if(ltS&&ltS.stretch&&n>=5)addXP(2);skill('flu',n>=12?92:n>=8?75:n>=5?55:n>=3?38:22);
   if(conv.mode==='placement'&&conv.qcount>=6){finishPlacement();return}
   if(conv.mode==='readtalk'&&conv.myTurns>=4){await tutorTurn(text+' (That was the last question. Reply with one short warm closing sentence, no new question.)');return endConv()}
   if(conv.mode==='lesson'&&conv.myTurns>=3){await tutorTurn(text+' (This was the last question. Reply with one short warm closing sentence, no new question.)');return endConv()}
@@ -1370,7 +1387,7 @@ Answer ONLY with JSON: {"level":"A1|A2|B1|B2|C1|C2","skills":{"pron":0-100,"flu"
   }catch(e){shell({title:'מבחן רמה',back:()=>goTab('today'),mode:'none'});show([el('div',{class:'card'},el('p',{class:'err',text:errText(e)}),el('button',{class:'primary',onclick:finishPlacement},'לנסות שוב'))])}
 }
 async function endConv(){
-  if(!conv)return;
+  if(!conv)return;if(conv.mode!=='placement'||conv.qcount>=3)resumeSet(null);
   if(conv.mode==='placement'){if(conv.qcount<3){toast('כדאי לענות לפחות על שלוש שאלות כדי לקבל רמה.');return}return finishPlacement()}
   stopSay();
   const mine=conv.turns.filter(t=>t.kind==='me');
@@ -1567,6 +1584,58 @@ async function newWords(topic,btn){
     let n=0;for(const w of (r.words||[]).filter(w=>enOK(w.en)))if(await addWord(w))n++;
     toast('נוספו '+n+' מילים על '+topic);cards();
   }catch(e){btn.textContent=topic;btn.disabled=false;toast(errText(e))}
+}
+
+/* ================= dictation: hear, type, check spelling ================= */
+const DICT_FALLBACK={A1:['I have a big dog.','My sister is ten.','We eat lunch at one.','The bus is late today.','I like green apples.'],A2:['We went to the beach yesterday.','Can you help me with this bag?','My brother works in a big office.','I usually drink coffee in the morning.','The weather was really nice last week.'],B1:['I have been learning English for two years.','Could you tell me where the station is?','If it rains tomorrow, we will stay home.','She was tired because she worked all night.','I would rather walk than take a taxi.'],B2:['Although it was expensive, the trip was worth it.','I wish I had known about it earlier.','The meeting has been postponed until Thursday.','He apologised for not answering my message.','We should have booked the tickets in advance.']};
+function charDiff(a,b){a=String(a);b=String(b);const n=a.length,m=b.length;const L=[...Array(n+1)].map(()=>Array(m+1).fill(0));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i].toLowerCase()===b[j].toLowerCase()?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const out=[];let i=0,j=0;while(i<n&&j<m){if(a[i].toLowerCase()===b[j].toLowerCase()){out.push([b[j],0]);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else{out.push([b[j],1]);j++}}while(j<m)out.push([b[j++],1]);return out}
+async function dictation(opt={}){
+  if(needAI())return;sessionStart=Date.now();
+  const lvl=['A1','A2','B1','B2'].includes(prof.level)?prof.level:['C1','C2'].includes(prof.level)?'B2':'A2';
+  const st={list:[],i:0,res:[],topic:opt.topic||TOPICS[0]};
+  ld('הכתבה','מכין משפטים…',()=>goTab('practice'));
+  try{const r=await ask(`${learnerCtx()} Write 5 short natural English sentences for a dictation (listen and write) exercise about "${st.topic}", at ${lvl} level, 4 to 10 words each, with everyday words whose spelling is worth practising (for example silent letters, double letters, -ed and -ing endings). No names, no numbers written as digits, no abbreviations. Answer ONLY with JSON: {"sentences":[{"en":"...","he":"Hebrew translation"}]}`);
+    st.list=(r.sentences||[]).filter(x=>x&&x.en&&enOK(x.en)).slice(0,5)}catch(e){}
+  if(!st.list.length)st.list=DICT_FALLBACK[lvl].map(en=>({en,he:''}));
+  dictStep(st);
+}
+function dictFix(d){const bads=d.said.filter(y=>y.bad);let k=0;
+  return d.target.flatMap((x,i)=>{const pm=x.raw.match(/^(.*?)([.,!?;:]*)$/);const node=x.isNew?el('mark',{class:'add'},...charDiff((bads[k++]||{raw:''}).raw.replace(/[^\w']/g,''),pm[1]).map(([c,b])=>b?el('u',{text:c}):c),pm[2]):x.raw;return i?[' ',node]:[node]})}
+function dictStep(st){
+  const s=st.list[st.i];
+  shell({title:'הכתבה',back:()=>goTab('practice'),mode:'none'});
+  const inp=el('input',{dir:'ltr',type:'text',autocomplete:'off',autocapitalize:'off',spellcheck:'false','aria-label':'מה שמעת',placeholder:'Type what you hear…',style:'width:100%;font-size:19px;margin-top:12px'});
+  const out=el('div',{});
+  const check=()=>{const v=inp.value.trim();if(!v){toast('כתבו מה ששמעתם');return false}
+    const d=diffWords(v,s.en);const words=tokens(s.en).length;const ok=d.target.filter(x=>!x.isNew).length;const pct=Math.round(ok/Math.max(1,words)*100);st.res[st.i]={v,pct};
+    if(pct<100)Mistakes.save(prof.id,{id:uid(),original:v,corrected:s.en,explain_he:'איות בהכתבה',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{});
+    addXP(pct===100?5:2);skill('listen',Math.max(40,pct));dictStep(st);return true};
+  const r=st.res[st.i];
+  if(r){inp.value=r.v;inp.disabled=true;const d=diffWords(r.v,s.en);
+    out.append(el('div',{class:'card',style:'margin-top:12px'},
+      el('div',{class:'row',style:'gap:8px;align-items:center'},el('span',{class:'mbadge '+(r.pct===100?'ok':'no'),style:'position:static',text:r.pct===100?'✓':'✗'}),el('b',{text:r.pct===100?'מושלם! כתבת הכל נכון':'כתבת נכון '+r.pct+'% מהמילים'})),
+      r.pct<100&&el('div',{class:'small muted',style:'margin-top:8px',text:'מה כתבת:'}),r.pct<100&&marked(d.said,'bad','bad'),
+      el('div',{class:'small muted',style:'margin-top:8px',text:r.pct<100?'איך כותבים נכון (האותיות שתוקנו מסומנות בקו):':'המשפט:'}),el('div',{class:'en mk'},...dictFix(d)),
+      s.he&&el('div',{class:'muted small',style:'margin-top:6px',text:s.he})))}
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});
+  const chips=el('div',{class:'chips hscroll'},TOPICS.map(tp=>el('button',{'data-noic':'1',class:tp===st.topic?'on':'',onclick:()=>dictation({topic:tp})},(EMO_TOPIC[tp]||'')+' '+tp)));
+  const last=st.i>=st.list.length-1;
+  const f=el('div',{class:'footer'},el('div',{},st.i>0&&el('button',{class:'outline block',onclick:()=>{st.i--;dictStep(st)}},'הקודם'),
+    !r?el('button',{class:'primary block',onclick:check},'לבדוק'):last?el('button',{class:'primary block',onclick:()=>dictDone(st)},'סיום'):el('button',{class:'primary block',onclick:()=>{st.i++;dictStep(st)}},'המשפט הבא')));
+  show([chips,el('div',{class:'steps',style:'margin-top:12px'},st.list.map((x,k)=>el('i',{class:k<st.i?'done':k===st.i?'on':''}))),
+    el('div',{class:'flash'},el('div',{class:'muted',text:'הקשיבו וכתבו בדיוק מה ששמעתם. אותיות גדולות ופיסוק לא נבדקים.'}),
+      el('div',{class:'row center'},el('button',{class:'primary',onclick:()=>say(s.en)},icon('vol'),'להשמיע'),el('button',{class:'outline',onclick:()=>say(s.en,.7)},icon('slow'),'לאט'))),
+    inp,out,f]);
+  if(!r){say(s.en);setTimeout(()=>{try{inp.focus()}catch{}},50)}
+}
+async function dictDone(st){
+  const sc=st.res.filter(Boolean).map(r=>r.pct);const avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0;
+  addXP(8);await addMinutes();
+  await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:'הכתבה · '+avg+'%',summary:'כתבת '+sc.length+' משפטים, בממוצע '+avg+'% מהמילים נכונות.',next:avg<100?'המשפטים עם הטעויות נשמרו במחברת הטעויות.':''}).catch(()=>{});
+  shell({title:'הכתבה',back:()=>goTab('practice'),mode:'none'});
+  show([el('div',{class:'stage'},avatar(TUTOR.av),el('div',{class:'score',text:avg+'%'}),el('p',{class:'muted',text:'מילים שנכתבו נכון'})),
+    el('div',{class:'footer'},el('div',{},el('button',{class:'outline block',onclick:()=>dictation({topic:st.topic})},'עוד הכתבה'),el('button',{class:'primary block',onclick:()=>goTab('practice')},'לתרגול')))]);
 }
 
 /* ================= read aloud ================= */
