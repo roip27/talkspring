@@ -53,7 +53,7 @@ function buildCharacter(look) {
   const cranium = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 56), skin); cranium.scale.set(.9, 1, .92); head.add(cranium);
   const jaw = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), skin); jaw.scale.set(.74, .62, .78); jaw.position.set(0, -.36, .1); head.add(jaw);
   for (const s of [-1, 1]) {
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(.34, 40, 30), skin); cheek.position.set(.4 * s, -.24, .52); head.add(cheek);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(.3, 40, 30), skin); cheek.position.set(.38 * s, -.26, .44); head.add(cheek);
     const ear = new THREE.Mesh(new THREE.SphereGeometry(.17, 32, 24), skin); ear.scale.set(.45, 1, .75); ear.position.set(.88 * s, -.02, -.02); head.add(ear);
     const blush = new THREE.Mesh(new THREE.CircleGeometry(.13, 32), new THREE.MeshBasicMaterial({ color: col('#ff8a8a'), transparent: true, opacity: .22, depthWrite: false }));
     blush.position.set(.46 * s, -.27, .83); blush.lookAt(blush.position.clone().multiplyScalar(2)); head.add(blush);
@@ -70,7 +70,7 @@ function buildCharacter(look) {
     const eye = new THREE.Group(); eye.position.set(.33 * s, .04, .7); head.add(eye);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(.21, 48, 36), sclera); eye.add(ball);
     const look = new THREE.Group(); eye.add(look);
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(.212, 48, 36, 0, Math.PI * 2, 0, .62), irisM); iris.rotation.x = Math.PI / 2; look.add(iris);
+    const iris = new THREE.Mesh(new THREE.CircleGeometry(.118, 48), irisM); iris.position.z = .197; look.add(iris);
     const glint = new THREE.Mesh(new THREE.CircleGeometry(.032, 20), new THREE.MeshBasicMaterial({ color: '#fff' })); glint.position.set(.05 * s + .02, .07, .205); eye.add(glint);
     const glint2 = new THREE.Mesh(new THREE.CircleGeometry(.014, 16), new THREE.MeshBasicMaterial({ color: '#fff' })); glint2.position.set(-.04 * s, -.05, .208); eye.add(glint2);
     // upper lid (a shell of skin that rotates down) and a lower lid
@@ -88,7 +88,7 @@ function buildCharacter(look) {
   }
 
   // mouth: dark inside, teeth, two lips that open with the jaw
-  const mouth = new THREE.Group(); mouth.position.set(0, -.48, .83); head.add(mouth);
+  const mouth = new THREE.Group(); mouth.position.set(0, -.5, .86); head.add(mouth);
   const inner = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mat('#4a1b1f', { roughness: .9 })); inner.scale.set(.17, .02, .08); mouth.add(inner);
   const teeth = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, .04, 4, 2, 2), mat('#fbf8f2', { roughness: .3 })); teeth.position.set(0, .03, .02); mouth.add(teeth);
   const tongue = new THREE.Mesh(new THREE.SphereGeometry(.08, 24, 16), mat('#c55a62', { roughness: .6 })); tongue.scale.set(1.2, .4, 1); tongue.position.set(0, -.04, -.01); mouth.add(tongue);
@@ -100,27 +100,28 @@ function buildCharacter(look) {
   // beard for some men
   if (L.beard) {
     const bm = mat(col(L.hair).multiplyScalar(.9), { roughness: .95 });
-    const beard = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5), bm); beard.scale.set(.78, .7, .82); beard.position.set(0, -.3, .11); head.add(beard);
-    const mous = taperTube([V3(-.2, -.4, .86), V3(-.08, -.37, .93), V3(.08, -.37, .93), V3(.2, -.4, .86)], .01, .04, bm); head.add(mous);
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5), bm); beard.scale.set(.8, .72, .74); beard.position.set(0, -.34, .08); head.add(beard);
+    const mous = taperTube([V3(-.21, -.44, .84), V3(-.09, -.39, .9), V3(.09, -.39, .9), V3(.21, -.44, .84)], .01, .038, bm); head.add(mous);
     chin.material = bm;
   }
 
   // hair
   const hair = new THREE.Group(); head.add(hair);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(1.04, 64, 48, 0, Math.PI * 2, 0, Math.PI * .52), hairM); cap.scale.set(.93, 1.02, .98); cap.rotation.x = -.32; cap.position.set(0, .06, -.04); hair.add(cap);
-  const back = new THREE.Mesh(new THREE.SphereGeometry(1.03, 48, 36), hairM); back.scale.set(.93, 1, .9); back.position.set(0, .02, -.12); hair.add(back);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1.04, 64, 48, 0, Math.PI * 2, 0, Math.PI * .52), hairM); cap.scale.set(.93, 1.02, .98); cap.rotation.x = .12; cap.position.set(0, .1, -.06); hair.add(cap);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(1.03, 48, 36), hairM); back.scale.set(.93, 1, .86); back.position.set(0, .04, -.2); hair.add(back);
   const strands = [];
   if (L.style === 'short' || L.style === 'buzz') {
-    for (let i = 0; i < 7; i++) { const x = -.6 + i * .2; const st = taperTube([V3(x * .9, .92, .2), V3(x, .82, .55), V3(x * 1.05, .62, .7)], .01, .1, hairM); hair.add(st) }
-    if (L.style === 'buzz') hair.children.slice(2).forEach(c => c.visible = false);
+    const quiff = new THREE.Mesh(new THREE.SphereGeometry(.62, 48, 32), hairM); quiff.scale.set(1.25, .55, .9); quiff.position.set(.12, .86, .32); quiff.rotation.z = -.12; hair.add(quiff);
+    for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.SphereGeometry(.4, 32, 24), hairM); side.scale.set(.45, 1, 1.1); side.position.set(.8 * s, .3, -.05); hair.add(side) }
+    if (L.style === 'buzz') quiff.visible = false;
   } else {
     // swept bangs from a side parting
     const part = .25;
     for (let i = 0; i < 6; i++) {
       const t = i / 5, x0 = part - .05, x1 = -.75 + t * .85;
-      const st = taperTube([V3(x0, .98, .25), V3((x0 + x1) / 2, .86, .72), V3(x1, .55, .86), V3(x1 * 1.15, .3, .75)], .012, .13, hairM); hair.add(st); strands.push(st);
+      const st = taperTube([V3(x0, 1.0, .1), V3((x0 + x1) / 2, .95, .55), V3(x1, .74, .8), V3(x1 * 1.12, .5, .82)], .03, .15, hairM); hair.add(st); strands.push(st);
     }
-    for (let i = 0; i < 3; i++) { const x1 = .45 + i * .14; const st = taperTube([V3(part + .05, .98, .25), V3(x1 * .8, .85, .65), V3(x1, .55, .72)], .012, .12, hairM); hair.add(st) }
+    for (let i = 0; i < 3; i++) { const x1 = .45 + i * .14; const st = taperTube([V3(part + .05, 1.0, .1), V3(x1 * .8, .92, .55), V3(x1, .66, .72)], .03, .14, hairM); hair.add(st) }
     if (L.style === 'long' || L.style === 'pony') {
       for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
         const z = .35 - i * .22;
@@ -156,7 +157,7 @@ export class Toon {
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     el.appendChild(r.domElement); r.domElement.style.cssText = 'width:100%;height:100%;display:block';
     const sc = this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(24, 1, .1, 50); this.camera.position.set(0, 1.62, 7.4); this.camera.lookAt(0, 1.45, 0);
+    this.camera = new THREE.PerspectiveCamera(24, 1, .1, 50); this.camera.position.set(0, 1.5, 9.2); this.camera.lookAt(0, 1.3, 0);
     sc.add(new THREE.HemisphereLight(0xfff4ea, 0x6a5a8a, 1.15));
     const key = new THREE.DirectionalLight(0xfff0e0, 2.4); key.position.set(2.5, 4, 5); sc.add(key);
     const fill = new THREE.DirectionalLight(0xdfe8ff, .7); fill.position.set(-4, 1.5, 3); sc.add(fill);
