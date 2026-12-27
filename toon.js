@@ -146,8 +146,10 @@ function buildCharacter(look) {
   if (L.beard) {
     const bm = hairMats(L.hair, 1)[0]; bm.roughness = .8;
     const beard = new THREE.Group(); head.add(beard);
-    const B = rnd(11);
-    for (let i = 0; i < 90; i++) { const a = Math.PI * (.1 + B() * .8), yy = -.22 - B() * .62, rr = .8 + yy * .12; const x = -Math.cos(a) * rr * .86, z = Math.sin(a) * rr * .86 + .06; if (Math.abs(x) < .24 && yy > -.66 && z > .55) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(.07 + B() * .05, 10, 8), bm); m.position.set(x, yy - .1, z); beard.add(m) }
+    // a short full beard: a smooth band along the jaw and a rounded chin, with the mouth left clear
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.66, .15, 24, 64, Math.PI), bm); band.rotation.set(Math.PI / 2 + .55, 0, Math.PI); band.scale.set(1, 1.15, 1); band.position.set(0, -.5, .02); beard.add(band);
+    const goatee = new THREE.Mesh(new THREE.SphereGeometry(.26, 32, 24), bm); goatee.scale.set(1.15, .8, .75); goatee.position.set(0, -.8, .52); beard.add(goatee);
+    for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.SphereGeometry(.22, 24, 18), bm); side.scale.set(.6, 1.3, .9); side.position.set(.72 * s, -.32, .25); beard.add(side) }
     const mous = taperTube([V3(-.21, -.47, .9), V3(-.09, -.43, .98), V3(.09, -.43, .98), V3(.21, -.47, .9)], .01, .035, bm); head.add(mous);
   }
 
@@ -158,13 +160,14 @@ function buildCharacter(look) {
   const streakM = L.streak ? hairMats(L.streak, 2) : null;
   const scalpPt = (th, ph, r = 1.03) => V3(Math.sin(ph) * Math.sin(th) * .92 * r, Math.cos(ph) * 1.05 * r + .07, Math.sin(ph) * Math.cos(th) * .97 * r - .04);
   if (L.style === 'short' || L.style === 'buzz') {
-    const n = L.style === 'buzz' ? 0 : 46;
+    scalp.rotation.x = -.28; scalp.scale.set(.93, 1.06, .98);
+    const n = L.style === 'buzz' ? 0 : 110, up = V3(0, 1, 0);
     for (let i = 0; i < n; i++) {
-      const th = (R() - .5) * 2.4, ph = .15 + R() * .7, p0 = scalpPt(th, ph, .98), dir = V3(-.25 + R() * .1, .35, 1).normalize();
-      const p1 = p0.clone().add(dir.clone().multiplyScalar(.25)).add(V3(0, .1, 0)), p2 = p1.clone().add(V3(-.12, -.03, .1));
-      hair.add(lock([p0, p1, p2], .09 + R() * .04, pick()));
+      const th = (R() - .5) * 3.0, ph = .05 + R() * .78, p0 = scalpPt(th, ph, 1.0), nrm = p0.clone().normalize();
+      const flow = V3(0, .55, 1).sub(nrm.clone().multiplyScalar(nrm.dot(V3(0, .55, 1)))).normalize();
+      const p1 = p0.clone().add(flow.clone().multiplyScalar(.12)).add(nrm.clone().multiplyScalar(.05)), p2 = p1.clone().add(flow.clone().multiplyScalar(.12)).add(nrm.clone().multiplyScalar(.01));
+      hair.add(lock([p0, p1, p2], .07 + R() * .03, pick()));
     }
-    for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const th = s * (1 + R() * .9), ph = .7 + R() * .6, p0 = scalpPt(th, ph, .99); hair.add(lock([p0, p0.clone().add(V3(.05 * s, -.18, -.06)), p0.clone().add(V3(.06 * s, -.32, -.12))], .08, pick())) }
   } else {
     const part = .28;
     for (let i = 0; i < 30; i++) {
