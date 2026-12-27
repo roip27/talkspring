@@ -147,26 +147,25 @@ function buildCharacter(look) {
     const bm = hairMats(L.hair, 1)[0]; bm.roughness = .8;
     const beard = new THREE.Group(); head.add(beard);
     // a short full beard: a smooth band along the jaw and a rounded chin, with the mouth left clear
-    const band = new THREE.Mesh(new THREE.TorusGeometry(.66, .15, 24, 64, Math.PI), bm); band.rotation.set(Math.PI / 2 + .55, 0, Math.PI); band.scale.set(1, 1.15, 1); band.position.set(0, -.5, .02); beard.add(band);
-    const goatee = new THREE.Mesh(new THREE.SphereGeometry(.26, 32, 24), bm); goatee.scale.set(1.15, .8, .75); goatee.position.set(0, -.8, .52); beard.add(goatee);
-    for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.SphereGeometry(.22, 24, 18), bm); side.scale.set(.6, 1.3, .9); side.position.set(.72 * s, -.32, .25); beard.add(side) }
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40, Math.PI / 2 + .62, Math.PI * 2 - 1.24, Math.PI * .5, Math.PI * .42), bm); shell.scale.set(.9, 1.12, .95); shell.position.set(0, -.02, .02); beard.add(shell);
+    const goatee = new THREE.Mesh(new THREE.SphereGeometry(.27, 32, 24), bm); goatee.scale.set(1.2, .85, .7); goatee.position.set(0, -.82, .55); beard.add(goatee);
     const mous = taperTube([V3(-.21, -.47, .9), V3(-.09, -.43, .98), V3(.09, -.43, .98), V3(.21, -.47, .9)], .01, .035, bm); head.add(mous);
   }
 
   const hair = new THREE.Group(); head.add(hair);
-  const scalp = new THREE.Mesh(new THREE.SphereGeometry(1.0, 72, 48, 0, Math.PI * 2, 0, Math.PI * .5), HM[0]); scalp.scale.set(.92, 1.05, .97); scalp.rotation.x = -.6; scalp.position.set(0, .07, -.04); hair.add(scalp);
-  const backShell = new THREE.Mesh(new THREE.SphereGeometry(1.0, 48, 36), HM[0]); backShell.scale.set(.9, 1, .82); backShell.position.set(0, .05, -.32); hair.add(backShell);
+  const scalp = new THREE.Mesh(new THREE.SphereGeometry(1.0, 72, 48, 0, Math.PI * 2, 0, Math.PI * .5), HM[0]); scalp.scale.set(.88, 1.14, .97); scalp.rotation.x = -.6; scalp.position.set(0, .07, -.04); hair.add(scalp);
+  const backShell = new THREE.Mesh(new THREE.SphereGeometry(1.0, 48, 36), HM[0]); backShell.scale.set(.86, 1.1, .82); backShell.position.set(0, .05, -.32); hair.add(backShell);
   const pick = () => HM[Math.floor(R() * HM.length)];
   const streakM = L.streak ? hairMats(L.streak, 2) : null;
-  const scalpPt = (th, ph, r = 1.03) => V3(Math.sin(ph) * Math.sin(th) * .92 * r, Math.cos(ph) * 1.05 * r + .07, Math.sin(ph) * Math.cos(th) * .97 * r - .04);
+  const scalpPt = (th, ph, r = 1.03) => V3(Math.sin(ph) * Math.sin(th) * .88 * r, Math.cos(ph) * 1.13 * r + .07, Math.sin(ph) * Math.cos(th) * .97 * r - .04);
   if (L.style === 'short' || L.style === 'buzz') {
-    scalp.rotation.x = -.28; scalp.scale.set(.93, 1.06, .98);
-    const n = L.style === 'buzz' ? 0 : 110, up = V3(0, 1, 0);
+    scalp.rotation.x = -.28; scalp.scale.set(.89, 1.15, .98);
+    const n = L.style === 'buzz' ? 0 : 75;
     for (let i = 0; i < n; i++) {
       const th = (R() - .5) * 3.0, ph = .05 + R() * .78, p0 = scalpPt(th, ph, 1.0), nrm = p0.clone().normalize();
       const flow = V3(0, .55, 1).sub(nrm.clone().multiplyScalar(nrm.dot(V3(0, .55, 1)))).normalize();
-      const p1 = p0.clone().add(flow.clone().multiplyScalar(.12)).add(nrm.clone().multiplyScalar(.05)), p2 = p1.clone().add(flow.clone().multiplyScalar(.12)).add(nrm.clone().multiplyScalar(.01));
-      hair.add(lock([p0, p1, p2], .07 + R() * .03, pick()));
+      const p1 = p0.clone().add(flow.clone().multiplyScalar(.16)).add(nrm.clone().multiplyScalar(.025)), p2 = p1.clone().add(flow.clone().multiplyScalar(.15)).add(nrm.clone().multiplyScalar(-.01));
+      hair.add(lock([p0, p1, p2], .09 + R() * .03, pick()));
     }
   } else {
     const part = .28;
