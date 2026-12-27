@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.4.0';
+const VERSION='3.4.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -30,7 +30,7 @@ TUTORS.push(
  {id:'isla',name:'איילה',en:'Isla',accent:'au',t:'איילה · אוסטרלית, שמחה וקלילה',d:'Isla, a cheerful, easy-going tutor from Sydney who loves the beach, surfing and animals. You speak standard Australian English.',av:{bg:'#ccfbf1',skin:'#e8b48f',hair:'#d9a441',style:'wavy',shirt:'#0d9488'}},
  {id:'nathan',name:'נייתן',en:'Nathan',accent:'au',t:'נייתן · אוסטרלי, רגוע ומצחיק',d:'Nathan, a relaxed, funny tutor from Melbourne who loves cricket, coffee and road trips. You speak standard Australian English.',av:{bg:'#e0f2fe',skin:'#c68642',hair:'#3b2416',style:'short',shirt:'#0369a1',beard:'stubble'}});
 const TUTOR_G={jenny:'f',emma:'f',isla:'f',oliver:'m',marcus:'m',nathan:'m'};
-const ACC_INFO={us:{flag:'🇺🇸',he:'אנגלית אמריקאית',land:'ארצות הברית',re:/en[-_]US/i},gb:{flag:'🇬🇧',he:'אנגלית בריטית',land:'בריטניה',re:/en[-_]GB/i},au:{flag:'🇦🇺',he:'אנגלית אוסטרלית',land:'אוסטרליה',re:/en[-_]AU/i}};
+const ACC_INFO={us:{flag:'🇺🇸',he:'אנגלית אמריקאית',land:'ארה״ב',re:/en[-_]US/i},gb:{flag:'🇬🇧',he:'אנגלית בריטית',land:'בריטניה',re:/en[-_]GB/i},au:{flag:'🇦🇺',he:'אנגלית אוסטרלית',land:'אוסטרליה',re:/en[-_]AU/i}};
 const TUTOR_HELLO={jenny:"Hi, I'm Jenny from Chicago. Let's chat about anything you like, at your own pace.",oliver:"Hello, I'm Oliver, from London. Fancy a cup of tea and a good chat?",marcus:"Hey, I'm Marcus from Atlanta! You're going to do great. Let's get talking!",emma:"Hello, I'm Emma from Manchester. We'll take it step by step, nice and clear.",isla:"G'day, I'm Isla from Sydney! Let's have a relaxed chat, no worries at all.",nathan:"Hey there, I'm Nathan from Melbourne. Grab a coffee and let's have a yarn."};
 function accVoice(acc){try{const vs=speechSynthesis.getVoices();const I=ACC_INFO[acc];return I?vs.find(v=>I.re.test(v.lang))||null:null}catch(e){return null}}
 function sampleTutor(t){voiceProf={id:'tutor-'+t.id,acc:t.accent,g:TUTOR_G[t.id]};voiceFor='';say(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.')).finally(()=>{voiceProf=null;voiceFor=''})}
@@ -38,7 +38,7 @@ function tutorCard(t,on,pick){
   const I=ACC_INFO[t.accent]||ACC_INFO.us;const has=accVoice(t.accent);
   const card=el('div',{class:'tcard'+(on?' on':''),role:'radio','aria-checked':on?'true':'false',tabindex:'0',onclick:e=>{if(e.target.closest('.tplay'))return;pick(t.id)},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(t.id)}}},
     avatar(t.av,'sm'),
-    el('div',{class:'tinfo'},el('b',{text:t.name+' · '+t.en}),el('span',{class:'tacc',text:I.flag+' '+I.he+' ('+I.land+')'}),el('small',{text:(t.t.split('·')[1]||'').trim()}),
+    el('div',{class:'tinfo'},el('b',{text:t.name+' · '+t.en}),el('span',{class:'tacc',text:I.flag+' '+I.he+' ('+I.land+')'}),el('small',{text:((t.t.split('·')[1]||'').split(',').slice(1).join(',')||'').trim()}),
       !has&&('speechSynthesis' in window)&&speechSynthesis.getVoices().length>0&&el('small',{class:'twarn',text:'בטלפון הזה אין קול במבטא '+(ACC_HE[t.accent]||'')+', אז יישמע מבטא אחר'})),
     el('button',{type:'button',class:'tplay','data-noic':'1','aria-label':'לשמוע את '+t.name,onclick:e=>{e.stopPropagation();sampleTutor(t)}},icon('vol'),el('small',{text:'לשמוע'})));
   return card;
