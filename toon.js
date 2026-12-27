@@ -49,13 +49,21 @@ function headGeometry(L) {
   geo.computeVertexNormals(); return geo;
 }
 
-// a layer that hugs the head (hair cap, beard): the head surface pushed out a little, keeping only the faces the mask allows
-function shellFrom(geo, off, mask) {
-  const pos = geo.attributes.position, nor = geo.attributes.normal, idx = geo.index.array, out = new Float32Array(pos.count * 3), keep = [];
+// a layer that hugs the head (hair cap, beard): the head surface pushed out where the field is positive
+// and tucked under the skin where it is negative, so the edge comes out smooth
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
+function shellFrom(geo, off, field) {
+  const pos = geo.attributes.position, nor = geo.attributes.normal, idx = geo.index.array, out = new Float32Array(pos.count * 3), keep = [], f = new Float32Array(pos.count);
   const v = new THREE.Vector3(), n = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); n.fromBufferAttribute(nor, i); const o = typeof off === 'function' ? off(v) : off; out[i * 3] = v.x + n.x * o; out[i * 3 + 1] = v.y + n.y * o; out[i * 3 + 2] = v.z + n.z * o }
-  for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; v.set((pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3, (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3); if (mask(v)) keep.push(a, b, c) }
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); n.fromBufferAttribute(nor, i); f[i] = field(v); const o = -.03 + (off + .03) * sstep(-.5, .5, f[i]); out[i * 3] = v.x + n.x * o; out[i * 3 + 1] = v.y + n.y * o; out[i * 3 + 2] = v.z + n.z * o }
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (Math.max(f[a], f[b], f[c]) > -.6) keep.push(a, b, c) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); g.setIndex(keep); g.computeVertexNormals(); return g;
+}
+function hairField(front) { return v => { const a = Math.abs(Math.atan2(v.x, v.z)); const H = front - (front - .12) * sstep(.45, 1.35, a) - .55 * sstep(1.9, 2.8, a); return (v.y - H) / .05 } }
+function beardField(v) {
+  const hole = ((v.x / .27) ** 2 + ((v.y + .52) / .15) ** 2 - 1) / .3;
+  const low = (-.2 - v.y + Math.max(0, Math.abs(v.x) - .35) * .9) / .05;
+  return Math.min(hole, low, (v.z + .3) / .08);
 }
 
 function skinMat(c, vc) {
@@ -156,14 +164,13 @@ function buildCharacter(look) {
     const bm = hairMats(L.hair, 1)[0]; bm.roughness = .8;
     const beard = new THREE.Group(); head.add(beard);
     // a short full beard: a smooth band along the jaw and a rounded chin, with the mouth left clear
-    const shell = new THREE.Mesh(shellFrom(headGeo, v => .035 + Math.max(0, -v.y - .5) * .06, v => v.y < -.12 && v.z > -.35 && !(Math.abs(v.x) < .27 && v.y > -.7 && v.z > .45) && !(v.y > -.35 && Math.abs(v.x) < .62 && v.z > .5)), bm); beard.add(shell);
+    const shell = new THREE.Mesh(shellFrom(headGeo, .04, beardField), bm); beard.add(shell);
     const mous = taperTube([V3(-.21, -.47, .9), V3(-.09, -.43, .98), V3(.09, -.43, .98), V3(.21, -.47, .9)], .01, .035, bm); head.add(mous);
   }
 
   const hair = new THREE.Group(); head.add(hair);
-  const hairline = v => v.z > .3 ? v.y > .5 + Math.abs(v.x) * -.25 : v.z > -.2 ? v.y > .18 - (Math.abs(v.x) > .7 ? .2 : 0) : v.y > -.45;
-  const scalp = new THREE.Mesh(shellFrom(headGeo, .045, hairline), HM[0]); hair.add(scalp);
-  const backShell = new THREE.Mesh(shellFrom(headGeo, v => .06 + Math.max(0, v.y) * .06, v => v.z < .1 && v.y > -.5), HM[0]); if (L.style !== 'short' && L.style !== 'buzz') hair.add(backShell);
+  const scalp = new THREE.Mesh(shellFrom(headGeo, .05, hairField(L.g === 'm' ? .58 : .5)), HM[0]); hair.add(scalp);
+  const backShell = new THREE.Mesh(shellFrom(headGeo, .09, v => Math.min((.05 - v.z) / .1, (v.y + .6) / .1)), HM[0]); if (L.style !== 'short' && L.style !== 'buzz') hair.add(backShell);
   const pick = () => HM[Math.floor(R() * HM.length)];
   const streakM = L.streak ? hairMats(L.streak, 2) : null;
   const scalpPt = (th, ph, r = 1.03) => V3(Math.sin(ph) * Math.sin(th) * .88 * r, Math.cos(ph) * 1.13 * r + .07, Math.sin(ph) * Math.cos(th) * .97 * r - .04);
