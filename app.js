@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.11.1';
+const VERSION='3.11.2';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -577,7 +577,7 @@ function listen(live){
       const arm=()=>{clearTimeout(silT);clearInterval(tick);if(!lastAt)return;silT=setTimeout(()=>{stopAsked=true;try{rec&&rec.stop()}catch{}},pause);
         tick=setInterval(()=>{const q=Date.now()-lastAt;if(head)head.textContent=q>700?'עדיין מקשיב… אפשר להמשיך ('+Math.max(1,Math.ceil((pause-q)/1000))+')':headTxt},250)};
       const startRec=()=>{
-        const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=true;r.maxAlternatives=3;
+        const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=3;
         r.onresult=ev=>{let fin=[],interim='';for(let k=0;k<ev.results.length;k++){const x=ev.results[k];const tx=(x[0].transcript||'').trim();if(!tx)continue;if(x.isFinal){const prev=fin[fin.length-1];if(prev&&tx.toLowerCase().startsWith(prev.toLowerCase()))fin[fin.length-1]=tx;else if(!(prev&&prev.toLowerCase().includes(tx.toLowerCase())))fin.push(tx);for(let a=1;a<x.length;a++)if(x[a]&&x[a].transcript)alts.push(x[a].transcript.trim())}else interim+=(interim?' ':'')+tx}
           sess=(fin.join(' ')+' '+interim).trim();gotAny=true;lastAt=Date.now();show(all());arm()};
         r.onerror=ev=>{errCode=ev.error};
@@ -870,7 +870,7 @@ function speakItem({target,onDone,hint}){
   const typed=el('form',{class:'row hidden',style:'margin-top:10px',onsubmit:e=>{e.preventDefault();const v=inp.value.trim();if(v)check(v,true)}});
   const inp=el('input',{dir:'ltr',placeholder:'Type the sentence…','aria-label':'הקלדת המשפט באנגלית',style:'flex:1'});
   typed.append(inp,el('button',{class:'primary',type:'submit'},'בדיקה'));
-  const micB=el('button',{class:'mic big-mic','aria-label':'להקליט',onclick:()=>{const p=listen();if(p)p.then(t=>{if(t)check(t,false);else if(t===null&&!canListen())typed.classList.remove('hidden')})}},icon('mic'));
+  const micB=el('button',{class:'mic big-mic','aria-label':'להקליט',onclick:()=>{const p=listen();if(p)p.then(t=>{if(t)check(t,false);else if(t===''){result.replaceChildren(el('div',{class:'result meh'},el('b',{text:'לא שמעתי כלום'}),el('div',{class:'small',text:'לוחצים על המיקרופון, מחכים שהמסך יראה "מקשיב", ואז אומרים את המשפט קרוב לטלפון.'})));requestAnimationFrame(()=>{try{result.scrollIntoView({block:'center',behavior:'smooth'})}catch{}})}else if(t===null&&!canListen())typed.classList.remove('hidden')})}},icon('mic'));
   function check(txt,wasTyped){
     tries++;const g=grade(target,txt);best=Math.max(best,g.score);
     if(!wasTyped)skill('pron',g.score);
@@ -881,6 +881,7 @@ function speakItem({target,onDone,hint}){
       el('div',{class:'small ltr muted',text:(wasTyped?'Typed: ':'Heard: ')+txt}),
       g.score<85&&el('div',{class:'row',style:'margin-top:8px'},el('button',{class:'outline',onclick:()=>say(target,.8)},icon('slow'),'להקשיב לאט'),el('button',{class:'outline',onclick:e=>tipFor(target,txt,g,e.currentTarget)},'איך לבטא נכון?'))));
     onDone&&onDone(g.score,tries);
+    requestAnimationFrame(()=>{try{result.scrollIntoView({block:'center',behavior:'smooth'})}catch{}});
   }
   async function tipFor(target,txt,g,btn){
     btn.disabled=true;const missed=g.T.filter((t,k)=>g.marks[k]!=='ok').map(t=>t.raw.replace(/[^\w'’-]/g,'')).filter(Boolean);
@@ -890,8 +891,8 @@ function speakItem({target,onDone,hint}){
     catch(e){box.replaceChildren(el('span',{class:'err',text:errText(e)}))}
   }
   wrap.append(el('div',{class:'row center',style:'margin-top:14px;gap:16px'},micB),
-    el('p',{class:'small muted',style:'text-align:center;margin:6px 0 0',text:hint||'לוחצים על המיקרופון ואומרים באנגלית'}),
-    el('div',{class:'row center'},el('button',{class:'ghost small',onclick:()=>{typed.classList.toggle('hidden');inp.focus()}},icon('keyb'),'להקליד במקום')),typed,result);
+    el('p',{class:'small muted',style:'text-align:center;margin:6px 0 0',text:hint||'לוחצים על המיקרופון ואומרים באנגלית'}),result,
+    el('div',{class:'row center'},el('button',{class:'ghost small',onclick:()=>{typed.classList.toggle('hidden');inp.focus()}},icon('keyb'),'להקליד במקום')),typed);
   return {node:wrap,best:()=>best,tries:()=>tries};
 }
 
@@ -1877,6 +1878,7 @@ function kidSay({target,word,L,q}){
     else if(tries>=2){fb.replaceChildren(el('span',{class:'kbig',text:'🌟'}),el('b',{text:'ניסיון יפה! מקשיבים עוד פעם:'}),el('span',{dir:'ltr',class:'kmodel',text:target}));say(target,.8)}
     else{fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:'כמעט! מקשיבים ומנסים שוב'}));sayHe('כמעט! הקשיבו ונסו שוב').then(()=>say(target,.8))}
     if(heard&&!lenient)fb.append(el('div',{class:'small muted',dir:'ltr',text:'Heard: '+heard}));
+    requestAnimationFrame(()=>{try{fb.scrollIntoView({block:'center',behavior:'smooth'})}catch{}});
   };
   const mic=el('button',{class:'mic big-mic kmic','aria-label':'לדבר',onclick:()=>{if(!canListen()){done(true);return}const p=listen();if(p)p.then(t=>{if(!t){if(t===null&&!canListen())done(true);return}
     const g=grade(target,t),hit=tokens(t).some(x=>sim(x.n,norm(word.split(' ')[0]))>=.7);
