@@ -59,10 +59,10 @@ function shellFrom(geo, off, field) {
   for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (Math.max(f[a], f[b], f[c]) > -.6) keep.push(a, b, c) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); g.setIndex(keep); g.computeVertexNormals(); return g;
 }
-function hairField(front) { return v => { const a = Math.abs(Math.atan2(v.x, v.z)); const H = front - (front - .12) * sstep(.45, 1.35, a) - .55 * sstep(1.9, 2.8, a); return (v.y - H) / .05 } }
+function hairField(front) { return v => { const a = Math.abs(Math.atan2(v.x, v.z)); const H = front - (front - .3) * sstep(.5, 1.3, a) - .4 * sstep(1.5, 2.1, a) - .3 * sstep(2.2, 2.9, a); return (v.y - H) / .05 } }
 function beardField(v) {
   const hole = ((v.x / .27) ** 2 + ((v.y + .52) / .15) ** 2 - 1) / .3;
-  const low = (-.2 - v.y + Math.max(0, Math.abs(v.x) - .35) * .9) / .05;
+  const low = (-.4 + Math.max(0, Math.abs(v.x) - .28) * .75 - v.y) / .05;
   return Math.min(hole, low, (v.z + .3) / .08);
 }
 
@@ -175,12 +175,12 @@ function buildCharacter(look) {
   const streakM = L.streak ? hairMats(L.streak, 2) : null;
   const scalpPt = (th, ph, r = 1.03) => V3(Math.sin(ph) * Math.sin(th) * .88 * r, Math.cos(ph) * 1.13 * r + .07, Math.sin(ph) * Math.cos(th) * .97 * r - .04);
   if (L.style === 'short' || L.style === 'buzz') {
-    const n = L.style === 'buzz' ? 0 : 75;
+    const n = L.style === 'buzz' ? 0 : 55;
     for (let i = 0; i < n; i++) {
-      const th = (R() - .5) * 3.0, ph = .05 + R() * .78, p0 = scalpPt(th, ph, 1.0), nrm = p0.clone().normalize();
+      const th = (R() - .5) * 2.6, ph = .05 + R() * .6, p0 = scalpPt(th, ph, 1.0), nrm = p0.clone().normalize();
       const flow = V3(0, .55, 1).sub(nrm.clone().multiplyScalar(nrm.dot(V3(0, .55, 1)))).normalize();
-      const p1 = p0.clone().add(flow.clone().multiplyScalar(.16)).add(nrm.clone().multiplyScalar(.025)), p2 = p1.clone().add(flow.clone().multiplyScalar(.15)).add(nrm.clone().multiplyScalar(-.01));
-      hair.add(lock([p0, p1, p2], .09 + R() * .03, pick()));
+      const p1 = p0.clone().add(flow.clone().multiplyScalar(.17)).add(nrm.clone().multiplyScalar(.012)), p2 = p1.clone().add(flow.clone().multiplyScalar(.16)).add(nrm.clone().multiplyScalar(-.02));
+      hair.add(lock([p0, p1, p2], .1 + R() * .03, pick()));
     }
   } else {
     const part = .28;
