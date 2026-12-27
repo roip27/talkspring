@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.11.3';
+const VERSION='3.11.4';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1400,7 +1400,7 @@ function labStep(S){
   if(st==='endings'){
     const it=S.endings.items[S.i];const [word,ans]=it;
     const f=foot('המשך',()=>nextI(S.endings.items.length),false);
-    const ch=el('div',{class:'list'},S.endings.opts.map(([k,ipa,he])=>el('button',{class:'opt','data-noic':'1',onclick:e=>{if(ch.dataset.done)return;ch.dataset.done=1;S.n++;const b=e.currentTarget;if(k===ans){S.ok++;b.classList.add('on');b.style.background='var(--okbg)';skill('listen',95)}else{b.style.background='var(--badbg)';skill('listen',30);[...ch.children][S.endings.opts.findIndex(o=>o[0]===ans)].style.background='var(--okbg)'}say(word,.85);f.btn.disabled=false}},el('b',{dir:'ltr',text:ipa}),el('small',{text:he}))));
+    const ch=el('div',{class:'grid3'},S.endings.opts.map(([k,ipa,he])=>el('button',{class:'opt','data-noic':'1',onclick:e=>{if(ch.dataset.done)return;ch.dataset.done=1;S.n++;const b=e.currentTarget;if(k===ans){S.ok++;b.classList.add('on');b.style.background='var(--okbg)';skill('listen',95)}else{b.style.background='var(--badbg)';skill('listen',30);[...ch.children][S.endings.opts.findIndex(o=>o[0]===ans)].style.background='var(--okbg)'}say(word,.85);f.btn.disabled=false}},el('b',{dir:'ltr',text:ipa}),el('small',{text:he}))));
     show([bar,el('b',{text:'איך נשמעת הסיומת?'}),el('div',{class:'flash',style:'min-height:140px'},el('div',{class:'en',style:'font-size:34px',text:word}),el('div',{class:'row center'},el('button',{class:'primary',onclick:()=>say(word,.85)},icon('vol'),'להשמיע'),el('button',{class:'outline',onclick:()=>say(word,.6)},icon('slow'),'לאט')),el('div',{class:'small muted',text:'מילה '+(S.i+1)+' מתוך '+S.endings.items.length})),el('div',{style:'margin-top:14px'},ch),f.node]);
     setTimeout(()=>say(word,.85),300);return;
   }
@@ -1876,7 +1876,8 @@ function kidStep(L){
     const sp=kidSay({target,word:o.en,L,q});
     show([bar,head,intro&&el('p',{class:'kinst',text:L.stage===1?'אומרים את המילה באנגלית':L.stage===2?'אומרים את המשפט באנגלית':'עונים למורה באנגלית'}),
       el('div',{class:'kcard'},el('span',{class:'kp huge-e',text:o.pic}),q&&el('b',{class:'kq',dir:'ltr',text:q}),
-        L.stage>=2&&!noRead()&&el('div',{class:'kmodel',dir:'ltr'},el('span',{class:'small muted',text:L.stage===4?'למשל: ':''}),target),
+        L.stage===2&&!noRead()&&el('div',{class:'kmodel',dir:'ltr'},target),
+        L.stage>=3&&!noRead()&&(()=>{const m=el('div',{class:'kmodel hidden',dir:'ltr'},target);const h=el('button',{class:'ghost small',onclick:()=>{m.classList.remove('hidden');h.remove();say(target,.85)}},'💡 רמז');return el('div',{class:'khint'},h,m)})(),
         el('button',{class:'outline',onclick:()=>say(q||target)},'🔊 '+(q?'השאלה':'לשמוע'))),
       sp.node,go(L.ii<L.nw.length-1?'הבא ←':'הלאה ←',()=>nextItem(L.nw.length))]);
     (intro?guide(L.stage===1?'מה זה באנגלית? אמרו בקול':L.stage===2?'אמרו את המשפט':'המורה שואלת, אתם עונים'):Promise.resolve()).then(()=>say(q||target));
