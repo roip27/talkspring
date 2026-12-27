@@ -9,13 +9,21 @@ const files={};
 function prog(e){if(!e||!e.file)return;if(e.status==='progress'&&e.total){files[e.file]=[e.loaded,e.total]}else if(e.status==='done'&&files[e.file]){files[e.file][0]=files[e.file][1]}
   let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}if(t){pct=Math.min(99,Math.round(l/t*100));listeners.forEach(f=>{try{f(pct)}catch{}})}}
 let cfg={dtype:'q8',device:'wasm'};export const config=()=>cfg;
-async function pick(){try{if(navigator.gpu){const a=await navigator.gpu.requestAdapter();if(a&&!/Android/i.test(navigator.userAgent))return {dtype:'fp32',device:'webgpu'}}}catch{}return {dtype:'q8',device:'wasm'}}
+async function pick(){try{if(navigator.gpu){const a=await navigator.gpu.requestAdapter();if(a)return {dtype:'fp32',device:'webgpu'}}}catch{}return {dtype:'q8',device:'wasm'}}
 export function load(force){if(!ttsP)ttsP=(async()=>{const {KokoroTTS}=await import(LIB);cfg=force||await pick();let t;
   try{t=await KokoroTTS.from_pretrained(MODEL,{...cfg,progress_callback:prog})}catch(e){if(cfg.device==='wasm')throw e;cfg={dtype:'q8',device:'wasm'};t=await KokoroTTS.from_pretrained(MODEL,{...cfg,progress_callback:prog})}pct=100;listeners.forEach(f=>{try{f(100)}catch{}});return t})().catch(e=>{ttsP=null;throw e});return ttsP}
 export const ready=()=>pct===100;
 /* one sentence -> AudioBuffer */
-export async function speakBuffer(ctx,text,o){o=o||{};const tts=await load();const a=await tts.generate(text,{voice:o.voice||'af_heart',speed:o.speed||0.92});
-  const buf=ctx.createBuffer(1,a.audio.length,a.sampling_rate);buf.copyToChannel(a.audio,0);return buf}
+const memo=new Map();
+async function raw(text,o){const k=(o.voice||'af_heart')+'|'+(o.speed||0.92)+'|'+text;if(memo.has(k))return memo.get(k);
+  const tts=await load();const a=await tts.generate(text,{voice:o.voice||'af_heart',speed:o.speed||0.92});
+  let bad=false;for(let i=0;i<a.audio.length;i+=97)if(!Number.isFinite(a.audio[i])){bad=true;break}if(bad)throw new Error('bad audio');
+  const r={pcm:a.audio,rate:a.sampling_rate};if(o.keep||text.length<40){memo.set(k,r);if(memo.size>80)memo.delete(memo.keys().next().value)}return r}
+export async function speakBuffer(ctx,text,o){o=o||{};const r=await raw(text,o);const buf=ctx.createBuffer(1,r.pcm.length,r.rate);buf.copyToChannel(r.pcm,0);return buf}
+/* first run compiles the model on the device: do it before anyone waits */
+export async function warm(){await raw('Hi there.',{});}
+/* fixed phrases the tutor says often: ready before they are needed */
+export async function prime(list,o){for(const t of list){try{await raw(t,Object.assign({keep:true},o||{}))}catch{return}}}
 export function chunks(text){const raw=[];String(text).replace(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g,m=>{m=m.trim();if(m)raw.push(m)});if(!raw.length)return [String(text)];
   /* speak a short opening piece first, so the voice starts almost at once; the rest goes by sentences */
   let first=raw[0],rest=raw.slice(1).join(' ');const w=first.split(/\s+/);

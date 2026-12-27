@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.16.2';
+const VERSION='3.17.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -202,7 +202,7 @@ async function mayaBlob(){const rec=await MayaStore.get();const man=await models
   const r=await fetch('./'+m.file+'?v='+m.v,{cache:'no-store'});if(!r.ok)throw {code:'fetch'};
   const L=await import('./lock.js?v='+VERSION);const bytes=await L.unlock(await r.arrayBuffer(),code);
   const blob=new Blob([bytes],{type:'model/gltf-binary'});try{await MayaStore.put(blob,{src:'lock',v:m.v})}catch{}mayaHas=true;return blob}
-async function startMaya(){mayaCtx();const man=await modelsInfo();
+async function startMaya(){mayaCtx();mayaPreload();const man=await modelsInfo();
   if(!(mayaHas||await MayaStore.get())){
     if(man&&man.maya){if(!settings.famCode){toast('כדי לפתוח את מאיה צריך להקליד פעם אחת את קוד המשפחה',6000);return openAvatarSettings()}}
     else{const ok=await pickMayaFile();if(!ok)return}}
@@ -509,7 +509,7 @@ function look3d(ch){
   return {url:'./avatars/woman1.glb',skin:ch.av&&ch.av.skin,hair:ch.av&&ch.av.hair,shirt:ch.av&&(ch.av.shirt||ch.av.bg)};
 }
 let MY=null,myLive=false;
-function mountMaya(slot){
+function mountMaya(slot){mayaPreload();
   const myConv=conv;const box=el('div',{class:'vc-3d maya3d'});
   slot.classList.add('loading3d');const fail=m=>{if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
   mayaBlob().catch(e=>{fail(e&&e.code==='badcode'?'קוד המשפחה לא פותח את מאיה. אפשר לבדוק אותו בהגדרות ← קוד המשפחה':e&&e.code==='nocode'?'צריך להקליד את קוד המשפחה בהגדרות ← קוד המשפחה':'');throw e&&e.code?0:e}).then(blob=>{if(!blob){fail('קובץ הדמות של מאיה לא נמצא. אפשר לטעון אותו בהגדרות ← הדמות בשיחה');throw 0}
@@ -576,10 +576,16 @@ async function say(text,rate){
     try{await deviceSay(text,rate)}catch(e){if(!voiceWarned){voiceWarned=true;toast(inClaude?'הקול לא זמין בתוך אפליקציית Claude במכשיר הזה. בגרסת Chrome הקול עובד.':'הקול של המכשיר לא זמין. כדאי לבדוק שהעוצמה פתוחה ושמותקן קול באנגלית.',7000)}}
   }finally{setAv('idle')}
 }
-const mayaCache=new Map();let GT=null,mayaAIoff=false;
+const mayaCache=new Map();let GT=null,mayaAIoff=false,KT=null,kokoroOff=false,kokoroNoted=false;
+/* Maya's own voice: Kokoro af_heart, made on the device (WebGPU when the device has it) */
+let kokoroStarted=false;function mayaPreload(){if(kokoroStarted||kokoroOff||settings.mayaVoice==='gemini')return;kokoroStarted=true;import('./ktts.js?v='+VERSION).then(K=>{KT=K;return K.load().then(()=>K.warm()).then(()=>K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!']))}).catch(e=>{console.warn('Kokoro',e);kokoroOff=true})}
+async function kokoroSay(text,rate,ctx){const parts=KT.chunks(text),speed=.92*Math.max(.75,Math.min(1.1,rate||1));let next=KT.speakBuffer(ctx,parts[0],{speed});
+  for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed}):null;if(next)next.catch(()=>{});if(!myLive||!MY)return;setAv('speaking');await MY.sayAudio(parts[i],buf,ctx)}}
 async function mayaSay(text,rate){
   const ctx=mayaCtx();
   if(ctx&&ctx.state!=='running')try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch{}
+  if(KT&&KT.ready()&&!kokoroOff&&ctx&&ctx.state==='running'){try{await kokoroSay(text,rate,ctx);return}catch(e){console.warn('Kokoro say',e);kokoroOff=true}}
+  else if(KT&&!kokoroOff&&!kokoroNoted&&settings.mayaVoice!=='gemini'){kokoroNoted=true;toast('הקול של מאיה עוד יורד למכשיר, פעם אחת. עד אז היא מדברת בקול זמני.',6000)}
   if(settings.key&&ctx&&ctx.state==='running'&&!mayaAIoff){try{GT=GT||await import('./gtts.js?v='+VERSION);const ck=text+'|'+rate;let r=mayaCache.get(ck);
     if(!r){setAv('thinking');r=await GT.speakBuffer(ctx,text,{key:settings.key,voice:'Kore',style:rate<.9?'a warm, patient English teacher speaking slowly and very clearly':'a warm, friendly English teacher speaking clearly at a natural pace'});mayaCache.set(ck,r);if(mayaCache.size>40)mayaCache.delete(mayaCache.keys().next().value)}
     if(!myLive||!MY)return;setAv('speaking');await MY.sayAudio(text,r.buf,ctx);return}
