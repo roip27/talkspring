@@ -854,6 +854,36 @@
     "style": "short",
     "shirt": "#1e3a8a"
    }
+  },
+  {
+   "id": "thomas",
+   "v": 1,
+   "file": "avatars/thomas.lock",
+   "engine": "page",
+   "n": "Thomas",
+   "he": "תומאס",
+   "g": "m",
+   "acc": "gb",
+   "voice": "bm_daniel",
+   "speed": 0.92,
+   "role": "בן 43, בריטי, הכנה למבחנים",
+   "d": "Thomas, 43, an experienced British teacher for English exam preparation",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/thomas-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#f3e8ff",
+    "skin": "#d9a27a",
+    "hair": "#1f1410",
+    "style": "short",
+    "shirt": "#6b2d5c",
+    "beard": "short"
+   }
   }
  ]
 }
