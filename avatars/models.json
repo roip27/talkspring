@@ -884,6 +884,37 @@
     "shirt": "#6b2d5c",
     "beard": "short"
    }
+  },
+  {
+   "id": "lexi",
+   "v": 1,
+   "file": "avatars/lexi.lock",
+   "engine": "page",
+   "n": "Lexi",
+   "he": "לקסי",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_heart",
+   "speed": 0.88,
+   "role": "מורה לילדים בגילאי 6 עד 11, מדברת אנגלית ועוזרת בעברית",
+   "d": "Lexi, a warm, playful teacher for children aged 6 to 11 who also speaks Hebrew",
+   "kids": true,
+   "bi": true,
+   "credit": {
+    "t": "Character by Muse for TalkSpring",
+    "u": "https://roip27.github.io/talkspring/"
+   },
+   "pic": {
+    "file": "avatars/lexi-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#fff1dc",
+    "skin": "#f6cfae",
+    "hair": "#e8c77a",
+    "style": "bun",
+    "shirt": "#efe4d0"
+   }
   }
  ]
 }

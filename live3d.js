@@ -17,6 +17,8 @@ export function sayAudio(t,buf,ctx){return ts?ts.sayBuffer(t,buf,ctx):Promise.re
 export function prep(t,buf){try{ts&&ts.analyze(t,buf)}catch(e){}}
 export function say(t){return ts?ts.sayText(t):Promise.resolve('noapi')}
 export function stopSay(){try{ts&&ts.stop()}catch(e){}}
+/* mouth moves without audio (for the Hebrew help, said by the device voice); only pages that have it */
+export function flap(on){try{ts&&ts.flap&&ts.flap(on)}catch(e){}}
 export function speak(){}export function boundary(){}export function end(){}export function word(){}export function state(){}export function setOffset(){}
 export function destroy(){try{ts&&ts.stop()}catch(e){}ts=null;if(fr){fr.remove();fr=null}if(url){URL.revokeObjectURL(url);url=null}}
 /* a still of the face for the teacher's card: read the frame right after the page draws it */
