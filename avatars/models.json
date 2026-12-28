@@ -825,6 +825,35 @@
     "style": "short",
     "shirt": "#b8860b"
    }
+  },
+  {
+   "id": "ben",
+   "v": 1,
+   "file": "avatars/ben.lock",
+   "engine": "page",
+   "n": "Ben",
+   "he": "בן",
+   "g": "m",
+   "acc": "us",
+   "voice": "am_eric",
+   "speed": 1.05,
+   "role": "בן 26, אמריקאי, אנגלית להייטק",
+   "d": "Ben, 26, an American teacher who works in tech and teaches English for the tech world",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/ben-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#cffafe",
+    "skin": "#e8b98f",
+    "hair": "#1f1410",
+    "style": "short",
+    "shirt": "#1e3a8a"
+   }
   }
  ]
 }
