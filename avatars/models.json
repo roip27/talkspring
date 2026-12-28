@@ -405,6 +405,36 @@
     "shirt": "#be7c9b",
     "eyes": "#4b5563"
    }
+  },
+  {
+   "id": "scarlett",
+   "v": 1,
+   "file": "avatars/scarlett.lock",
+   "engine": "page",
+   "n": "Scarlett",
+   "he": "סקארלט",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_alloy",
+   "speed": 0.96,
+   "role": "בת 36, אמריקאית בטוחה ומלוטשת, פרזנטציות",
+   "d": "Scarlett, 36, a confident, polished American who coaches presentations",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/scarlett-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#d1fae5",
+    "skin": "#f0c4a0",
+    "hair": "#b45309",
+    "style": "pony",
+    "shirt": "#047857",
+    "eyes": "#4b5563"
+   }
   }
  ]
 }
