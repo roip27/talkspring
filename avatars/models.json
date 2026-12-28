@@ -375,6 +375,36 @@
     "shirt": "#111827",
     "eyes": "#4b5563"
    }
+  },
+  {
+   "id": "ella",
+   "v": 1,
+   "file": "avatars/ella.lock",
+   "engine": "page",
+   "n": "Ella",
+   "he": "אלה",
+   "g": "f",
+   "acc": "gb",
+   "voice": "bf_lily",
+   "speed": 0.94,
+   "role": "בת 31, בריטית עדינה וספרותית, קריאה ושיחה",
+   "d": "Ella, 31, a gentle, literary British teacher for reading and conversation",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/ella-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#fce7f3",
+    "skin": "#f0c4a0",
+    "hair": "#5b3a29",
+    "style": "bob",
+    "shirt": "#be7c9b",
+    "eyes": "#4b5563"
+   }
   }
  ]
 }
