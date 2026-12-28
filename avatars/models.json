@@ -284,6 +284,36 @@
     "shirt": "#1e3a8a",
     "eyes": "#4b5563"
    }
+  },
+  {
+   "id": "olivia",
+   "v": 1,
+   "file": "avatars/olivia.lock",
+   "engine": "page",
+   "n": "Olivia",
+   "he": "אוליביה",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_jessica",
+   "speed": 0.92,
+   "role": "בת 33, אמריקאית, הכנה למבחנים",
+   "d": "Olivia, 33, an American teacher who prepares learners for English exams",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/olivia-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#ffedd5",
+    "skin": "#f0c4a0",
+    "hair": "#d4a24c",
+    "style": "wavy",
+    "shirt": "#b45309",
+    "eyes": "#2f6f5e"
+   }
   }
  ]
 }
