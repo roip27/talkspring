@@ -314,6 +314,37 @@
     "shirt": "#b45309",
     "eyes": "#2f6f5e"
    }
+  },
+  {
+   "id": "abigail",
+   "v": 1,
+   "file": "avatars/abigail.lock",
+   "engine": "page",
+   "n": "Abigail",
+   "he": "אביגיל",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_river",
+   "speed": 0.9,
+   "role": "בת 38, חמה וסבלנית, לילדים ולמשפחות",
+   "d": "Abigail, 38, a warm and patient American teacher for children and families",
+   "kids": true,
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/abigail-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#dcfce7",
+    "skin": "#f0c4a0",
+    "hair": "#8b4a2b",
+    "style": "short",
+    "shirt": "#65a30d",
+    "eyes": "#2f6f5e"
+   }
   }
  ]
 }
