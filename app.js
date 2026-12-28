@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.24.1';
+const VERSION='3.24.2';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -380,7 +380,7 @@ const Profiles={
 /* ================= AI ================= */
 const aiReady=()=>!!(sampleFn||settings.key);
 function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw {code:'parse'};return JSON.parse(t.slice(a,b+1))}
-async function ask(prompt,{json=true,tier='default'}={}){
+async function ask(prompt,{json=true,tier='default',onPartial=null,fast=false}={}){
   if(sampleFn){
     if(json){try{return await sampleFn.json(prompt,{modelTier:tier,cache:false})}
       catch(e){if(e&&e.code&&!/parse|json/i.test(e.code))throw e;const r=await sampleFn(prompt,{modelTier:tier,cache:false});return parseJSON(r.text)}}
@@ -399,13 +399,13 @@ async function ask(prompt,{json=true,tier='default'}={}){
     for(let attempt=0;attempt<2;attempt++){
       try{
         askProgress&&askProgress(model,attempt);
-        const out=await geminiCall(model,msgs,json,json&&!(last&&last.code==='parse'&&last.model===model));
+        const out=await geminiCall(model,msgs,json,json&&!(last&&last.code==='parse'&&last.model===model),0,{onPartial,fast});
         if(model!==settings.model){settings.model=model;saveSettings();toast('המודל '+first+' לא ענה, אז עברתי ל־'+model+'. אפשר להחליף בהגדרות.',6000)}
         return out;
       }catch(e){
         last={...e,model};
         if(['timeout','server','rate_limited','bad_model'].includes(e.code)&&(e.code!=='server'||attempt===1))markBad(model,e);
-        if(e.code==='thinking_unsupported'){noThink=true;attempt--;continue}
+        if(e.code==='thinking_unsupported'){if(fast&&!noMinimal)noMinimal=true;else noThink=true;attempt--;continue}
         if(['bad_key','no_access','network','blocked','bad_request'].includes(e.code))throw last;
         if(e.code==='timeout')break;
         if(e.code==='server'||e.code==='parse'){if(attempt===0){await new Promise(r=>setTimeout(r,1200));continue}}
@@ -417,7 +417,7 @@ async function ask(prompt,{json=true,tier='default'}={}){
   if(last&&last.code==='bad_model')last.code='no_model';
   throw last||{code:'server'};
 }
-let noThink=false,askProgress=null;
+let noThink=false,noMinimal=false,askProgress=null;
 function markBad(model,e){settings.badUntil=settings.badUntil||{};settings.badUntil[model]=Date.now()+((e.code==='bad_model'||e.zero)?864e5:3*36e5);if(settings.okModels)settings.okModels=settings.okModels.filter(m=>m!==model);saveSettings()}
 const MODEL_HE={'gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.6-flash':'Gemini 3.6 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-4-hydrogen':'Gemini 4 Hydrogen','gemini-3-flash-preview':'Gemini 3 Flash Preview'};
 const WHY_HE={timeout:'לא ענה תוך 20 שניות',server:'עמוס אצל Google כרגע',rate_limited:'נגמרה המכסה החינמית שלו',bad_model:'לא זמין למפתח הזה',no_access:'אין הרשאה',region:'לא זמין באזור',network:'אין חיבור לאינטרנט',bad_key:'המפתח לא תקין',parse:'תשובה לא תקינה',bad_request:'Google דחה את הבקשה',blocked:'נחסם'};
@@ -431,18 +431,25 @@ async function probeModels(){
 }
 const GEMINI_TIMEOUT=30000;
 const GEMINI_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-4-hydrogen','gemini-3-flash-preview'];
-async function geminiCall(model,msgs,json,mime,limit){
+async function geminiCall(model,msgs,json,mime,limit,opt){opt=opt||{};
   const TO=limit||GEMINI_TIMEOUT;
   const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:m.audio?[{inline_data:{mime_type:m.audio.mime,data:m.audio.data}},{text:m.content}]:[{text:m.content}]})),generationConfig:{temperature:.7}};
   if(mime)body.generationConfig.responseMimeType='application/json';
-  if(!noThink)body.generationConfig.thinkingConfig={thinkingLevel:'low'};
+  if(!noThink)body.generationConfig.thinkingConfig={thinkingLevel:opt.fast&&!noMinimal?'minimal':'low'};
+  const stream=!!opt.onPartial&&typeof TextDecoder!=='undefined';
   const ctl=typeof AbortController!=='undefined'?new AbortController():null;
   const timer=setTimeout(()=>ctl&&ctl.abort(),TO);
   let res,data=null,raw='';
   try{
-    try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key.replace(/\s+/g,'')},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})}
+    try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+(stream?':streamGenerateContent?alt=sse':':generateContent'),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key.replace(/\s+/g,'')},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})}
     catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+TO/1000+'s'};throw {code:'network',detail:String(e&&e.message||e).slice(0,120)}}
-    try{raw=await res.text();data=JSON.parse(raw)}catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+TO/1000+'s'}}
+    try{if(stream&&res.ok&&res.body&&res.body.getReader){/* streamed answer: the first field (reply) is ready before the rest */
+        const rd=res.body.getReader(),dec=new TextDecoder();let sb='',acc='',fin=null,pf=null;
+        const ev=e=>{const d=e.split(/\r?\n/).filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('');if(!d)return;let j;try{j=JSON.parse(d)}catch{return}const c=j.candidates&&j.candidates[0];if(j.promptFeedback)pf=j.promptFeedback;
+          if(c){if(c.finishReason)fin=c.finishReason;const t=((c.content&&c.content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');if(t){acc+=t;try{opt.onPartial(acc)}catch{}}}};
+        for(;;){const {done,value}=await rd.read();if(done)break;sb+=dec.decode(value,{stream:true});const evs=sb.split(/\r?\n\r?\n/);sb=evs.pop();evs.forEach(ev)}
+        if(sb.trim())ev(sb);raw=acc;data={candidates:acc||fin?[{content:{parts:[{text:acc}]},finishReason:fin}]:[],promptFeedback:pf}}
+      else{raw=await res.text();data=JSON.parse(raw);if(Array.isArray(data))data=data[0]||{}}}catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+TO/1000+'s'}}
   }finally{clearTimeout(timer)}
   if(!res.ok){
     const er=(data&&data.error)||{};const msg=String(er.message||raw||'').slice(0,200);
@@ -655,7 +662,13 @@ function mayaPreload(voice){voice=voice||'af_heart';if(kokoroOff||settings.mayaV
     for(const [i,ph] of ['Sounds good.','Okay, let us begin.'].entries()){if(i)await new Promise(r=>setTimeout(r,5000));const t0=performance.now();await K.speakBuffer(ac,ph,{voice});ms=performance.now()-t0;if(ms<=1500)break}
     window.__mayaVoice={device:K.config().device,phraseMs:Math.round(ms)};vlog('voice ready',K.config().device+' '+Math.round(ms)+'ms');if(ms>1500&&K.config().device!=='webgpu'){kokoroSlow=true;vlog('slow','wasm '+Math.round(ms)+'ms');voiceTag();return}
     K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!'],{voice}).catch(()=>{})})}).catch(e=>{console.warn('Kokoro',e);vlog('load error',e&&e.message||e);kokoroStarted=false;kokoroP=null})}
-async function kokoroSay(text,rate,ctx){const g=sayGen,t0=performance.now();const parts=KT.chunks(text),speed=(liveCh.speed||.92)*Math.max(.75,Math.min(1.1,rate||1)),voice=liveCh.voice||'af_heart';let next=KT.speakBuffer(ctx,parts[0],{speed,voice});next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
+const kPre=new Map();const kKey=(t,o)=>o.voice+'|'+o.speed.toFixed(3)+'|'+t;
+/* start making the first sentence of the teacher's answer as soon as it arrives, while the rest of the answer is still on its way */
+function kokoroPrefetch(text){try{if(!KT||!KT.ready()||kokoroOff||kokoroSlow||!liveCh)return;const ctx=mayaCtx();if(!ctx)return;
+  const rate=prof?.rate||(prof&&(AGE_RATE[prof.age]||LEVEL_RATE[prof.level]))||1;const t=speakable(String(text).replace(/\p{Extended_Pictographic}/gu,'')).trim();if(!t)return;
+  const part=KT.chunks(t)[0],o={speed:(liveCh.speed||.92)*Math.max(.75,Math.min(1.1,rate)),voice:liveCh.voice||'af_heart'},k=kKey(part,o);if(kPre.has(k))return;
+  const p=KT.speakBuffer(ctx,part,o);p.catch(()=>{});kPre.set(k,p);if(kPre.size>6)kPre.delete(kPre.keys().next().value)}catch(e){}}
+async function kokoroSay(text,rate,ctx){const g=sayGen,t0=performance.now();const parts=KT.chunks(text),speed=(liveCh.speed||.92)*Math.max(.75,Math.min(1.1,rate||1)),voice=liveCh.voice||'af_heart';const k0=kKey(parts[0],{speed,voice});let next=kPre.get(k0)||KT.speakBuffer(ctx,parts[0],{speed,voice});kPre.delete(k0);next.then(()=>{(window.__mayaT=window.__mayaT||[]).push(Math.round(performance.now()-t0))}).catch(()=>{});
   for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next){const nt=parts[i+1];next.then(b=>{if(MY&&MY.prep)MY.prep(nt,b)}).catch(()=>{})}if(g!==sayGen)return;setAv('speaking');await playLive(parts[i],buf,ctx)}}
 /* the teacher's own voice plays even when the 3D face could not start on this device */
 let plainSrc=null;
@@ -733,16 +746,16 @@ function listen(live){
   if(dict){showSheet();dict.start().catch(e=>{finish(null);micHelp(e&&e.code==='not_granted'?'denied':'none')});return p}
   if(SR){
     try{
-      const pause=pauseMs(),t0=Date.now();let restarts=0,base='',sess='',lastAt=0,stopAsked=false,gotAny=false,errCode=null,alts=[],silT=0,tick=0;
+      const pause=pauseMs(),t0=Date.now(),startWait=prof&&/^k/.test(prof.age||'')?14000:10000;let restarts=0,base='',sess='',lastAt=0,stopAsked=false,gotAny=false,errCode=null,alts=[],silT=0,tick=0;
       const head=document.querySelector('#listen .sheet b');const headTxt='מקשיב… דברו באנגלית';if(head)head.textContent=headTxt;
       const show=t=>{$('liveText').textContent=t;onLive&&onLive(t)};
       const all=()=>(base+' '+sess).trim();
-      const arm=()=>{clearTimeout(silT);clearInterval(tick);if(!lastAt)return;silT=setTimeout(()=>{stopAsked=true;try{rec&&rec.stop()}catch{}},pause);
+      const arm=ms=>{clearTimeout(silT);clearInterval(tick);if(!lastAt)return;silT=setTimeout(()=>{stopAsked=true;try{rec&&rec.stop()}catch{}},ms||pause);
         tick=setInterval(()=>{const q=Date.now()-lastAt;if(head)head.textContent=q>700?'עדיין מקשיב… אפשר להמשיך ('+Math.max(1,Math.ceil((pause-q)/1000))+')':headTxt},250)};
       const startRec=()=>{
         const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=3;
         r.onresult=ev=>{let fin=[],interim='';for(let k=0;k<ev.results.length;k++){const x=ev.results[k];const tx=(x[0].transcript||'').trim();if(!tx)continue;if(x.isFinal){const prev=fin[fin.length-1];if(prev&&tx.toLowerCase().startsWith(prev.toLowerCase()))fin[fin.length-1]=tx;else if(!(prev&&prev.toLowerCase().includes(tx.toLowerCase())))fin.push(tx);for(let a=1;a<x.length;a++)if(x[a]&&x[a].transcript)alts.push(x[a].transcript.trim())}else interim+=(interim?' ':'')+tx}
-          sess=(fin.join(' ')+' '+interim).trim();gotAny=true;lastAt=Date.now();show(all());arm()};
+          sess=(fin.join(' ')+' '+interim).trim();gotAny=true;lastAt=Date.now();show(all());arm(interim?pause:Math.max(1000,pause-800))};
         r.onerror=ev=>{errCode=ev.error};
         r.onend=()=>{if(rec===r)rec=null;
           if(errCode==='not-allowed'||errCode==='service-not-allowed'){clearTimeout(silT);clearInterval(tick);finish(null);micHelp(inClaude?'none':'denied');return}
@@ -750,7 +763,9 @@ function listen(live){
           if(errCode==='network'){clearTimeout(silT);clearInterval(tick);finish(null);toast('זיהוי הדיבור צריך אינטרנט. נסו שוב.');return}
           if(r.aborted)return;
           // the phone may close the session at a short pause: keep listening until the learner's pause is long enough
-          if(!stopAsked&&gotAny&&restarts<6&&Date.now()-lastAt<pause&&Date.now()-t0<60000){restarts++;base=all();sess='';errCode=null;try{startRec();return}catch(e){}}
+          if(!stopAsked&&gotAny&&restarts<12&&Date.now()-lastAt<pause&&Date.now()-t0<60000){restarts++;base=all();sess='';errCode=null;try{startRec();return}catch(e){}}
+          // nothing heard yet: the phone often closes the mic in under a second, so keep waiting for the learner to start
+          if(!stopAsked&&!gotAny&&restarts<12&&Date.now()-t0<startWait&&(!errCode||errCode==='no-speech'||errCode==='aborted')){restarts++;errCode=null;try{startRec();return}catch(e){}}
           clearTimeout(silT);clearInterval(tick);if(head)head.textContent=headTxt;
           const txt=all();
           if(!txt){finish('');toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');return}
@@ -1381,7 +1396,8 @@ async function tutorTurn(userText){
   const lt0=[...conv.turns].reverse().find(t=>t.kind==='tutor'&&t!==typing);const extraNote=(conv.noteNext||'')+(lt0&&lt0.stretch?' (You just asked them to say more: do not ask for more again now.)':'');conv.noteNext='';const userMsg={role:'user',content:(conv.history.length?'Learner: ':'(The session starts.) ')+userText+heardNote+extraNote};
   const msgs=[...conv.history,userMsg].map((m,i)=>i===0?{role:'user',content:intro+'\n\n'+m.content}:m);
   try{
-    let r=await ask(msgs);
+    let pre=false;const onPartial=acc=>{if(pre)return;const m=/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(acc);if(!m)return;pre=true;let t='';try{t=JSON.parse('"'+m[1]+'"')}catch{return}kokoroPrefetch(t)};
+    let r=await ask(msgs,{onPartial,fast:conv.mode!=='placement'});
     if(typeof r==='string')r=parseJSON(r);
     conv.turns=conv.turns.filter(t=>t!==typing);
     conv.history.push(userMsg,{role:'assistant',content:JSON.stringify(r)});
