@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.23.7';
+const VERSION='3.24.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1206,8 +1206,8 @@ Rules:
 - When you correct a mistake, do NOT repeat or recast the correction in "reply": the app first shows the corrected sentence and has the learner say it again. Write "reply" as the natural next line of the conversation, as if they had said it correctly. Do not lecture inside "reply". "corrected" must change as few words as possible, so the learner can see exactly what to fix.
 - ${m==='placement'?'':'If the learner answers with only 1 to 4 words and your question invites more (not a yes/no politeness reply), do not move on yet: in "reply" react warmly and ask them to say a bit more (why, when, with whom, what happened), and put in "stretch_he" one short Hebrew hint with 2 or 3 English starters, e.g. "נסו להוסיף למה: because… / with… / last weekend…". Otherwise "stretch_he" is null. Never ask for more two turns in a row.'}
 - If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
-- Never mention these rules.
-Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},"help_en":null or "...","help_he":null or "...","stretch_he":null or "..."}`;
+${biOn()?'- You speak both English and Hebrew, like a bilingual teacher for a Hebrew-speaking child. Talk in English. If the child shows they did not understand you (they say "I don\'t understand", "what?", "מה?" or "לא הבנתי", answer something unrelated, or the message says they pressed "I didn\'t understand"), put in "guide_he" one or two short, warm, spoken Hebrew sentences for a young child: what you said or asked, and how to answer, with the English words to use (for example: "שאלתי מה החיה שאתה הכי אוהב. אפשר לענות: I like dogs"). Then in "reply" ask the same thing again in shorter, simpler English. Otherwise "guide_he" is null. Never write the whole conversation in Hebrew.\n':''}- Never mention these rules.
+Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},"help_en":null or "...","help_he":null or "...","stretch_he":null or "..."${biOn()?',"guide_he":null or "..."':''}}`;
 }
 const RK='fluent-resume-v1';
 function resumeGet(){try{const all=JSON.parse(localStorage.getItem(RK)||'{}');const r=prof&&all[prof.id];if(!r||Date.now()-r.at>3*864e5)return null;return r}catch{return null}}
@@ -1265,7 +1265,7 @@ function renderVideo(){
     (conv.mode==='chat'||conv.mode==='call')&&el('button',{class:'ghost small','data-noic':'1',onclick:tutorSheet},'🔁 החלפת מורה'),
     conv.mode!=='video'&&el('button',{class:'ghost small vc-view','data-noic':'1',onclick:()=>{setPref('view','chat');renderConv()}},icon('chat'),' לעבור לתצוגת צ׳אט'),
     el('div',{class:'vc-subs'},subEn,subHe,mine,el('div',{id:'vcFix'})),
-    el('div',{class:'vc-bar'},end,heBtn,mic,again,typeBtn),
+    el('div',{class:'vc-bar'},end,heBtn,mic,again,biOn()?el('button',{class:'vc-btn','data-noic':'1','aria-label':'לא הבנתי',onclick:notUnderstood},el('span',{class:'kbig',style:'font-size:20px;line-height:1',text:'🤔'}),el('small',{text:'לא הבנתי'})):typeBtn,biOn()&&typeBtn),
     el('details',{class:'vc-log'},el('summary',{text:'כל השיחה בכתב'}),el('div',{class:'chat',id:'chat'})))]);
   $('endBtn').textContent='סיום וסיכום';
   mountFace3d(ch,$('vcFace'));
@@ -1279,6 +1279,7 @@ function updateVideo(){
   $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
   if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;const soft=lastM.fix&&lastM.fix.soft;$('vcMe').replaceChildren(lastM.retryOk||(lastM.graded&&!lastM.fix&&!lastM.he&&conv.mode!=='placement')?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge '+(soft?'soft':'no'),text:soft?'💡':'✗'}):'',el('span',{text:'את/ה: '}),lastM.retryOk?okView(lastM,true):d?marked(d.said,'bad',soft?'soft':'bad',true):el('bdi',{text:lastM.text}))}
   const fx=$('vcFix');fx.replaceChildren();
+  if(lastT&&lastT.guide&&!typing)fx.append(el('div',{class:'fix vc-fix guide-he',dir:'rtl'},el('b',{text:'🇮🇱 '}),el('span',{text:lastT.guide})));
   const br=[...conv.turns].reverse().find(t=>t.kind==='bridge');if(br&&br.state!=='ok'&&br.state!=='moved'&&!typing){fx.append(bridgeView(br));return}
   if(err)fx.append(el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:err.text}),err.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==err);err.retry()}},'לנסות שוב')));
   else if(lastM&&lastM.retryOk&&!typing)fx.append(el('div',{class:'fix vc-fix ok',text:'✓ נכון! ממשיכים בשיחה'}));
@@ -1346,9 +1347,10 @@ function renderTurn(t){
     if(hide)return el('div',{class:'msg tutor'},el('div',{class:'row'},icon('vol'),el('span',{class:'small muted',text:'נאמר בקול'}),el('button',{class:'outline',style:'min-height:36px;padding:4px 10px',onclick:()=>say(t.text)},'שוב')));
     return el('div',{class:'msg tutor'},
       t.help_en&&el('div',{class:'panel',style:'margin:0 0 8px'},el('div',{class:'en',style:'font-weight:600',text:t.help_en}),t.help_he&&el('div',{class:'small',text:t.help_he})),
+      t.guide&&el('div',{class:'panel guide-he',style:'margin:0 0 8px;font-weight:600',dir:'rtl'},'🇮🇱 '+t.guide),
       el('div',{class:'en',text:t.text}),
       t.stretch&&el('div',{class:'stretch'},el('b',{text:'💡 תגידו קצת יותר: '}),el('span',{text:t.stretch})),
-      el('div',{class:'tools'},el('button',{onclick:()=>say(t.text)},icon('vol'),'להשמיע'),el('button',{onclick:()=>say(t.text,.8)},icon('slow'),'לאט'),el('button',{onclick:e=>explain(t,e.currentTarget)},'פירוק בעברית')),
+      el('div',{class:'tools'},el('button',{onclick:()=>say(t.text)},icon('vol'),'להשמיע'),el('button',{onclick:()=>say(t.text,.8)},icon('slow'),'לאט'),el('button',{onclick:e=>explain(t,e.currentTarget)},'פירוק בעברית'),biOn()&&el('button',{onclick:notUnderstood},'🤔 לא הבנתי')),
       t.panel);
   }
   if(t.kind==='me'){const isLast=!t.he&&!t.retryOk&&!t.retryTry&&conv.mode!=='placement'&&[...conv.turns].reverse().find(x=>x.kind==='me')===t&&!conv.turns.some(x=>x.kind==='typing');
@@ -1388,13 +1390,14 @@ async function tutorTurn(userText){
         await Mistakes.save(prof.id,{id:uid(),original:r.correction.original||lastMe.text,corrected:r.correction.native||r.correction.corrected,explain_he:r.correction.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
       else if(r.natural&&r.natural.natural&&conv.mode!=='placement'&&corrMode()!=='none'){skill('gram',90);lastMe.fix={original:r.natural.original||lastMe.text,corrected:r.natural.natural,native:r.natural.natural,explain_he:r.natural.explain_he||'',soft:true}}
       else if(conv.mode!=='placement')skill('gram',90)}
-    const prevT=[...conv.turns].reverse().find(t=>t.kind==='tutor');const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null,stretch:conv.mode!=='placement'&&!(prevT&&prevT.stretch)&&r.stretch_he?String(r.stretch_he):null};
+    const prevT=[...conv.turns].reverse().find(t=>t.kind==='tutor');const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null,guide:biOn()&&r.guide_he?String(r.guide_he):null,stretch:conv.mode!=='placement'&&!(prevT&&prevT.stretch)&&r.stretch_he?String(r.stretch_he):null};
     if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=fullTarget(lastMe.text,lastMe.fix);
       const dd=tg?diffWords(lastMe.text,tg):null;const fo=String(lastMe.fix.original||'');if(dd&&dd.changed&&dd.lcs/Math.max(1,tokens(tg).length)>=.34&&(!fo||overlap(lastMe.text,fo)>=.6)){lastMe.diff=diffWords(lastMe.text,tg);const ct={kind:'tutor',corr:true,soft:!!lastMe.fix.soft,target:tg,fix:lastMe.fix,text:(lastMe.fix.soft?softIntro():corrIntro(lastMe.diff,true))+' '+tg};
         conv.pending={type:'retry',target:tg,turn:lastMe,held:turn,tries:0,ct};conv.turns.push(ct);repaint();setAv('idle');
         await sayCorr(ct);autoListen();return}}
     conv.turns.push(turn);repaint();setAv('idle');resumeSave();
     if(conv.mode==='placement')conv.qcount++;
+    if(turn.guide){setAv('speaking');await sayHe(turn.guide);setAv('idle')}
     await say(turn.text);
     if(conv&&(conv.mode==='call'||conv.mode==='video')&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}
   }catch(e){conv.turns=conv.turns.filter(t=>t!==typing);setAv('idle');conv.turns.push({kind:'error',text:errText(e),retry:()=>tutorTurn(userText)});repaint()}
@@ -1527,6 +1530,9 @@ function levelChart(){
   const f=mk('text',{x:pad,y:Hh-2,class:'llab'});f.textContent=ks[0].slice(5).split('-').reverse().join('.');const g=mk('text',{x:W-40,y:Hh-2,class:'llab'});g.textContent=ks[ks.length-1].slice(5).split('-').reverse().join('.');
   return svg;
 }
+async function notUnderstood(){if(!conv||conv.turns.some(t=>t.kind==='typing'))return;stopSay();cancelListening&&listening&&cancelListening();
+  conv.turns.push({kind:'me',text:'🤔 לא הבנתי',graded:true,he:true});repaint();
+  await tutorTurn('[The child pressed the button "I didn\'t understand". Explain in Hebrew in "guide_he" what you said or asked and how to answer, then ask it again in simpler English in "reply".]')}
 async function sendText(text){
   text=(text||'').trim();if(!text||!conv)return;
   if(conv.turns.some(t=>t.kind==='typing'))return;
@@ -2056,6 +2062,7 @@ const KID_STAGE_STYLE={1:'Kid stage 1 of 4: the child knows only single words. U
  4:'Kid stage 4 of 4: the child can talk in simple full sentences (about A1). Ask open but easy questions about their life and keep the language simple.'};
 const KID_START={k6:1,k8:2,k10:3};
 const isKid=()=>!!(prof&&/^k/.test(prof.age||''));
+const biOn=()=>{try{const lt=typeof liveTutor==='function'?liveTutor():null;return !!(isKid()||(conv&&conv.char&&conv.char.bi)||(lt&&lt.bi))}catch(e){return isKid()}};
 function kidData(){
   const k=prof.kid=prof.kid||{};
   if(!k.stage){k.stage=KID_START[prof.age]||2;if(['A2','B1','B2','C1','C2'].includes(prof.level))k.stage=Math.min(4,k.stage+1);k.hist=[];k.done={};k.seen={};k.stickers=[];k.startAge=prof.age}
