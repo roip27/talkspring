@@ -345,6 +345,36 @@
     "shirt": "#65a30d",
     "eyes": "#2f6f5e"
    }
+  },
+  {
+   "id": "harper",
+   "v": 1,
+   "file": "avatars/harper.lock",
+   "engine": "page",
+   "n": "Harper",
+   "he": "הרפר",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_sky",
+   "speed": 1.02,
+   "role": "בת 27, אמריקאית קולית, סלנג וביטויים",
+   "d": "Harper, 27, a cool American who teaches slang and everyday expressions",
+   "credit": {
+    "t": "Avatar: AvatarSDK / MetaPerson",
+    "u": "https://avatarsdk.com"
+   },
+   "pic": {
+    "file": "avatars/harper-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#f1f5f9",
+    "skin": "#f0c4a0",
+    "hair": "#e5e7eb",
+    "style": "short",
+    "shirt": "#111827",
+    "eyes": "#4b5563"
+   }
   }
  ]
 }
