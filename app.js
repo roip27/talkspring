@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.24.2';
+const VERSION='3.24.3';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -715,7 +715,7 @@ function micHelp(reason){
   $('dlgBody').replaceChildren(box);$('dlg').showModal();
 }
 let lastHeard=null,gRec=null;
-const pauseMs=()=>{const v=prof&&prof.pause;if(v)return v;if(prof&&/^k/.test(prof.age||''))return 2600;if(prof&&['A1','A2'].includes(prof.level))return 2200;return 1800};
+const pauseMs=()=>{const v=prof&&prof.pause;if(v)return v;if(prof&&/^k/.test(prof.age||''))return 2600;if(prof&&['A1','A2'].includes(prof.level))return 2200;return 2000};
 const useGeminiEars=()=>pref('stt')==='gemini'&&!!settings.key&&!sampleFn&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&typeof MediaRecorder!=='undefined';
 async function listenGemini(){
   $('liveText').textContent='מקליט… כשמסיימים לדבר זה נעצר לבד';
@@ -733,9 +733,9 @@ async function listenGemini(){
     catch(e){gRec=null;finish(null);toast(errText(e))}};
   r.start();
   // stop by itself after about 1.6 seconds of silence once the learner has spoken
-  try{const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(an.fftSize);let spoke=false,quiet=0;
+  try{const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(an.fftSize);let spoke=false,quiet=0,floor=null;
     const iv=setInterval(()=>{if(r.state==='inactive'){clearInterval(iv);ac.close().catch(()=>{});return}an.getByteTimeDomainData(buf);let sum=0;for(const v of buf){const x=(v-128)/128;sum+=x*x}const rms=Math.sqrt(sum/buf.length);
-      if(rms>.04){spoke=true;quiet=0}else if(spoke){quiet+=100;if(quiet>=pauseMs()){clearInterval(iv);ac.close().catch(()=>{});try{r.stop()}catch{}}}},100)}catch(e){}
+      floor=floor===null?rms:rms<floor?rms:floor+(rms-floor)*.01;/* room noise, learned as we go */if(rms>Math.max(.018,floor*3)){spoke=true;quiet=0}else if(spoke){quiet+=100;if(quiet>=pauseMs()){clearInterval(iv);ac.close().catch(()=>{});try{r.stop()}catch{}}}},100)}catch(e){}
 }
 function listen(live){
   if(listening){stopListening();return null}
@@ -755,7 +755,7 @@ function listen(live){
       const startRec=()=>{
         const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=3;
         r.onresult=ev=>{let fin=[],interim='';for(let k=0;k<ev.results.length;k++){const x=ev.results[k];const tx=(x[0].transcript||'').trim();if(!tx)continue;if(x.isFinal){const prev=fin[fin.length-1];if(prev&&tx.toLowerCase().startsWith(prev.toLowerCase()))fin[fin.length-1]=tx;else if(!(prev&&prev.toLowerCase().includes(tx.toLowerCase())))fin.push(tx);for(let a=1;a<x.length;a++)if(x[a]&&x[a].transcript)alts.push(x[a].transcript.trim())}else interim+=(interim?' ':'')+tx}
-          sess=(fin.join(' ')+' '+interim).trim();gotAny=true;lastAt=Date.now();show(all());arm(interim?pause:Math.max(1000,pause-800))};
+          sess=(fin.join(' ')+' '+interim).trim();gotAny=true;lastAt=Date.now();show(all());arm(pause)};
         r.onerror=ev=>{errCode=ev.error};
         r.onend=()=>{if(rec===r)rec=null;
           if(errCode==='not-allowed'||errCode==='service-not-allowed'){clearTimeout(silT);clearInterval(tick);finish(null);micHelp(inClaude?'none':'denied');return}
@@ -763,7 +763,8 @@ function listen(live){
           if(errCode==='network'){clearTimeout(silT);clearInterval(tick);finish(null);toast('זיהוי הדיבור צריך אינטרנט. נסו שוב.');return}
           if(r.aborted)return;
           // the phone may close the session at a short pause: keep listening until the learner's pause is long enough
-          if(!stopAsked&&gotAny&&restarts<12&&Date.now()-lastAt<pause&&Date.now()-t0<60000){restarts++;base=all();sess='';errCode=null;try{startRec();return}catch(e){}}
+          // the phone closes the mic at every short pause: only our own silence timer ends a turn, so reopen it and give the restart time on top
+          if(!stopAsked&&gotAny&&restarts<60&&Date.now()-t0<120000&&(!errCode||errCode==='no-speech'||errCode==='aborted')){restarts++;base=all();sess='';errCode=null;arm(Math.max(0,pause-(Date.now()-lastAt))+700);try{startRec();return}catch(e){}}
           // nothing heard yet: the phone often closes the mic in under a second, so keep waiting for the learner to start
           if(!stopAsked&&!gotAny&&restarts<12&&Date.now()-t0<startWait&&(!errCode||errCode==='no-speech'||errCode==='aborted')){restarts++;errCode=null;try{startRec();return}catch(e){}}
           clearTimeout(silT);clearInterval(tick);if(head)head.textContent=headTxt;
