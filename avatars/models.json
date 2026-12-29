@@ -985,6 +985,41 @@
    "gv": "Achernar",
    "gstyle": "a kind, gentle teacher talking to a child aged 6 to 11, speaking simple English slowly and very clearly, warm and encouraging",
    "gstyle_he": "a kind, gentle teacher speaking Hebrew to a child aged 6 to 11, clearly and warmly"
+  },
+  {
+   "id": "tamar",
+   "v": 1,
+   "file": "avatars/tamar.lock",
+   "engine": "page",
+   "n": "Tamar",
+   "he": "תמר",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_nicole",
+   "speed": 0.9,
+   "role": "מורה לילדים בגילאי 6 עד 11, מדברת אנגלית ועוזרת בעברית",
+   "d": "Tamar, a warm, calm teacher for children aged 6 to 11 who also speaks Hebrew",
+   "kids": true,
+   "bi": true,
+   "credit": {
+    "t": "Character by Muse for TalkSpring",
+    "u": "https://roip27.github.io/talkspring/"
+   },
+   "pic": {
+    "file": "avatars/tamar-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#f3e6cf",
+    "skin": "#e8b48e",
+    "hair": "#161412",
+    "style": "curly",
+    "shirt": "#c99a2e"
+   },
+   "tts": "gemini",
+   "gv": "Sulafat",
+   "gstyle": "a warm, calm teacher talking to a child aged 6 to 11, speaking simple English slowly and very clearly, encouraging and kind",
+   "gstyle_he": "a warm, calm teacher speaking Hebrew to a child aged 6 to 11, clearly and kindly"
   }
  ]
 }
