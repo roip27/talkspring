@@ -945,7 +945,11 @@
     "hair": "#6b4128",
     "style": "wavy",
     "shirt": "#1f6f78"
-   }
+   },
+   "tts": "gemini",
+   "gv": "Puck",
+   "gstyle": "a cheerful, warm teacher talking to a child aged 6 to 11, speaking simple English slowly and very clearly, with a smile in the voice",
+   "gstyle_he": "a cheerful, warm teacher speaking Hebrew to a child aged 6 to 11, clearly and gently, with a smile in the voice"
   }
  ]
 }

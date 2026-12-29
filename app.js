@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.24.6';
+const VERSION='3.24.7';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -90,7 +90,7 @@ const TUTOR_G={noam:'m',lexi:'f',thomas:'m',ben:'m',samuel:'m',adam:'m',ryan:'m'
 const ACC_INFO={in:{flag:'🇮🇳',he:'אנגלית הודית',land:'הודו',re:/en[-_]IN/i},ng:{flag:'🇳🇬',he:'אנגלית ניגרית',land:'ניגריה',re:/en[-_]NG/i},us:{flag:'🇺🇸',he:'אנגלית אמריקאית',land:'ארה״ב',re:/en[-_]US/i},gb:{flag:'🇬🇧',he:'אנגלית בריטית',land:'בריטניה',re:/en[-_]GB/i},au:{flag:'🇦🇺',he:'אנגלית אוסטרלית',land:'אוסטרליה',re:/en[-_]AU/i}};
 const TUTOR_HELLO={noam:"Hi! I'm Noam! Shall we learn some English words together?",lexi:"Hi! I'm Lexi! Let's learn English and have fun together!",thomas:"Good morning, I'm Thomas. Let's get you ready for your exam, one speaking task at a time.",ben:"Hey, I'm Ben. Let's practice the English you need for work in tech.",samuel:"Hi there, I'm Samuel! Shall we learn some fun new words together?",adam:"Hello, I'm Adam. We'll start from the very beginning, one word at a time.",ryan:"Hey, I'm Ryan! You've got this. Let's keep going together.",jack:"Hi, I'm Jack. Let's get you ready for that job interview.",henry:"Good afternoon, I'm Henry. Shall we talk about a good book?",liam:"Hey, I'm Liam! I love to travel. Where should we go today?",noah:"Hey, I'm Noah! Let's talk the way people really talk every day.",michael:"Good morning, I'm Michael. Let's get your business English ready for your next meeting.",eitan:"Hi, I'm Eitan. I know Hebrew too, so we'll build your English step by step.",lucas:"Hey, I'm Lucas. No pressure, let's just talk about whatever you like.",ruby:"Hi, I'm Ruby. Let's build your confidence, one sentence at a time.",scarlett:"Hi, I'm Scarlett. Let's make your next presentation shine.",ella:"Hello, I'm Ella. Shall we read and chat together?",harper:"Hey, I'm Harper! Ready to learn how people really talk?",abigail:"Hi there, I'm Abigail! Shall we play with some English words together?",olivia:"Hi, I'm Olivia. Let's get you ready for your English exam.",mia:"Hi, I'm Mia! I love stories and word games. Ready to play?",isabella:"Hello, I'm Isabella. Lovely to meet you. Shall we have a chat?",noa:"Hi, I'm Noa. I know Hebrew too, so we'll build your English step by step.",lily:"Hey, I'm Lily! Let's just chat, like friends do.",ashley:"Hey! I'm Ashley from L.A. Let's have some fun with English!",daniel:"Hi, I'm Daniel from Denver. Take your time, there's no rush.",grace:"Hello, I'm Grace. Let's polish your grammar and pronunciation, one step at a time.",tyler:"Yo, I'm Tyler from Austin! Ready to level up your English?",maya:"Hi, I'm Maya from New York. Let's get you speaking with confidence.",harry:"Hiya, I'm Harry from Bristol! Shall we have a chat?",charlotte:"Good afternoon, I'm Charlotte. Shall we work on your business English?",william:"Hello, I'm William from Cambridge. Tell me something about yourself.",amelia:"Hello there, I'm Amelia from Liverpool! Let's play and learn.",sam:"Alright? I'm Sam from Birmingham. Let's have a proper natter.",sofia:"Hi! I'm Sofia from Miami. Let's talk, laugh and learn together!",james:"Good afternoon, I'm James. Shall we have a proper chat in English?",ananya:"Hello, I'm Ananya from Bangalore. We'll go slowly and you'll do great.",rohan:"Hey, I'm Rohan from Mumbai! Let's have a fun chat in English.",chioma:"Hi, I'm Chioma from Lagos! I'm so happy to talk with you today.",tunde:"Hello, I'm Tunde from Abuja. Relax, and let's have a nice chat.",jenny:"Hi, I'm Jenny from Chicago. Let's chat about anything you like, at your own pace.",oliver:"Hello, I'm Oliver. Let's work on your pronunciation, one sound at a time.",marcus:"Hey, I'm Marcus from Atlanta! You're going to do great. Let's get talking!",emma:"Hi, I'm Emma. We'll take it step by step, nice and easy.",isla:"G'day, I'm Isla from Sydney! Let's have a relaxed chat, no worries at all.",nathan:"Hey there, I'm Nathan from Melbourne. Grab a coffee and let's have a yarn."};
 function accVoice(acc){try{const vs=speechSynthesis.getVoices();const I=ACC_INFO[acc];return I?vs.find(v=>I.re.test(v.lang))||null:null}catch(e){return null}}
-function sampleTutor(t){const lt=liveTutor(t);if(lt){stopSay();liveCh=lt;mayaCtx();mayaPreload(lt.voice);mayaSay(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.'));return}voiceProf={id:'tutor-'+t.id,acc:t.accent,g:TUTOR_G[t.id],p:t.p};voiceFor='';say(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.')).finally(()=>{voiceProf=null;voiceFor=''})}
+function sampleTutor(t){const lt=liveTutor(t);if(lt){stopSay();liveCh=lt;mayaCtx();mayaPreload(lt.voice,lt);mayaSay(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.'));return}voiceProf={id:'tutor-'+t.id,acc:t.accent,g:TUTOR_G[t.id],p:t.p};voiceFor='';say(TUTOR_HELLO[t.id]||('Hello, I am '+t.en+'.')).finally(()=>{voiceProf=null;voiceFor=''})}
 function tutorCard(t,on,pick){
   const I=ACC_INFO[t.accent]||ACC_INFO.us;const has=accVoice(t.accent);
   const go=()=>{pick(t.id);sampleTutor(t)};
@@ -111,7 +111,7 @@ function tutorList(cur,pick){let f='all';const box=el('div',{class:'tlist',role:
 function switchTutor(id){if(!prof||prof.tutor===id)return;prof.tutor=id;save();pickTutor();voiceFor='';if(conv&&['chat','call','debate','readtalk','lesson','placement'].includes(conv.mode)){conv.switched=true;toast(TUTOR.name+' ממשיך/ה את השיחה',3000);renderConv()}}
 function tutorSheet(){const ov=el('div',{class:'sheet-bg',onclick:e=>{if(e.target===ov)ov.remove()}},el('div',{class:'sheet',role:'dialog','aria-label':'החלפת מורה'},el('h3',{text:'החלפת מורה'}),el('p',{class:'wiz-sub',text:'לוחצים על מורה כדי לשמוע אותו ולבחור'}),tutorList(()=>prof&&prof.tutor,id=>{switchTutor(id);setTimeout(()=>ov.remove(),2600)}),el('button',{class:'ghost block',onclick:()=>ov.remove()},'סגירה')));document.body.append(ov)}
 let TUTOR=TUTORS[0];
-const pickTutor=()=>{if(prof&&AGE_OLD[prof.age])prof.age=AGE_OLD[prof.age];TUTOR=TUTORS.find(t=>t.id===prof?.tutor)||TUTORS[0];setTimeout(()=>{try{const lt=liveTutor();if(lt)mayaPreload(lt.voice)}catch(e){}},1500);return TUTOR};
+const pickTutor=()=>{if(prof&&AGE_OLD[prof.age])prof.age=AGE_OLD[prof.age];TUTOR=TUTORS.find(t=>t.id===prof?.tutor)||TUTORS[0];setTimeout(()=>{try{const lt=liveTutor();if(lt)mayaPreload(lt.voice,lt)}catch(e){}},1500);return TUTOR};
 const SCENES=[
  {id:'cafe',t:'הזמנה בבית קפה',d:'You are a friendly barista in a small café in London. The learner is a customer ordering.',ages:'all',av:{bg:'#fde68a',skin:'#e0ac69',hair:'#2b1b12',style:'short',shirt:'#047857'}},
  {id:'airport',t:'צ׳ק־אין בשדה התעופה',d:'You are an airline check-in agent at JFK airport. The learner is a passenger checking in for a flight to Tel Aviv.',ages:'all',av:{bg:'#bfdbfe',skin:'#c68642',hair:'#111',style:'bun',shirt:'#1e3a8a'}},
@@ -244,7 +244,7 @@ async function mayaBlob(id,onp){id=id||'maya';onp=onp||(()=>{});const rec=await 
     data=got===total?buf:buf.slice(0,got)}else data=await r.arrayBuffer();
   onp('open');const L=await import('./lock.js?v='+VERSION);const bytes=await L.open(data,code,man.fam);
   const blob=new Blob([bytes],{type:m.engine==='page'?'text/html':'model/gltf-binary'});try{await MayaStore.put(blob,{src:'lock',v:m.v},id)}catch{}if(id==='maya')mayaHas=true;return blob}
-async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice);const man=await modelsInfo();liveFrom(man);ch=LIVE.find(x=>x.id===ch.id)||ch;liveCh=ch;
+async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice,ch);const man=await modelsInfo();liveFrom(man);ch=LIVE.find(x=>x.id===ch.id)||ch;liveCh=ch;
   if(!await MayaStore.get(ch.id)){
     if(liveEntry(man,ch.id)){if(!settings.famCode){toast('כדי לפתוח את '+(ch.he||ch.n)+' צריך להקליד פעם אחת את קוד המשפחה',6000);return openAvatarSettings()}}
     else if(ch.id==='maya'){const ok=await pickMayaFile();if(!ok)return}
@@ -256,7 +256,7 @@ async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice);const m
   let vcached=null;const vt=setInterval(()=>{if(KT&&vcached===null)KT.cached().then(v=>vcached=v);if(!voice&&face&&KT&&!KT.ready()&&vcached===false)upd('מוריד את הקול של '+nm+' פעם אחת… '+KT.progress()+'%')},700);
   try{await Promise.race([Promise.all([
       mayaBlob(ch.id,(ph,pc)=>{if(!face)upd(ph==='download'?'מוריד את '+nm+' פעם אחת… '+pc+'%':ph==='open'?'פותח את '+nm+'…':'מכין את '+nm+'…')}).then(()=>{face=true;if(!voice)upd('מכין את הקול של '+nm+'…')}),
-      voiceReady(ch.voice).then(()=>{voice=true})]),new Promise(r=>setTimeout(r,240000))])}
+      (gUse(ch)?Promise.resolve():voiceReady(ch.voice)).then(()=>{voice=true})]),new Promise(r=>setTimeout(r,240000))])}
   catch(e){clearInterval(vt);if(e&&e.code==='badcode'){toast('קוד המשפחה לא פותח את '+nm+'. אפשר לבדוק אותו בהגדרות',6000);return openAvatarSettings()}toast('לא הצלחתי להכין את '+nm+'. כדאי לבדוק את החיבור ולנסות שוב',6000);return goTab('practice')}
   clearInterval(vt);if(!st.isConnected)return;
   armLive();startConv('video',{char:ch})}
@@ -603,7 +603,7 @@ function look3d(ch){
 let MY=null,myLive=false;
 let liveCh=MAYA,liveMountP=null,liveMountRes=null;
 function armLive(){liveMountP=new Promise(r=>liveMountRes=r)}
-function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;if(!liveMountRes)armLive();const mdone=()=>{const r=liveMountRes;liveMountRes=null;if(r)r()};mayaPreload(ch.voice);const nm=ch.he||ch.n;
+function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;if(!liveMountRes)armLive();const mdone=()=>{const r=liveMountRes;liveMountRes=null;if(r)r()};mayaPreload(ch.voice,ch);const nm=ch.he||ch.n;
   const myConv=conv;const box=el('div',{class:'vc-3d maya3d'});
   slot.classList.add('loading3d');slot.dataset.load='טוען פנים בתלת־ממד…';const fail=m=>{mdone();if(slot.isConnected)slot.classList.remove('loading3d');if(m)toast(m,6000)};
   const onp=(ph,pc)=>{slot.dataset.load=ph==='download'?'מוריד את '+nm+' פעם אחת… '+pc+'%':ph==='open'?'פותח את '+nm+'…':'מכין את '+nm+'…'};
@@ -668,7 +668,7 @@ async function say(text,rate){
   setAv('speaking');
   try{
     if((myLive&&MY)||(conv&&conv.mode==='video'&&conv.char&&conv.char.maya)){if(!myLive&&liveMountP){setAv('thinking');await Promise.race([liveMountP,new Promise(r=>setTimeout(r,30000))])}await mayaSay(text,rate);return}
-    {const lt=voiceProf?(String(voiceProf.id).startsWith('scene-')?liveTutor():liveFor().find(c=>c.id===voiceProf.id&&liveEntry(modelsMan,c.id))):!(conv&&['video','character'].includes(conv.mode))&&liveTutor();if(lt)vlog('live voice',(conv&&conv.mode||'-')+' '+lt.id);if(lt){liveCh=lt;mayaPreload(lt.voice);await voiceGate(lt);await mayaSay(text,rate);return}}
+    {const lt=voiceProf?(String(voiceProf.id).startsWith('scene-')?liveTutor():liveFor().find(c=>c.id===voiceProf.id&&liveEntry(modelsMan,c.id))):!(conv&&['video','character'].includes(conv.mode))&&liveTutor();if(lt)vlog('live voice',(conv&&conv.mode||'-')+' '+lt.id);if(lt){liveCh=lt;mayaPreload(lt.voice,lt);await voiceGate(lt);await mayaSay(text,rate);return}}
     if(tts){try{await tts.speak(text,{language:'en',voice:'airy',rate});return}catch(e){if(e&&e.code==='busy')return}}
     try{await deviceSay(text,rate)}catch(e){if(!voiceWarned){voiceWarned=true;toast(inClaude?'הקול לא זמין בתוך אפליקציית Claude במכשיר הזה. בגרסת Chrome הקול עובד.':'הקול של המכשיר לא זמין. כדאי לבדוק שהעוצמה פתוחה ושמותקן קול באנגלית.',7000)}}
   }finally{setAv('idle')}
@@ -678,13 +678,13 @@ const mayaCache=new Map();let GT=null,mayaAIoff=false,KT=null,kokoroOff=false,ko
 let kokoroStarted=false,kokoroPrimed=new Set(),kokoroP=null;
 const warmed=new Set();
 /* any practice that speaks with a live teacher's voice waits on a calm overlay until the voice is ready */
-async function voiceGate(lt){const v=lt.voice||'af_heart';if(kokoroOff||kokoroSlow||settings.mayaVoice==='gemini'||(KT&&KT.ready()&&warmed.has(v)))return;
+async function voiceGate(lt){const v=lt.voice||'af_heart';if(gUse(lt)||kokoroOff||kokoroSlow||settings.mayaVoice==='gemini'||(KT&&KT.ready()&&warmed.has(v)))return;
   const nm=lt.he||lt.n;const st=el('p',{class:'wiz-sub',role:'status','aria-live':'polite',text:'מכין את הקול של '+nm+'…'});
   const ov=el('div',{class:'voice-wait'},el('div',{class:'live-wait'},avatar(lt.av,'sm'),el('div',{class:'live-spin','aria-hidden':'true'}),st,el('p',{class:'small',text:'מתחילים ברגע שהקול מוכן.'})));
   document.body.append(ov);let cached=null;const t=setInterval(()=>{if(KT&&cached===null)KT.cached().then(v=>cached=v);if(KT&&!KT.ready()&&cached===false&&KT.progress()>0)st.textContent='מוריד את הקול של '+nm+' פעם אחת… '+KT.progress()+'%'},700);
   try{await Promise.race([voiceReady(v),new Promise(r=>setTimeout(r,240000))])}finally{clearInterval(t);ov.remove()}}
 function voiceReady(voice){mayaPreload(voice);if(!kokoroP||kokoroOff||kokoroSlow)return Promise.resolve();return kokoroP.then(()=>{if(KT&&!kokoroOff&&!kokoroSlow)return KT.warm(voice||'af_heart').then(()=>{warmed.add(voice||'af_heart')}).catch(()=>{})})}
-function mayaPreload(voice){voice=voice||'af_heart';if(kokoroOff||settings.mayaVoice==='gemini')return;
+function mayaPreload(voice,ch){voice=voice||'af_heart';if(kokoroOff||settings.mayaVoice==='gemini'||gUse(ch))return;
   if(kokoroStarted){if(KT&&!kokoroPrimed.has(voice)){kokoroPrimed.add(voice);KT.load().then(()=>KT.prime(['Hi there.','Try again.','Can you say it?','Perfect!'],{voice})).catch(()=>{})}return}
   kokoroStarted=true;kokoroPrimed.add(voice);kokoroP=import('./ktts.js?v='+VERSION).then(K=>{KT=K;return K.load().then(()=>K.warm(voice)).then(async()=>{
     /* a device that needs more than ~1.5s per short phrase would leave silent gaps: use the fast voice there */
@@ -693,6 +693,23 @@ function mayaPreload(voice){voice=voice||'af_heart';if(kokoroOff||settings.mayaV
     for(const [i,ph] of ['Sounds good.','Okay, let us begin.'].entries()){if(i)await new Promise(r=>setTimeout(r,5000));const t0=performance.now();await K.speakBuffer(ac,ph,{voice});ms=performance.now()-t0;if(ms<=1500)break}
     window.__mayaVoice={device:K.config().device,phraseMs:Math.round(ms)};vlog('voice ready',K.config().device+' '+Math.round(ms)+'ms');if(ms>1500&&K.config().device!=='webgpu'){kokoroSlow=true;vlog('slow','wasm '+Math.round(ms)+'ms');voiceTag();return}
     K.prime(['Try again.','Can you say it?','Now you try again.','Perfect!','Great job!'],{voice}).catch(()=>{})})}).catch(e=>{console.warn('Kokoro',e);vlog('load error',e&&e.message||e);kokoroStarted=false;kokoroP=null})}
+/* a character whose own voice is a Gemini voice (models.json "tts":"gemini"): needs the user's key; the face moves from the real audio */
+let gOff=false;const gPre=new Map();
+function gUse(ch){return !!(ch&&ch.tts==='gemini'&&settings.key&&!gOff)}
+function gStyle(ch,rate,he){const base=he?(ch.gstyle_he||'a warm, friendly teacher speaking Hebrew to a young child, clearly and gently'):(ch.gstyle||'a warm, friendly English teacher speaking clearly at a natural pace');return rate<.9&&!he?base+', slowly':base}
+function gChunks(t){const out=[];let cur='';for(const s of String(t).match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g)||[t]){if(cur&&(cur+s).length>140){out.push(cur.trim());cur=s}else cur+=s;if(cur.length>=40){out.push(cur.trim());cur=''}}if(cur.trim())out.push(cur.trim());return out.length?out:[String(t)]}
+function gBuf(ctx,text,ch,rate,he){const o={key:settings.key,voice:ch.gv||(ch.g==='m'?'Puck':'Leda'),style:gStyle(ch,rate,he)},k=o.voice+'|'+o.style+'|'+text;
+  let p=gPre.get(k);if(p){gPre.delete(k);return p}p=(GT?Promise.resolve(GT):import('./gtts.js?v='+VERSION).then(m=>GT=m)).then(G=>G.speakBuffer(ctx,text,o)).then(r=>r.buf);p.catch(()=>{});return p}
+function gPrefetch(text,he){try{const ch=liveCh;if(!gUse(ch))return;const ctx=mayaCtx();if(!ctx)return;const rate=prof?.rate||(prof&&(AGE_RATE[prof.age]||LEVEL_RATE[prof.level]))||1;
+  const t=he?speakableHe(text):speakable(String(text).replace(/\p{Extended_Pictographic}/gu,'')).trim();if(!t)return;const part=gChunks(t)[0];
+  const o={voice:ch.gv||(ch.g==='m'?'Puck':'Leda'),style:gStyle(ch,rate,he)},k=o.voice+'|'+o.style+'|'+part;if(gPre.has(k))return;
+  const p=gBuf(ctx,part,ch,rate,he);gPre.set(k,p);if(gPre.size>8)gPre.delete(gPre.keys().next().value)}catch(e){}}
+async function geminiSay(text,rate,ctx,he){const g=sayGen,ch=liveCh,parts=gChunks(text);let next=gBuf(ctx,parts[0],ch,rate,he);
+  for(let i=0;i<parts.length;i++){if(i===0&&g===sayGen)setAv('thinking');const buf=await next;next=i+1<parts.length?gBuf(ctx,parts[i+1],ch,rate,he):null;if(g!==sayGen)return;voiceTag('gemini-own');setAv('speaking');await playLive(parts[i],buf,ctx)}}
+/* the Hebrew help line in the character's own Gemini voice; false when it can't, so the caller uses the phone's Hebrew voice */
+async function geminiSayHe(text){const ch=liveCh,ctx=mayaCtx();if(!gUse(ch)||!ctx)return false;
+  if(ctx.state!=='running')try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch{}if(ctx.state!=='running')return false;
+  try{await geminiSay(speakableHe(text),1,ctx,true);return true}catch(e){vlog('gemini he error',e&&(e.code||e.message)||e);if(e&&(e.code===400||e.code===403||e.code===404))gOff=true;return false}}
 const kPre=new Map();const kKey=(t,o)=>o.voice+'|'+o.speed.toFixed(3)+'|'+t;
 /* start making the first sentence of the teacher's answer as soon as it arrives, while the rest of the answer is still on its way */
 function kokoroPrefetch(text){try{if(!KT||!KT.ready()||kokoroOff||kokoroSlow||!liveCh)return;const ctx=mayaCtx();if(!ctx)return;
@@ -707,13 +724,14 @@ function playLive(text,buf,ctx){if(myLive&&MY)return MY.sayAudio(text,buf,ctx);
   return new Promise(res=>{try{const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);plainSrc=s;s.onended=()=>{if(plainSrc===s)plainSrc=null;res()};s.start()}catch(e){res()}})}
 /* a small line under the teacher that says which voice is speaking */
 function voiceTag(kind){const slot=$('vcFace');if(!slot)return;let t=slot.querySelector('.maya-voice');if(!t){t=el('div',{class:'maya-voice'});slot.append(t)}
-  const nm=liveCh.he||liveCh.n;t.textContent=kind==='kokoro'?'🔊 הקול של '+nm+' ('+(liveCh.voice||'af_heart')+')':kind==='gemini'?'🔊 קול זמני: Gemini'+(kokoroSlow?' · המכשיר איטי לקול של '+nm:KT&&!KT.ready()?' · הקול של '+nm+' עוד יורד':''):kind==='device'?'🔊 קול זמני: קול המכשיר':kokoroSlow?'🔊 המכשיר איטי לקול של '+nm:''}
+  const nm=liveCh.he||liveCh.n;t.textContent=kind==='gemini-own'?'🔊 הקול של '+nm+' (Gemini)':kind==='kokoro'?'🔊 הקול של '+nm+' ('+(liveCh.voice||'af_heart')+')':kind==='gemini'?'🔊 קול זמני: Gemini'+(kokoroSlow?' · המכשיר איטי לקול של '+nm:KT&&!KT.ready()?' · הקול של '+nm+' עוד יורד':''):kind==='device'?'🔊 קול זמני: קול המכשיר':kokoroSlow?'🔊 המכשיר איטי לקול של '+nm:''}
 let sayGen=0,kokoroFails=0;
 function vlog(ev,why){const e={t:new Date().toISOString().slice(11,19),ev,why:String(why||'').slice(0,160)};(window.__voiceLog=window.__voiceLog||[]).push(e);
   try{const L=JSON.parse(localStorage.getItem('ts-voice-log')||'[]');L.push(e);localStorage.setItem('ts-voice-log',JSON.stringify(L.slice(-40)))}catch{}}
 async function mayaSay(text,rate){
   const g=sayGen,ctx=mayaCtx();
   if(ctx&&ctx.state!=='running')try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch{}
+  if(gUse(liveCh)&&ctx&&ctx.state==='running'){try{await geminiSay(text,rate,ctx);return}catch(e){vlog('gemini own error',e&&(e.code||e.message)||e);if(e&&(e.code===400||e.code===403||e.code===404)){gOff=true;mayaPreload(liveCh.voice,liveCh);toast('הקול של Gemini לא זמין כרגע, אז '+(liveCh.he||liveCh.n)+' מדבר בקול אחר',6000)}if(g!==sayGen)return}}
   if(kokoroSlow&&!kokoroNoted){kokoroNoted=true;toast('המכשיר הזה איטי מדי לקול של '+(liveCh.he||liveCh.n)+', אז כדי שהשיחה תזרום היא מדברת בקול מהיר יותר',7000)}
   if(KT&&KT.ready()&&!kokoroOff&&!kokoroSlow&&ctx&&ctx.state!=='running')try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,1500))])}catch{}
   if(KT&&KT.ready()&&!kokoroOff&&!kokoroSlow&&ctx&&ctx.state!=='running')vlog('fallback','audio not running: '+ctx.state);
@@ -1432,7 +1450,7 @@ async function tutorTurn(userText){
   const lt0=[...conv.turns].reverse().find(t=>t.kind==='tutor'&&t!==typing);const extraNote=(conv.noteNext||'')+(lt0&&lt0.stretch?' (You just asked them to say more: do not ask for more again now.)':'');conv.noteNext='';const userMsg={role:'user',content:(conv.history.length?'Learner: ':'(The session starts.) ')+userText+heardNote+extraNote};
   const msgs=[...conv.history,userMsg].map((m,i)=>i===0?{role:'user',content:intro+'\n\n'+m.content}:m);
   try{
-    let pre=false;const onPartial=acc=>{if(pre)return;const m=/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(acc);if(!m)return;pre=true;let t='';try{t=JSON.parse('"'+m[1]+'"')}catch{return}kokoroPrefetch(t)};
+    let pre=false,preHe=false;const onPartial=acc=>{if(!preHe&&gUse(liveCh)){const h=/"guide_he"\s*:\s*"((?:[^"\\]|\\.)+)"/.exec(acc);if(h){preHe=true;try{gPrefetch(JSON.parse('"'+h[1]+'"'),true)}catch{}}}if(pre)return;const m=/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(acc);if(!m)return;pre=true;let t='';try{t=JSON.parse('"'+m[1]+'"')}catch{return}if(gUse(liveCh))gPrefetch(t);else kokoroPrefetch(t)};
     let r=await ask(msgs,{onPartial,fast:conv.mode!=='placement'});
     if(typeof r==='string')r=parseJSON(r);
     conv.turns=conv.turns.filter(t=>t!==typing);
@@ -1451,7 +1469,7 @@ async function tutorTurn(userText){
         await sayCorr(ct);autoListen();return}}
     conv.turns.push(turn);repaint();setAv('idle');resumeSave();
     if(conv.mode==='placement')conv.qcount++;
-    if(turn.guide){setAv('speaking');const fl=on=>{try{myLive&&MY&&MY.flap&&MY.flap(on)}catch(e){}};fl(true);try{await sayHe(turn.guide)}finally{fl(false)}setAv('idle')}
+    if(turn.guide){setAv('speaking');const fl=on=>{try{myLive&&MY&&MY.flap&&MY.flap(on)}catch(e){}};if(!(myLive&&MY&&await geminiSayHe(turn.guide))){fl(true);try{await sayHe(turn.guide)}finally{fl(false)}}setAv('idle')}
     await say(turn.text);
     if(conv&&(conv.mode==='call'||conv.mode==='video')&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}
   }catch(e){conv.turns=conv.turns.filter(t=>t!==typing);setAv('idle');conv.turns.push({kind:'error',text:errText(e),retry:()=>tutorTurn(userText)});repaint()}
