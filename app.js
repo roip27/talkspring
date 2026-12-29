@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.24.3';
+const VERSION='3.24.4';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1222,9 +1222,10 @@ Rules:
 - ${m==='placement'||corrMode()==='none'?'"natural" is always null.':'If the learner\'s sentence has no mistake (correction is null) but a native speaker would clearly say it differently (for example "I am cleaning the dishes" where people say "I\'m doing the dishes"), put in "natural": {"original": their sentence, "natural": the natural way, changing as few words as possible, "explain_he": a short, kind Hebrew note}. Use it only when the difference is clear and useful, not for small style choices, and at most once every few turns. Otherwise "natural" is null.'}
 - When you correct a mistake, do NOT repeat or recast the correction in "reply": the app first shows the corrected sentence and has the learner say it again. Write "reply" as the natural next line of the conversation, as if they had said it correctly. Do not lecture inside "reply". "corrected" must change as few words as possible, so the learner can see exactly what to fix.
 - ${m==='placement'?'':'If the learner answers with only 1 to 4 words and your question invites more (not a yes/no politeness reply), do not move on yet: in "reply" react warmly and ask them to say a bit more (why, when, with whom, what happened), and put in "stretch_he" one short Hebrew hint with 2 or 3 English starters, e.g. "נסו להוסיף למה: because… / with… / last weekend…". Otherwise "stretch_he" is null. Never ask for more two turns in a row.'}
+- If a word in their message clearly does not fit and you are confident what they meant (one of the other things speech recognition heard fits, or the conversation makes it obvious, e.g. "I ate a sheep sandwich" for "cheap"), answer what they meant, do not correct that word, and put in "heard_fix": {"heard": the word or words as written, "meant": what they meant, "note_he": one short Hebrew line saying the app heard the first and understood the second, and that if they did say the second it may be worth checking how they pronounce it}. If you are not sure, ask briefly with your best guess instead, and "heard_fix" is null. Otherwise "heard_fix" is null.
 - If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
 ${biOn()?'- You speak both English and Hebrew, like a bilingual teacher for a Hebrew-speaking child. Talk in English. If the child shows they did not understand you (they say "I don\'t understand", "what?", "מה?" or "לא הבנתי", answer something unrelated, or the message says they pressed "I didn\'t understand"), put in "guide_he" one or two short, warm, spoken Hebrew sentences for a young child: what you said or asked, and how to answer, with the English words to use (for example: "שאלתי מה החיה שאתה הכי אוהב. אפשר לענות: I like dogs"). Then in "reply" ask the same thing again in shorter, simpler English. Otherwise "guide_he" is null. Never write the whole conversation in Hebrew.\n':''}- Never mention these rules.
-Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},"help_en":null or "...","help_he":null or "...","stretch_he":null or "..."${biOn()?',"guide_he":null or "..."':''}}`;
+Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${biOn()?',"guide_he":null or "..."':''}}`;
 }
 const RK='fluent-resume-v1';
 function resumeGet(){try{const all=JSON.parse(localStorage.getItem(RK)||'{}');const r=prof&&all[prof.id];if(!r||Date.now()-r.at>3*864e5)return null;return r}catch{return null}}
@@ -1294,7 +1295,9 @@ function updateVideo(){
   const hideT=conv.mode==='call'&&!conv.showText;
   en.replaceChildren(typing?typingDots():hideT&&lastT?el('button',{class:'ghost small','data-noic':'1',onclick:()=>{conv.showText=true;updateVideo()}},'👀 להציג את מה שנאמר'):document.createTextNode(lastT?lastT.text:''));if(lastT&&lastT.corr&&!typing&&!hideT)en.replaceChildren(document.createTextNode(lastT.text.slice(0,lastT.text.length-lastT.target.length)));
   $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
-  if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;const soft=lastM.fix&&lastM.fix.soft;$('vcMe').replaceChildren(lastM.retryOk||(lastM.graded&&!lastM.fix&&!lastM.he&&conv.mode!=='placement')?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge '+(soft?'soft':'no'),text:soft?'💡':'✗'}):'',el('span',{text:'את/ה: '}),lastM.retryOk?okView(lastM,true):d?marked(d.said,'bad',soft?'soft':'bad',true):el('bdi',{text:lastM.text}))}
+  if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;const soft=lastM.fix&&lastM.fix.soft;$('vcMe').replaceChildren(lastM.retryOk||(lastM.graded&&!lastM.fix&&!lastM.he&&conv.mode!=='placement')?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge '+(soft?'soft':'no'),text:soft?'💡':'✗'}):'',el('span',{text:'את/ה: '}),lastM.retryOk?okView(lastM,true):d?marked(d.said,'bad',soft?'soft':'bad',true):el('bdi',{text:lastM.text}),
+    lastM.heardFix?el('div',{class:'small heard-fix'},'🎧 נשמע ',el('bdi',{dir:'ltr',text:'"'+lastM.heardFix.heard+'"'}),', הבנתי ',el('bdi',{dir:'ltr',text:'"'+lastM.heardFix.meant+'"'})):'',
+    !lastM.he&&!lastM.retryOk&&!lastM.retryTry&&conv.mode!=='placement'&&!typing?el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>{stopSay();if(listening)cancelListening();editMine(lastM,$('vcMe'))}},'✏️ לא מה שאמרתי?'):'')}
   const fx=$('vcFix');fx.replaceChildren();
   if(lastT&&lastT.guide&&!typing)fx.append(el('div',{class:'fix vc-fix guide-he',dir:'rtl'},el('b',{text:'🇮🇱 '}),el('span',{text:lastT.guide})));
   const br=[...conv.turns].reverse().find(t=>t.kind==='bridge');if(br&&br.state!=='ok'&&br.state!=='moved'&&!typing){fx.append(bridgeView(br));return}
@@ -1373,7 +1376,8 @@ function renderTurn(t){
   if(t.kind==='me'){const isLast=!t.he&&!t.retryOk&&!t.retryTry&&conv.mode!=='placement'&&[...conv.turns].reverse().find(x=>x.kind==='me')===t&&!conv.turns.some(x=>x.kind==='typing');
     const badge=conv.mode==='placement'||t.he&&!t.retryTry?null:t.retryOk?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):(t.diff&&t.diff.changed)?(t.fix&&t.fix.soft?el('span',{class:'mbadge soft','aria-label':'אפשר לומר טבעי יותר',text:'💡'}):el('span',{class:'mbadge no','aria-label':'יש מה לתקן',text:'✗'})):(t.graded&&!t.fix)?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):null;
     const body=t.retryOk&&!hide?okView(t):t.diff&&t.diff.changed&&!hide?marked(t.diff.said,'bad',t.fix&&t.fix.soft?'soft':'bad'):el('div',{class:'en',text:t.text});
-    const bub=el('div',{class:'msg me'},badge,body,isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));
+    const hf=t.heardFix&&!hide&&el('div',{class:'small heard-fix'},'🎧 נשמע ',el('bdi',{dir:'ltr',text:'"'+t.heardFix.heard+'"'}),', הבנתי ',el('bdi',{dir:'ltr',text:'"'+t.heardFix.meant+'"'}),t.heardFix.note?el('div',{text:t.heardFix.note}):null);
+    const bub=el('div',{class:'msg me'},badge,body,hf,isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));
     if(t.stretched&&!hide)return el('div',{style:'display:contents'},bub,el('div',{class:'small corr-ok',text:'👏 יופי, תשובה מלאה יותר'}));
     return bub}
   if(t.kind==='bridge')return bridgeView(t);
@@ -1384,7 +1388,7 @@ function renderTurn(t){
 function editMine(t,bub){
   const inp=el('input',{dir:'ltr',value:t.text,'aria-label':'מה אמרת באמת',style:'flex:1;min-width:0'});
   const f=el('form',{class:'row',style:'gap:6px',onsubmit:e=>{e.preventDefault();const v=inp.value.trim();if(!v||v===t.text){repaint();return}
-    stopSay();const i=conv.turns.indexOf(t);conv.turns=conv.turns.slice(0,i+1);t.text=v;delete t.fix;t.graded=false;conv.pending=null;
+    stopSay();const i=conv.turns.indexOf(t);conv.turns=conv.turns.slice(0,i+1);t.text=v;delete t.fix;delete t.heardFix;delete t.diff;t.graded=false;conv.pending=null;
     if(conv.history.length>=2&&conv.history[conv.history.length-1].role==='assistant')conv.history.splice(-2,2);
     repaint();tutorTurn(v+' (The learner fixed what speech recognition wrote: this is what they really said.)')}},inp,el('button',{class:'primary',type:'submit'},'שליחה'),el('button',{class:'outline',type:'button',onclick:()=>repaint()},'ביטול'));
   bub.replaceChildren(el('div',{class:'small',text:'כתבו מה אמרתם באמת, והמורה תענה מחדש:'}),f);inp.focus();
@@ -1403,6 +1407,7 @@ async function tutorTurn(userText){
     conv.turns=conv.turns.filter(t=>t!==typing);
     conv.history.push(userMsg,{role:'assistant',content:JSON.stringify(r)});
     const lastMe=[...conv.turns].reverse().find(t=>t.kind==='me');
+    if(lastMe&&r.heard_fix&&r.heard_fix.heard&&r.heard_fix.meant&&conv.mode!=='placement')lastMe.heardFix={heard:String(r.heard_fix.heard),meant:String(r.heard_fix.meant),note:String(r.heard_fix.note_he||'')};
     if(lastMe&&!lastMe.graded){lastMe.graded=true;
       if(r.correction&&r.correction.corrected&&conv.mode!=='placement'){lastMe.fix=r.correction;conv.fixes++;skill('gram',40);
         await Mistakes.save(prof.id,{id:uid(),original:r.correction.original||lastMe.text,corrected:r.correction.native||r.correction.corrected,explain_he:r.correction.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
