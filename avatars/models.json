@@ -950,6 +950,41 @@
    "gv": "Puck",
    "gstyle": "a cheerful, warm teacher talking to a child aged 6 to 11, speaking simple English slowly and very clearly, with a smile in the voice",
    "gstyle_he": "a cheerful, warm teacher speaking Hebrew to a child aged 6 to 11, clearly and gently, with a smile in the voice"
+  },
+  {
+   "id": "lihi",
+   "v": 1,
+   "file": "avatars/lihi.lock",
+   "engine": "page",
+   "n": "Lihi",
+   "he": "ליהי",
+   "g": "f",
+   "acc": "us",
+   "voice": "af_kore",
+   "speed": 0.9,
+   "role": "מורה לילדים בגילאי 6 עד 11, מדברת אנגלית ועוזרת בעברית",
+   "d": "Lihi, a kind, gentle teacher for children aged 6 to 11 who also speaks Hebrew",
+   "kids": true,
+   "bi": true,
+   "credit": {
+    "t": "Character by Muse for TalkSpring",
+    "u": "https://roip27.github.io/talkspring/"
+   },
+   "pic": {
+    "file": "avatars/lihi-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#f8ecdc",
+    "skin": "#f2c6a2",
+    "hair": "#6e3a1f",
+    "style": "long",
+    "shirt": "#e0664f"
+   },
+   "tts": "gemini",
+   "gv": "Achernar",
+   "gstyle": "a kind, gentle teacher talking to a child aged 6 to 11, speaking simple English slowly and very clearly, warm and encouraging",
+   "gstyle_he": "a kind, gentle teacher speaking Hebrew to a child aged 6 to 11, clearly and warmly"
   }
  ]
 }
