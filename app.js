@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.24.4';
+const VERSION='3.24.5';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -306,8 +306,38 @@ const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,
 const DAYS_HE=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 const dayName=s=>{const [y,m,d]=s.split('-').map(Number);return DAYS_HE[new Date(y,m-1,d).getDay()]};
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-const norm=w=>w.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9']/g,'');
-const tokens=s=>String(s||'').split(/\s+/).map(w=>({raw:w,n:norm(w)})).filter(t=>t.n);
+/* numbers: speech recognition writes "10", "125", "3rd", "$5" or "50%" where the learner said the words,
+   so a number in digits and the same number in words compare as one and the same word */
+const NUM=(()=>{const u='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),t='twenty thirty forty fifty sixty seventy eighty ninety'.split(' '),
+  uo=',first,second,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth,thirteenth,fourteenth,fifteenth,sixteenth,seventeenth,eighteenth,nineteenth'.split(','),to='twentieth thirtieth fortieth fiftieth sixtieth seventieth eightieth ninetieth'.split(' ');
+  const small={},ord={};u.forEach((w,i)=>small[w]=i);uo.forEach((w,i)=>{if(i)ord[w]=i});
+  t.forEach((w,k)=>{const v=20+10*k;small[w]=v;ord[to[k]]=v;for(let i=1;i<10;i++){small[w+u[i]]=v+i;ord[w+uo[i]]=v+i}});
+  ord.hundredth=100;ord.thousandth=1000;ord.millionth=1e6;return {small,ord,scale:{hundred:100,thousand:1e3,million:1e6,billion:1e9},
+    unit:{percent:'%',dollars:'\x24',dollar:'\x24',bucks:'\x24',shekels:'₪',shekel:'₪',nis:'₪',cents:'¢',cent:'¢'}}})();
+const ordSfx=n=>{const m=n%100;return m>=11&&m<=13?'th':['th','st','nd','rd'][n%10]||'th'};
+const wordOf=w=>String(w||'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z]/g,'');
+function numAt(ws,i){let v=null,ordinal=false,unit='',j=i;
+  const d=String(ws[i]).toLowerCase().replace(/[.,!?;:"')\]]+$/,'').replace(/^["'(\[]+/,'');
+  const m=/^([$₪])?(\d[\d,]*(?:\.\d+)?)(st|nd|rd|th|%|\$|₪)?$/.exec(d);
+  if(m){v=m[2].replace(/,/g,'');if(m[1])unit=m[1];if(m[3]==='%'||m[3]==='\x24'||m[3]==='₪')unit=m[3];else if(m[3])ordinal=true;j=i+1}
+  else{let total=0,cur=0,any=false,last='';
+    for(;j<ws.length;j++){const w=wordOf(ws[j]),nx=wordOf(ws[j+1]);
+      if(w==='a'&&!any&&NUM.scale[nx]){cur=1;continue}
+      if(w==='and'&&any&&last==='scale'&&(NUM.small[nx]!=null||NUM.ord[nx]!=null))continue;
+      if(NUM.small[w]!=null){const x=NUM.small[w];
+        if(last==='small'){if(cur>=20&&cur<100&&cur%10===0&&x<10)cur+=x;else if(cur>=10&&cur<100&&x>=10&&x<100&&total===0)cur=cur*100+x;else break}
+        else if(last==='point'){v=(v||'')+String(x);if(x>9)break;continue}
+        else cur+=x;any=true;last='small';continue}
+      if(NUM.scale[w]&&(any||cur)){const sc=NUM.scale[w];if(sc===100)cur=(cur||1)*100;else{total+=(cur||1)*sc;cur=0}any=true;last='scale';continue}
+      if(NUM.ord[w]!=null&&last!=='point'){const x=NUM.ord[w];if(x>=100){cur=(cur||1)*x}else if(last==='small'&&cur>=20&&cur%10===0&&x<10)cur+=x;else if(last==='small')break;else cur+=x;any=true;ordinal=true;j++;break}
+      if(w==='point'&&any&&last!=='point'&&NUM.small[nx]!=null&&NUM.small[nx]<10){v=String(total+cur)+'.';last='point';continue}
+      break}
+    if(!any)return null;if(last!=='point'||v==null)v=String(total+cur);else if(/\.$/.test(v))return null}
+  const un=wordOf(ws[j]);if(!unit&&NUM.unit[un]&&!ordinal){unit=NUM.unit[un];j++}else if(unit&&NUM.unit[un]===unit)j++;
+  return {end:j,n:v+(ordinal?ordSfx(+v):'')+unit}}
+const norm1=w=>w.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9']/g,'');
+const tokens=s=>{const ws=String(s||'').split(/\s+/).filter(Boolean),out=[];for(let i=0;i<ws.length;){const r=numAt(ws,i);if(r&&r.end>i){out.push({raw:ws.slice(i,r.end).join(' '),n:r.n});i=r.end;continue}const n=norm1(ws[i]);if(n)out.push({raw:ws[i],n});i++}return out};
+const norm=s=>tokens(s).map(t=>t.n).join('');
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
 const enOK=t=>typeof t==='string'&&t.trim()&&!/[\u0590-\u05FF]/.test(t);
@@ -1212,7 +1242,7 @@ function tutorPrompt(){
 ${task}
 Rules:
 - Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${AGE_STYLE[prof.age]||''} ${isKid()?KID_STAGE_STYLE[kidData().stage]+' Keep the age-appropriate topics and tone, but let the difficulty follow this stage, not the age.':''}
-- The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips. Speech recognition often gets names wrong, above all Israeli names of people, towns and sports teams and Hebrew words (for example "coffee" for "Haifa"). If a word does not fit the conversation, or you are not sure what they meant, ask briefly with your best guess, e.g. "Did you say Haifa?", instead of guessing silently. Never answer as if they said a word that is not in their message, and do not correct a word that is only a recognition slip.
+- The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips. It often writes numbers as digits ("10" for "ten", "3rd" for "third"): that is never a mistake, so never correct digits into words or words into digits. Speech recognition often gets names wrong, above all Israeli names of people, towns and sports teams and Hebrew words (for example "coffee" for "Haifa"). If a word does not fit the conversation, or you are not sure what they meant, ask briefly with your best guess, e.g. "Did you say Haifa?", instead of guessing silently. Never answer as if they said a word that is not in their message, and do not correct a word that is only a recognition slip.
 - ${corr} A correction is: "original" = their sentence, "corrected" = a natural corrected version, "explain_he" = a short, kind Hebrew explanation of the rule, "native" = how a native speaker would naturally say it (may equal corrected).
 - Sound like a real person, not an interviewer or a quiz. In each reply: first react to what they actually said (a short genuine reaction such as "Oh nice!", "No way!", "Ha, same here", "Hmm, I see"), then add something of your own: a small opinion, feeling or a short story from your own life as your character.
 - Do not end every reply with a question. About every second or third reply, end with a comment or a little story that invites them to respond. When you do ask, ask a follow-up about what they just said rather than jumping to a new topic. Never ask two questions in one reply.
