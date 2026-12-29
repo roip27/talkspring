@@ -915,6 +915,37 @@
     "style": "bun",
     "shirt": "#efe4d0"
    }
+  },
+  {
+   "id": "noam",
+   "v": 1,
+   "file": "avatars/noam.lock",
+   "engine": "page",
+   "n": "Noam",
+   "he": "נועם",
+   "g": "m",
+   "acc": "us",
+   "voice": "am_puck",
+   "speed": 0.9,
+   "role": "מורה לילדים בגילאי 6 עד 11, מדבר אנגלית ועוזר בעברית",
+   "d": "Noam, a warm, cheerful teacher for children aged 6 to 11 who also speaks Hebrew",
+   "kids": true,
+   "bi": true,
+   "credit": {
+    "t": "Character by Muse for TalkSpring",
+    "u": "https://roip27.github.io/talkspring/"
+   },
+   "pic": {
+    "file": "avatars/noam-pic.lock",
+    "v": 1
+   },
+   "av": {
+    "bg": "#f3ead9",
+    "skin": "#f0c8a6",
+    "hair": "#6b4128",
+    "style": "wavy",
+    "shirt": "#1f6f78"
+   }
   }
  ]
 }
