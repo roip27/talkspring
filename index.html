@@ -6,9 +6,9 @@
 <title>TalkSpring · אנגלית מדוברת</title>
 <meta name="claude:search" content="אפליקציה משפחתית ללימוד אנגלית מדוברת מעברית: מסלול של 40 יחידות לפי רמות CEFR, שיעורים בחמישה שלבים, שיחה קולית עם דמות מונפשת, מעבדת הגייה, מחברת טעויות, כרטיסיות עם חזרה מרווחת ומדדי מיומנות. מסך נקי ומודרני עם סרגל לשוניות, בדומה לאפליקציות מורה AI לשפות.">
 <meta name="theme-color" content="#f6f4ff">
-<link rel="manifest" href="manifest3.webmanifest?v=3.44.0">
-<link rel="icon" href="icon4-192.png?v=3.44.0">
-<link rel="apple-touch-icon" href="apple-touch-icon4.png?v=3.44.0">
+<link rel="manifest" href="manifest3.webmanifest?v=3.45.0">
+<link rel="icon" href="icon4-192.png?v=3.45.0">
+<link rel="apple-touch-icon" href="apple-touch-icon4.png?v=3.45.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -517,6 +517,11 @@ a.kcal{display:inline-flex;align-items:center;justify-content:center;min-height:
 .lc-mic.hear::after{border-color:#22c55e;transform:scale(1.06)}.lc-mic.muted{background:#9ca3af!important;filter:grayscale(1)}
 .lc-mic.muted::before{content:'';position:absolute;width:62%;height:3px;background:#fff;transform:rotate(-45deg);border-radius:2px}
 @media (prefers-reduced-motion:reduce){.lc-mic,.lc-mic::after{transition:none}}
+.lc-me-head{display:flex;align-items:center;gap:6px}.lc-badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-weight:800;font-size:14px;color:#fff}
+.lc-badge.no{background:#be123c}.lc-badge.ok{background:#16a34a}.lc-said{font-size:17px;margin:2px 0}
+.lc-said mark.bad{background:#ffe4e6;color:#be123c;text-decoration:line-through;text-decoration-thickness:2px;border-radius:4px;padding:0 2px}
+.lc-right{border-top:1px solid #eee;margin-top:6px;padding-top:6px}.lc-good{color:#166534;font-weight:700;font-size:17px}
+.item.sel{outline:2px solid var(--accent,#4f46e5);outline-offset:-2px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/","talkinghead":"https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.8.2/modules/talkinghead.mjs"}}</script>
 </head>
@@ -559,8 +564,8 @@ a.kcal{display:inline-flex;align-items:center;justify-content:center;min-height:
 </div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="curriculum.js?v=3.44.0"></script>
-<script src="kids.js?v=3.44.0"></script>
-<script src="app.js?v=3.44.0"></script>
+<script src="curriculum.js?v=3.45.0"></script>
+<script src="kids.js?v=3.45.0"></script>
+<script src="app.js?v=3.45.0"></script>
 </body>
 </html>

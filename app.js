@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.44.0';
+const VERSION='3.45.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1418,13 +1418,22 @@ function renderVideo(){
    and after the thinking time the teacher offers help. Corrections, the error notebook and the
    Hebrew translation come from a background check of the transcript, so they never delay her. */
 const LIVE_MODELS=['gemini-4-live','gemini-3.8-live'];
+/* how the teacher corrects in a live call: the family's choice, or for this call only */
+const LIVE_FIX={none:['🏁','לא מתקנת','השיחה ממשיכה, והטעויות נשמרות לסיכום בסוף'],go:['💬','מסבירה וממשיכה','אומרת בקצרה איך אומרים נכון, וממשיכה'],ask:['❓','מסבירה ושואלת','אחרי ההסבר שואלת אם לנסות שוב או להמשיך'],repeat:['🔁','מבקשת לחזור','אומרים את המשפט הנכון, ורק אז ממשיכים']};
+function liveFixDef(){return (prof&&prof.lcFix)||(isKid()?'repeat':'go')}
+function liveFix(){return (conv&&conv.fixMode)||liveFixDef()}
+function liveFixRule(m){const how='say, in your own natural words that fit the moment and are different every time, how to say it correctly (for example "Oh, we say I went, not I go, because it already happened"), in one short sentence';
+  return {none:'Do not correct mistakes during the call; just keep talking naturally. The app collects the mistakes for a summary at the end.',
+    go:'When the learner makes a clear mistake, pick only the most important one, '+how+', and then carry on with the conversation in the same turn. Let small slips go.',
+    ask:'When the learner makes a clear mistake, pick only the most important one, '+how+', and then ask briefly whether they want to try saying it again or just carry on. Follow their answer: if they try again, react to that try, then carry on.',
+    repeat:'When the learner makes a clear mistake, pick only the most important one, '+how+', and then ask them to say the whole corrected sentence. Wait for them to say it. If it is right or close, praise them in a few words and carry on with the conversation. If it is still wrong, say it once more slowly and carry on anyway, without asking again.'}[m]||''}
 let LV=null;
 function liveBeg(){return isKid()||['A1','A2'].includes(prof&&prof.level)}
 function liveO(){const b=liveBeg(),p=k=>pref(k);return {en:p('lc_en')!==false,he:p('lc_he')===undefined?b:!!p('lc_he'),me:p('lc_me')!==false,barge:p('lc_barge')!==false,think:+p('lc_think')||(b?8:5)}}
 function tutorChar(){const g={emma:'f',oliver:'m'}[TUTOR.id]||TUTOR_G[TUTOR.id];return {...(liveTutor()||{}),id:TUTOR.id,n:TUTOR.name,role:'המורה שלך',acc:TUTOR.accent,g,av:TUTOR.av,d:TUTOR.d}}
 function liveVoice(ch){return ch.gv||((ch.g||TUTOR_G[ch.id])==='m'?'Puck':'Kore')}
 function livePrompt(ch,recap){const lvl=prof.level||(isKid()?'A1':'A2');
-  const corr=corrMode()==='none'?'Do not correct mistakes; just keep talking.':corrMode()==='important'?'Only when the learner makes a mistake that changes the meaning or is a typical Hebrew-speaker pattern, first say their sentence back the natural way in a few words (for example "Oh, you went to the beach yesterday!"), then carry on. Let small slips go.':'When the learner makes a mistake, first say their sentence back the natural way in a few words (for example "Oh, you went to the beach yesterday!"), then carry on. Never lecture or explain grammar.';
+  const corr=liveFixRule(liveFix())+' Never lecture or give long grammar explanations.';
   return `You are ${ch.d||ch.n}. You speak ${({gb:'British',au:'Australian',us:'American'}[ch.acc]||'American')} English. ${learnerCtx()}
 This is a live, hands-free voice call. Talk like a real, friendly person: react to what they said, add a small detail of your own, and ask at most one question. Keep every turn short: ${['A1','A2'].includes(lvl)?'one or two short sentences with very simple words':'one to three sentences'}. Speak only English${biOn()?', but if the learner clearly does not understand, you may add one short, warm sentence in Hebrew':''}. Level: ${lvl} (${LEVEL_STYLE[lvl]||''}). ${AGE_STYLE[prof.age]||''}
 ${corr}
@@ -1465,8 +1474,9 @@ function updateLive(){if(!conv||conv.mode!=='live')return;const O=liveO();
   const he=$('lcHe');if(he){he.textContent=lastT&&lastT.he?lastT.he:'';he.classList.toggle('hidden',!O.he||!(lastT&&lastT.he))}
   const me=$('lcMe');if(me){me.classList.toggle('hidden',!O.me);
     if(!lastM)me.replaceChildren();else{const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;
-      me.replaceChildren(el('span',{class:'small muted',text:'המורה שמעה: '}),d?marked(d.said,'bad','bad',true):el('bdi',{dir:'ltr',text:lastM.text||'…'}),
-        lastM.fix&&lastM.target?el('div',{class:'small fix-note'},el('span',{text:'💡 '}),el('bdi',{dir:'ltr',text:lastM.target}),lastM.fix.explain_he?el('div',{text:lastM.fix.explain_he}):null):'',
+      const badge=lastM.graded?el('span',{class:'lc-badge '+(d?'no':'ok'),'aria-label':d?'יש טעות':'נכון',text:d?'✗':'✓'}):'';
+      me.replaceChildren(el('div',{class:'lc-me-head'},badge,el('span',{class:'small muted',text:'המורה שמעה:'})),el('div',{dir:'ltr',class:'lc-said'},d?marked(d.said,'bad','bad',true):el('bdi',{text:lastM.text||'…'})),
+        d&&lastM.target?el('div',{class:'lc-right'},el('div',{class:'small muted',text:'איך אומרים נכון:'}),el('div',{dir:'ltr',class:'lc-good',text:lastM.target}),lastM.fix.explain_he?el('div',{class:'small',text:lastM.fix.explain_he}):null):'',
         lastM.praise&&!lastM.fix?el('div',{class:'small praise-note',text:'👍 '+lastM.praise}):'',
         lastM.text&&!lastM.edited?el('button',{class:'ghost small fixstt','data-noic':'1',onclick:()=>liveEdit(lastM)},'✏️ לא מה שאמרתי?'):'')}}
   const c=$('chat');if(c)c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean))}
@@ -1484,6 +1494,8 @@ function liveMore(){const O=liveO();const tg=(k,t,v)=>el('label',{class:'item',s
       act('📷 המצלמה שלי',()=>{if(camStream){camStop()}else camStart()}),
       act('📜 כל השיחה בכתב',()=>{const d=$('lcLog');if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}),
       el('h3',{text:'מה להציג בשיחה'}),tg('lc_en','מה המורה אומרת (כתוביות)',O.en),tg('lc_he','תרגום לעברית',O.he),tg('lc_me','מה אמרתי, עם תיקונים',O.me),
+      !isKid()&&el('h3',{text:'איך המורה מתקנת (רק בשיחה הזאת)'}),
+      ...(isKid()?[]:Object.entries(LIVE_FIX).map(([k,[e,t,d]])=>el('button',{class:'item'+(liveFix()===k?' sel':''),'aria-pressed':String(liveFix()===k),onclick:()=>{ov.remove();liveSetFix(k)}},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,el('small',{text:d})),liveFix()===k?el('b',{text:'✓'}):''))),
       el('h3',{text:'איך מדברים'}),tg('lc_barge','המורה עוצרת כשאני מתחיל/ה לדבר',O.barge),
       el('label',{class:'item'},el('span',{style:'flex:1',text:'כמה זמן לחכות כשאני חושב/ת באמצע משפט'}),el('select',{onchange:e=>setPref('lc_think',+e.currentTarget.value)},[3,5,8,12].map(s=>el('option',{value:s,selected:s===O.think,text:s+' שניות'})))),
       act('↩️ לחזור לשיחת הווידאו הרגילה',()=>{const ch=conv.char;liveStop();camStop();startConv('video',{char:ch})})),
@@ -1508,6 +1520,9 @@ function liveRecap(){return conv.turns.filter(t=>t.kind==='me'||t.kind==='tutor'
 function liveReconnect(){if(!LV)return;const old=LV.ws;LV.ws=null;try{old&&old.close(1000)}catch{}liveHush();LV.state='connecting';liveConnect(liveRecap())}
 function liveFail(why){if(!LV||!conv||conv.mode!=='live')return;liveSet('error');
   const box=$('lcStatus');if(box)box.replaceChildren(el('span',{class:'err',text:'השיחה החיה נותקה. '}),el('button',{class:'primary',style:'min-height:40px',onclick:()=>{LV.retried=false;LV.model=0;liveReconnect()}},'להתחבר שוב'),el('div',{class:'small muted',dir:'ltr',text:String(why||'').slice(0,120)}))}
+function liveSetFix(k){if(!conv)return;conv.fixMode=k;toast('בשיחה הזאת: '+LIVE_FIX[k][1]);
+  /* tell her quietly, without asking for an answer now */
+  liveSend({clientContent:{turns:[{role:'user',parts:[{text:'(From now on in this call, how to handle the learner\'s mistakes: '+liveFixRule(k)+')'}]}],turnComplete:false}})}
 function liveSendText(text){if(!LV||!LV.ws||LV.ws.readyState!==1)return;LV.genDone=false;LV.endSent=Date.now();LV.firstAudio=0;LV.lastVoice=0;
   LV.ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text}]}],turnComplete:true}}));liveSet('ai')}
 /* ---- what the server sends ---- */
@@ -1517,9 +1532,9 @@ function liveOnServer(sc){
     if(!LV.me||LV.me.done){LV.me={kind:'me',text:''};conv.turns.push(LV.me);conv.myTurns++}LV.me.text=(LV.me.text+tx).replace(/\s+/g,' ').trimStart();updateLive()}
   const parts=(sc.modelTurn&&sc.modelTurn.parts)||[];
   for(const p of parts)if(p.inlineData&&p.inlineData.data){if(!LV.firstAudio){LV.firstAudio=Date.now();liveLatency()}livePlay(p.inlineData.data)}
-  if(sc.outputTranscription&&sc.outputTranscription.text){if(!LV.ai||LV.ai.done){LV.ai={kind:'tutor',text:''};conv.turns.push(LV.ai)}LV.ai.text=(LV.ai.text+sc.outputTranscription.text).replace(/\s+/g,' ').trimStart();updateLive()}
+  if(sc.outputTranscription&&sc.outputTranscription.text){if(LV.me&&LV.me.text&&!LV.me.checkedText)liveCheckMe(LV.me);if(!LV.ai||LV.ai.done){LV.ai={kind:'tutor',text:''};conv.turns.push(LV.ai)}LV.ai.text=(LV.ai.text+sc.outputTranscription.text).replace(/\s+/g,' ').trimStart();updateLive()}
   if(sc.turnComplete){LV.genDone=true;const me=LV.me,ai=LV.ai;if(me)me.done=true;if(ai)ai.done=true;LV.me=null;LV.ai=null;
-    if(ai&&ai.text)liveAnalyze(me&&!me.analyzed?me:null,ai);if(!LV.sources.length)liveSet('idle')}}
+    if(me&&me.text&&me.checkedText!==me.text)liveCheckMe(me);if(ai&&ai.text)liveTranslate(ai);if(!LV.sources.length)liveSet('idle')}}
 function liveLatency(){const from=LV.lastVoice||LV.endSent;if(!from)return;const ms=LV.firstAudio-from;LV.lat.push(ms);vlog('live latency',ms+'ms');
   if(LV.lastVoice)TIMES.push({t0:LV.endSent,wait:Math.max(0,LV.endSent-LV.lastVoice),reply:LV.firstAudio,audio:LV.firstAudio,speak:LV.firstAudio,done:LV.firstAudio,mode:'live',v:'gemini-live'});while(TIMES.length>12)TIMES.shift()}
 /* ---- her voice ---- */
@@ -1580,19 +1595,20 @@ async function liveComplete(text){const t=text.trim();if(!t)return 'incomplete';
   try{const out=await geminiCall('gemini-3.5-flash-lite',[{role:'user',content:'A Hebrew-speaking English learner is talking in a voice call. Speech recognition so far: "'+t.slice(-300)+'". Did they finish what they wanted to say, or did they stop in the middle of a sentence or thought? Answer ONLY with JSON: {"complete":true} or {"complete":false}'}],true,true,1200,{fast:true,maxOut:20});
     return out&&out.complete===false?'incomplete':'complete'}catch(e){return 'complete'}}
 /* ---- corrections, notebook and Hebrew, in the background ---- */
-async function liveAnalyze(me,ai){const lvl=prof.level||'A2';
-  try{const r=await ask(`${learnerCtx()} In a live voice call the learner said (speech transcript, ignore punctuation, capitals and digits): "${me?me.text:''}". The teacher answered: "${ai.text}".
-${me&&corrMode()!=='none'?'If the learner\'s line has a clear mistake'+(corrMode()==='important'?' that changes the meaning or is a typical Hebrew-speaker pattern':'')+', give "correction": {"original": their sentence, "corrected": a natural corrected version changing as few words as possible, "explain_he": one short, kind Hebrew sentence}. Otherwise null. If it was correct and something in it was worth praising (a new word used well, a full clear answer), give "praise_he": one short specific Hebrew note, else null.':'"correction" and "praise_he" are null.'}
-"teacher_he": a natural Hebrew translation of the teacher's answer. Level ${lvl}.
-Answer ONLY with JSON: {"correction":null,"praise_he":null,"teacher_he":"..."}`,{fast:true,limit:15000,maxOut:600,maxModels:2,deadline:20000});
-    if(!conv||conv.mode!=='live')return;
-    if(r.teacher_he)ai.he=String(r.teacher_he);
-    if(me){me.analyzed=true;const c=r.correction;
-      if(c&&c.corrected){me.fix={original:c.original||me.text,corrected:c.corrected,native:c.corrected,explain_he:c.explain_he||''};const tg=fullTarget(me.text,me.fix);const dd=tg?diffWords(me.text,tg):null;
-        if(dd&&dd.changed){me.diff=dd;me.target=tg;me.graded=true;conv.fixes++;skill('gram',40);
-          Mistakes.save(prof.id,{id:uid(),original:me.fix.original,corrected:me.fix.corrected,explain_he:me.fix.explain_he,box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}else delete me.fix}
-      else{me.graded=true;skill('gram',90);if(r.praise_he)me.praise=String(r.praise_he).slice(0,120)}}
-    updateLive()}catch(e){vlog('live analyze',e&&(e.code||e.message)||e)}}
+function liveLastTutor(before){const i=conv.turns.indexOf(before);for(let k=(i<0?conv.turns.length:i)-1;k>=0;k--)if(conv.turns[k].kind==='tutor'&&conv.turns[k].text)return conv.turns[k].text;return ''}
+async function liveCheckMe(me){const text=me.text.trim();if(!text)return;me.checkedText=me.text;const prev=liveLastTutor(me);
+  try{const r=await ask(`${learnerCtx()} In a live voice call the teacher said: "${prev}". The learner answered (speech transcript: ignore punctuation, capital letters and digits written as numbers): "${text}".
+Does the learner's answer have a clear grammar or word mistake? Ignore small speech-recognition slips and names. If yes, give the single most important one as {"original": their sentence, "corrected": the natural correct sentence changing as few words as possible, "explain_he": one short, kind Hebrew sentence saying why}. If the answer was correct and something in it was worth praising (a new word used well, a full clear answer), give "praise_he": one short specific Hebrew note, else null.
+Answer ONLY with JSON: {"correction":null or {...},"praise_he":null or "..."}`,{fast:true,limit:12000,maxOut:400,maxModels:2,deadline:16000});
+    if(!conv||conv.mode!=='live'||me.checkedText!==me.text)return;
+    const was=!!me.fix;delete me.fix;delete me.diff;delete me.target;delete me.praise;const c=r.correction;
+    if(c&&c.corrected){const fix={original:c.original||text,corrected:c.corrected,native:c.corrected,explain_he:c.explain_he||''};const tg=fullTarget(text,fix);const dd=tg?diffWords(text,tg):null;
+      if(dd&&dd.changed){me.fix=fix;me.diff=dd;me.target=tg;if(!was){conv.fixes++;skill('gram',40);
+        Mistakes.save(prof.id,{id:uid(),original:fix.original,corrected:fix.corrected,explain_he:fix.explain_he,box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}}}
+    if(!me.fix){skill('gram',90);if(r.praise_he)me.praise=String(r.praise_he).slice(0,120)}
+    me.graded=true;updateLive()}catch(e){me.checkedText='';vlog('live check',e&&(e.code||e.message)||e)}}
+async function liveTranslate(ai){try{const r=await ask(`Translate this spoken English line into natural, simple Hebrew: "${ai.text}". Answer ONLY with JSON: {"he":"..."}`,{fast:true,limit:12000,maxOut:300,maxModels:2,deadline:16000});
+    if(r&&r.he){ai.he=String(r.he);updateLive()}}catch(e){}}
 function liveStop(){if(!LV)return;LV.closing=true;try{LV.ws&&LV.ws.close(1000)}catch{}liveHush();try{LV.node&&LV.node.disconnect()}catch{}try{LV.mic&&LV.mic.getTracks().forEach(t=>t.stop())}catch{}
   try{LV.in&&LV.in.close()}catch{}try{LV.out&&LV.out.close()}catch{}document.body.classList.remove('vc-on');LV=null}
 function liveEnd(){const lat=LV?LV.lat:[];liveStop();camStop();if(lat.length)vlog('live median',[...lat].sort((a,b)=>a-b)[lat.length>>1]+'ms');endConv()}
@@ -2354,7 +2370,7 @@ function settingsScreen(page,from){
       el('p',{class:'small muted',style:'margin-top:12px;text-align:center',text:'גרסה '+VERSION+(inClaude?' · בתוך Claude':' · גרסת Chrome')})]);
     return;
   }
-  const titles={famcode:'קוד המשפחה',profile:prof?'ההגדרות של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',kstage:'השלב בשיעורי הילדים',stt:'זיהוי הדיבור',pause:'זמן לחשוב באמצע משפט',read:'קריאה',tutor:'המורה שלי',key:'חיבור המורה',sound:'בדיקת קול ומיקרופון',timing:'כמה זמן המורה עונה',voice:'מהירות הדיבור',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
+  const titles={lcfix:'איך המורה מתקנת',famcode:'קוד המשפחה',profile:prof?'ההגדרות של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',kstage:'השלב בשיעורי הילדים',stt:'זיהוי הדיבור',pause:'זמן לחשוב באמצע משפט',read:'קריאה',tutor:'המורה שלי',key:'חיבור המורה',sound:'בדיקת קול ומיקרופון',timing:'כמה זמן המורה עונה',voice:'מהירות הדיבור',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
   shell({title:titles[page],back:from==='who'?()=>goTab(tab):(from==='profile'||['daily','hehelp','level','del','kstage','read','stt','pause'].includes(page))?()=>settingsScreen('profile'):menu,mode:'none'});
   if(page==='profile'&&prof){
     const row=(e,t,sub,go,cls)=>el('button',{class:'item set-row'+(cls?' '+cls:''),'data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),icon('left'));
@@ -2369,6 +2385,7 @@ function settingsScreen(page,from){
     H('השיחה עם המורה'),el('div',{class:'list'},
       row('🔊','מהירות הדיבור',{0.8:'איטי',0.9:'קצת איטי',1:'רגיל',1.1:'מהיר'}[prof.rate]||'לפי הרמה והגיל',()=>settingsScreen('voice','profile')),
       row('✏️','תיקונים בזמן שיחה',{all:'כל טעות',important:'רק חשובות',none:'רק בסוף'}[corrMode()],()=>settingsScreen('corr','profile')),
+      row(isKid()?'👨‍👩‍👧':'🎙️',isKid()?'להורים: איך המורה מתקנת בשיחה חיה':'איך המורה מתקנת בשיחה חיה',LIVE_FIX[liveFixDef()][1],()=>settingsScreen('lcfix','profile')),
       row('🎭','הדמות בשיחה',({big:'גדולה',small:'קטנה',off:'מוסתרת'}[pref('avatar')]||'גדולה')+' · '+(pref('face3d')==='off'?'ציור':'תלת־ממד כשיש'),()=>settingsScreen('avatar','profile')),
       row('🎙️','זיהוי הדיבור',pref('stt')==='gemini'?'Gemini: מדויק יותר בשמות ובמבטא':'הטלפון: מהיר, רואים את המילים תוך כדי',()=>settingsScreen('stt')),
       row('⏳','זמן לחשוב באמצע משפט',(pauseMs()/1000).toLocaleString('he')+' שניות של שקט ואז נשלח',()=>settingsScreen('pause')),
@@ -2411,6 +2428,9 @@ function settingsScreen(page,from){
     show([el('p',{class:'wiz-sub',text:'מהרגע שסיימת לדבר עד שהמורה מתחיל לדבר, בתורות האחרונים בשיחה הזו מאז שהאפליקציה נפתחה'}),
       T.length?el('div',{class:'card'},el('table',{class:'ttable'},el('tr',{},['סה״כ','שקט בסוף','זיהוי','מודל','קול'].map(h=>el('th',{text:h}))),T.map(x=>{const st=ttParts(x);return el('tr',{},el('td',{},el('b',{text:cell(st.total)})),el('td',{text:cell(st.wait)}),el('td',{text:cell(st.stt)}),el('td',{text:cell(st.model)}),el('td',{text:cell(st.voice)}))})),
         el('p',{class:'small muted',style:'margin:8px 0 0',text:'שקט בסוף: כמה האפליקציה חיכתה אחרי המילה האחרונה. זיהוי: רק כשזיהוי הדיבור הוא Gemini. מודל: עד שהמשפט של המורה היה מוכן. קול: עד שהקול התחיל להישמע. המספרים בשניות.'})):el('div',{class:'note',text:'אחרי כמה תורות בשיחה יופיעו כאן הזמנים.'})]);return}
+  if(page==='lcfix'){show([el('p',{class:'wiz-sub',text:'מה המורה עושה כשיש טעות בשיחה חיה. תמיד רואים על המסך איך אומרים נכון, ובסוף מקבלים סיכום של כל הטעויות.'}),
+    isKid()&&el('p',{class:'small muted',text:'בפרופיל של ילד רק כאן אפשר לשנות את זה, ולא מתוך השיחה.'}),
+    seg('תיקונים בשיחה חיה',Object.entries(LIVE_FIX).map(([k,[e,t,d]])=>[k,e,t,d]),()=>liveFixDef(),v=>{if(prof){prof.lcFix=v;save()}})]);return}
   if(page==='corr'){show([el('p',{class:'wiz-sub',text:'בסוף כל שיחה תמיד מקבלים סיכום של כל הטעויות'}),el('p',{class:'small muted',text:'אם לא בוחרים, מרמה B1 המורה מתקן רק את מה שחשוב, וטעויות קטנות מופיעות בלי לעצור את השיחה'}),seg('תיקונים',[['all','✅','כל טעות','עוצרים על כל טעות וחוזרים עליה'],['important','⭐','רק טעויות חשובות','טעויות קטנות מופיעות בלי לעצור'],['none','🏁','רק בסוף השיחה','בלי הפרעות']],()=>corrMode(),v=>{if(prof){prof.corr=v;save()}else{settings.corr=v;saveSettings()}})]);return}
   if(page==='install'){show([el('div',{class:'card'},el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0'},el('li',{text:'פותחים את האתר ב־Chrome בטלפון.'}),el('li',{text:'בתפריט שלוש הנקודות בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".'}),el('li',{text:'האפליקציה נפתחת במסך מלא, עם האייקון של TalkSpring.'})))]);return}
   if(page==='famcode'){show([famCodeBox()]);return}
