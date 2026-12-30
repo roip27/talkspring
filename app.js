@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.37.0';
+const VERSION='3.38.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -667,7 +667,7 @@ if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=
 function deviceSay(text,rate){return new Promise((res,rej)=>{
   if(!('speechSynthesis' in window))return rej({code:'none'});
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voiceFor!==((voiceProf&&voiceProf.id)||TUTOR.id))pickVoice();u.lang={gb:'en-GB',au:'en-AU',us:'en-US',in:'en-IN',ng:'en-NG'}[curAcc()]||'en-US';if(enVoice)u.voice=enVoice;u.rate=rate||1;u.pitch=voicePitch();u.onboundary=e=>{mouthPulse();if(f3Live)f3Boundary(text,e,rate)};
-    let started=false;u.onstart=()=>{started=true;if(f3Live)f3Start(text,rate)};u.onend=()=>{f3Stop();res()};u.onerror=e=>rej({code:e.error||'error'});
+    let started=false;u.onstart=()=>{started=true;ttMark('audio');if(f3Live)f3Start(text,rate)};u.onend=()=>{f3Stop();res()};u.onerror=e=>rej({code:e.error||'error'});
     speechSynthesis.speak(u);setTimeout(()=>{if(!started&&!speechSynthesis.speaking)rej({code:'silent'})},2500)}catch(e){rej({code:'error'})}})}
 /* how text is read aloud: abbreviations and symbols in full (the screen keeps them as written) */
 const ABBR=[[/\bDr\.?(?=\s+[A-Z])/g,'Doctor'],[/\bDr\.(?=\s|$)/g,'Doctor'],[/\bMrs\.?(?=\s+[A-Z]|\s|$)/g,'Missus'],[/\bMr\.?(?=\s+[A-Z]|\s|$)/g,'Mister'],[/\bMs\.?(?=\s+[A-Z]|\s|$)/g,'Miz'],[/\bMx\.?(?=\s+[A-Z])/g,'Mix'],
@@ -739,7 +739,12 @@ async function kokoroSay(text,rate,ctx){const g=sayGen,t0=performance.now();cons
   for(let i=0;i<parts.length;i++){const buf=await next;next=i+1<parts.length?KT.speakBuffer(ctx,parts[i+1],{speed,voice}):null;if(next){const nt=parts[i+1];next.then(b=>{if(MY&&MY.prep)MY.prep(nt,b)}).catch(()=>{})}if(g!==sayGen)return;setAv('speaking');await playLive(parts[i],buf,ctx)}}
 /* the teacher's own voice plays even when the 3D face could not start on this device */
 let plainSrc=null;
-function playLive(text,buf,ctx){if(myLive&&MY)return MY.sayAudio(text,buf,ctx);
+/* response timing for the last turns, shown in settings */
+let TT=null;const TIMES=[];function ttMark(k){if(TT&&!TT[k])TT[k]=Date.now()}
+const secs=ms=>(Math.round(ms/100)/10).toLocaleString('he');
+function ttParts(x){const wait=x.wait!=null?x.wait:null,stt=x.stt||0,model=x.reply?x.reply-x.t0:x.done?x.done-x.t0:null,voice=x.audio&&x.reply?Math.max(0,x.audio-(x.speak||x.reply)):null;const total=(wait||0)+stt+(x.audio?x.audio-x.t0:(x.done?x.done-x.t0:0));return {wait,stt:stt||null,model,voice,total}}
+function ttTotal(x){return ttParts(x).total}
+function playLive(text,buf,ctx){ttMark('audio');if(myLive&&MY)return MY.sayAudio(text,buf,ctx);
   return new Promise(res=>{try{const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);plainSrc=s;s.onended=()=>{if(plainSrc===s)plainSrc=null;res()};s.start()}catch(e){res()}})}
 /* a small line under the teacher that says which voice is speaking */
 function voiceTag(kind){const slot=$('vcFace');if(!slot)return;let t=slot.querySelector('.maya-voice');if(!t){t=el('div',{class:'maya-voice'});slot.append(t)}
@@ -796,8 +801,8 @@ async function listenGemini(){
     try{const blob=new Blob(chunks,{type:(r.mimeType||mime||'audio/webm').split(';')[0]});if(blob.size<1500){gRec=null;finish('');toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');return}
       const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
       const ctx=conv&&typeof lastTutorLine==='function'?lastTutorLine():'';
-      const out=await ask([{role:'user',audio:{mime:blob.type,data},content:`Transcribe exactly what the speaker says in this recording. The speaker is a native Hebrew speaker from Israel practising spoken English${prof&&/^k/.test(prof.age||'')?' (a child)':''}. Keep their grammar mistakes, do not fix or add anything. They may say Israeli names of people, towns or sports teams (for example Maccabi Haifa, Hapoel Tel Aviv, Be'er Sheva, Nahariya) or Hebrew words: write names in their usual English spelling and Hebrew words in Hebrew letters.${ctx?' For context, the tutor just said: "'+ctx.slice(0,200)+'"':''} If there is no speech, return an empty text. Answer ONLY with JSON: {"text":"..."}`}]);
-      gRec=null;const txt=String((out&&out.text)||'').trim();lastHeard={text:txt,alts:[],gemini:true};if(!txt)toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');finish(txt)}
+      const tsx=Date.now();const out=await ask([{role:'user',audio:{mime:blob.type,data},content:`Transcribe exactly what the speaker says in this recording. The speaker is a native Hebrew speaker from Israel practising spoken English${prof&&/^k/.test(prof.age||'')?' (a child)':''}. Keep their grammar mistakes, do not fix or add anything. They may say Israeli names of people, towns or sports teams (for example Maccabi Haifa, Hapoel Tel Aviv, Be'er Sheva, Nahariya) or Hebrew words: write names in their usual English spelling and Hebrew words in Hebrew letters.${ctx?' For context, the tutor just said: "'+ctx.slice(0,200)+'"':''} If there is no speech, return an empty text. Answer ONLY with JSON: {"text":"..."}`}]);
+      TT={wait:pauseMs(),stt:Date.now()-tsx};gRec=null;const txt=String((out&&out.text)||'').trim();lastHeard={text:txt,alts:[],gemini:true};if(!txt)toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');finish(txt)}
     catch(e){gRec=null;finish(null);toast(errText(e))}};
   r.start();
   // stop by itself after about 1.6 seconds of silence once the learner has spoken
@@ -838,7 +843,7 @@ function listen(live){
           // nothing heard yet: the phone often closes the mic in under a second, so keep waiting for the learner to start
           if(!stopAsked&&!gotAny&&restarts<12&&Date.now()-t0<startWait&&(!errCode||errCode==='no-speech'||errCode==='aborted')){restarts++;errCode=null;try{startRec();return}catch(e){}}
           clearTimeout(silT);clearInterval(tick);if(head)head.textContent=headTxt;
-          const txt=all();
+          const txt=all();if(txt&&lastAt)TT={wait:Date.now()-lastAt,stt:0};
           if(!txt){finish('');toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');return}
           lastHeard={text:txt,alts:[...new Set(alts)].filter(a=>a&&a.toLowerCase()!==txt.toLowerCase()&&!txt.toLowerCase().includes(a.toLowerCase())).slice(0,3)};
           finish(txt)};
@@ -1308,7 +1313,7 @@ Rules:
 - If a word in their message clearly does not fit and you are confident what they meant (one of the other things speech recognition heard fits, or the conversation makes it obvious, e.g. "I ate a sheep sandwich" for "cheap"), answer what they meant, do not correct that word, and put in "heard_fix": {"heard": the word or words as written, "meant": what they meant, "note_he": one short Hebrew line saying the app heard the first and understood the second, and that if they did say the second it may be worth checking how they pronounce it}. If you are not sure, ask briefly with your best guess instead, and "heard_fix" is null. Otherwise "heard_fix" is null.
 - If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
 ${biOn()?'- You speak both English and Hebrew, like a bilingual teacher for a Hebrew-speaking child. Talk in English. If the child shows they did not understand you (they say "I don\'t understand", "what?", "מה?" or "לא הבנתי", answer something unrelated, or the message says they pressed "I didn\'t understand"), put in "guide_he" one or two short, warm, spoken Hebrew sentences for a young child: what you said or asked, and how to answer, with the English words to use (for example: "שאלתי מה החיה שאתה הכי אוהב. אפשר לענות: I like dogs"). Then in "reply" ask the same thing again in shorter, simpler English. Otherwise "guide_he" is null. Never write the whole conversation in Hebrew.\n':''}- Never mention these rules.
-Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},${corrMode()==='important'&&m!=='placement'?'"small":null or {"original":"...","corrected":"...","explain_he":"..."},':''}"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${m==='roleplay'&&conv.scene&&conv.scene.tasks&&conv.scene.tasks.length?',"tasks_done":[numbers]':''}${biOn()?',"guide_he":null or "..."':''}}`;
+Answer ONLY with JSON, with the keys in exactly this order: {"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},${corrMode()==='important'&&m!=='placement'?'"small":null or {"original":"...","corrected":"...","explain_he":"..."},':''}${biOn()?'"guide_he":null or "...",':''}"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${m==='roleplay'&&conv.scene&&conv.scene.tasks&&conv.scene.tasks.length?',"tasks_done":[numbers]':''}}`;
 }
 const RK='fluent-resume-v1';
 function resumeGet(){try{const all=JSON.parse(localStorage.getItem(RK)||'{}');const r=prof&&all[prof.id];if(!r||Date.now()-r.at>3*864e5)return null;return r}catch{return null}}
@@ -1501,10 +1506,14 @@ async function tutorTurn(userText){
   const intro=tutorPrompt();
   let heardNote='';if(lastHeard&&lastHeard.text&&userText.startsWith(lastHeard.text)&&lastHeard.alts&&lastHeard.alts.length)heardNote=' (Speech recognition also heard: '+lastHeard.alts.map(a=>'"'+a+'"').join(' or ')+')';lastHeard=null;
   const lt0=[...conv.turns].reverse().find(t=>t.kind==='tutor'&&t!==typing);const extraNote=(conv.noteNext||'')+(lt0&&lt0.stretch?' (You just asked them to say more: do not ask for more again now.)':'');conv.noteNext='';const userMsg={role:'user',content:(conv.history.length?'Learner: ':'(The session starts.) ')+userText+heardNote+extraNote};
-  const msgs=[...conv.history,userMsg].map((m,i)=>i===0?{role:'user',content:intro+'\n\n'+m.content}:m);
+  const hist=conv.history.length>28?conv.history.slice(-28):conv.history;
+  const msgs=[...hist,userMsg].map((m,i)=>i===0?{role:'user',content:intro+(hist.length<conv.history.length?'\n(Earlier parts of this conversation are left out; the learner\'s details you need are above.)':'')+'\n\n'+m.content}:m);
   try{
-    let pre=false,preHe=false;const onPartial=acc=>{if(!preHe&&gUse(liveCh)){const h=/"guide_he"\s*:\s*"((?:[^"\\]|\\.)+)"/.exec(acc);if(h){preHe=true;try{gPrefetch(JSON.parse('"'+h[1]+'"'),true)}catch{}}}if(pre)return;const m=/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(acc);if(!m)return;pre=true;let t='';try{t=JSON.parse('"'+m[1]+'"')}catch{return}if(gUse(liveCh))gPrefetch(t);else kokoroPrefetch(t)};
-    let r=await ask(msgs,{onPartial,fast:conv.mode!=='placement'});
+    let pre=false,preHe=false,early=null;TT=TT||{};TT.t0=Date.now();const onPartial=acc=>{ttMark('first');if(!preHe&&gUse(liveCh)){const h=/"guide_he"\s*:\s*"((?:[^"\\]|\\.)+)"/.exec(acc);if(h){preHe=true;try{gPrefetch(JSON.parse('"'+h[1]+'"'),true)}catch{}}}if(pre)return;const m=/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(acc);if(!m)return;pre=true;let t='';try{t=JSON.parse('"'+m[1]+'"')}catch{return}ttMark('reply');if(gUse(liveCh))gPrefetch(t);else kokoroPrefetch(t);
+      /* nothing will stop the talk (no correction, no tip that waits, no Hebrew guide first): start speaking now, while the rest of the answer arrives */
+      const hold=!/"correction"\s*:\s*null/.test(acc)||(corrMode()==='all'&&conv.mode!=='placement'&&!/"natural"\s*:\s*null/.test(acc))||(biOn()&&!/"guide_he"\s*:\s*null/.test(acc));
+      if(!hold&&t&&conv){ttMark('speak');early=say(t);const ve=document.getElementById('vcEn');if(ve)ve.textContent=t}};
+    let r=await ask(msgs,{onPartial,fast:conv.mode!=='placement'});ttMark('done');
     if(typeof r==='string')r=parseJSON(r);
     conv.turns=conv.turns.filter(t=>t!==typing);
     conv.history.push(userMsg,{role:'assistant',content:JSON.stringify(r)});
@@ -1522,12 +1531,13 @@ async function tutorTurn(userText){
     if(lastMe&&lastMe.fix&&lastMe.fix.soft&&corrMode()==='important'&&conv.mode!=='placement'){const tg=fullTarget(lastMe.text,lastMe.fix);const dd=tg?diffWords(lastMe.text,tg):null;if(dd&&dd.changed){lastMe.diff=dd;lastMe.note=true;lastMe.target=tg}}
     else if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=fullTarget(lastMe.text,lastMe.fix);
       const dd=tg?diffWords(lastMe.text,tg):null;const fo=String(lastMe.fix.original||'');if(dd&&dd.changed&&dd.lcs/Math.max(1,tokens(tg).length)>=.34&&(!fo||overlap(lastMe.text,fo)>=.6)){lastMe.diff=diffWords(lastMe.text,tg);const ct={kind:'tutor',corr:true,soft:!!lastMe.fix.soft,target:tg,fix:lastMe.fix,text:(lastMe.fix.soft?softIntro():corrIntro(lastMe.diff,true))+' '+tg};
-        conv.pending={type:'retry',target:tg,turn:lastMe,held:turn,tries:0,ct};conv.turns.push(ct);repaint();setAv('idle');
+        if(early){stopSay();early=null}TT=null;conv.pending={type:'retry',target:tg,turn:lastMe,held:turn,tries:0,ct};conv.turns.push(ct);repaint();setAv('idle');
         await sayCorr(ct);autoListen();return}}
-    conv.turns.push(turn);repaint();setAv('idle');resumeSave();
+    conv.turns.push(turn);repaint();if(!early)setAv('idle');resumeSave();
     if(conv.mode==='placement')conv.qcount++;
     if(turn.guide){setAv('speaking');const fl=on=>{try{myLive&&MY&&MY.flap&&MY.flap(on)}catch(e){}};if(!(myLive&&MY&&await geminiSayHe(turn.guide))){fl(true);try{await sayHe(turn.guide)}finally{fl(false)}}setAv('idle')}
-    await say(turn.text);
+    if(early)await early;else{ttMark('speak');await say(turn.text)}
+    if(TT&&TT.t0){TIMES.push({...TT,mode:conv&&conv.mode,v:gUse(liveCh)?'gemini':liveCh?'kokoro':'device'});while(TIMES.length>12)TIMES.shift()}TT=null;
     if(conv&&(conv.mode==='call'||conv.mode==='video')&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t);else if(t==='')silenceNudge()})}
   }catch(e){conv.turns=conv.turns.filter(t=>t!==typing);setAv('idle');conv.turns.push({kind:'error',text:errText(e),retry:()=>tutorTurn(userText)});repaint()}
 }
@@ -2147,13 +2157,14 @@ function settingsScreen(page,from){
       row('🔓','קוד המשפחה',settings.famCode?'שמור במכשיר · פותח את הדמויות':'פותח את הדמויות הנעולות, כמו מאיה',()=>settingsScreen('famcode')),
       !sampleFn&&row('🔑','חיבור המורה',aiReady()?'מחובר: '+(settings.model||''):'צריך להדביק מפתח Gemini',()=>settingsScreen('key')),
       row('🔊','בדיקת קול ומיקרופון','האם הטלפון משמיע ומקליט',()=>settingsScreen('sound')),
+      row('⏱️','כמה זמן המורה עונה',TIMES.length?'בתור האחרון: '+secs(ttTotal(TIMES[TIMES.length-1]))+' שניות':'יופיע אחרי שיחה',()=>settingsScreen('timing')),
       row('📤','שליחה לבן משפחה או לחבר','וואטסאפ, מייל או קישור',()=>shareApp()),
       !inClaude&&row('📲','התקנה במסך הבית','איך מתקינים בטלפון',()=>settingsScreen('install'))),
       el('p',{class:'small muted',style:'margin-top:16px',text:'כאן נמצאות רק הגדרות של האפליקציה כולה. כל מה שקשור ללומד מסוים נמצא בהגדרות של הפרופיל שלו, שנפתחות גם בלחיצה על השם בראש המסך.'}),
       el('p',{class:'small muted',style:'margin-top:12px;text-align:center',text:'גרסה '+VERSION+(inClaude?' · בתוך Claude':' · גרסת Chrome')})]);
     return;
   }
-  const titles={famcode:'קוד המשפחה',profile:prof?'ההגדרות של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',kstage:'השלב בשיעורי הילדים',stt:'זיהוי הדיבור',pause:'זמן לחשוב באמצע משפט',read:'קריאה',tutor:'המורה שלי',key:'חיבור המורה',sound:'בדיקת קול ומיקרופון',voice:'מהירות הדיבור',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
+  const titles={famcode:'קוד המשפחה',profile:prof?'ההגדרות של '+prof.name:'פרופיל',daily:'יעד יומי',hehelp:'עזרה בעברית',level:'הרמה שלי',del:'מחיקת הפרופיל',kstage:'השלב בשיעורי הילדים',stt:'זיהוי הדיבור',pause:'זמן לחשוב באמצע משפט',read:'קריאה',tutor:'המורה שלי',key:'חיבור המורה',sound:'בדיקת קול ומיקרופון',timing:'כמה זמן המורה עונה',voice:'מהירות הדיבור',avatar:'הדמות בשיחה',corr:'תיקונים בזמן שיחה',install:'התקנה במסך הבית'};
   shell({title:titles[page],back:from==='who'?()=>goTab(tab):(from==='profile'||['daily','hehelp','level','del','kstage','read','stt','pause'].includes(page))?()=>settingsScreen('profile'):menu,mode:'none'});
   if(page==='profile'&&prof){
     const row=(e,t,sub,go,cls)=>el('button',{class:'item set-row'+(cls?' '+cls:''),'data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),icon('left'));
@@ -2203,6 +2214,10 @@ function settingsScreen(page,from){
     return;
   }
   if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>pref('avatar')||'big',v=>setPref('avatar',v)),seg('פנים בתלת־ממד',[['on','🧊','תלת־ממד','כשיש דמות כזו'],['off','🖼️','ציור','מהיר יותר בטלפון ישן']],()=>pref('face3d')||'on',v=>{setPref('face3d',v)}),mayaRow()]);return}
+  if(page==='timing'){const T=[...TIMES].reverse();const cell=v=>v==null?'–':secs(v);
+    show([el('p',{class:'wiz-sub',text:'מהרגע שסיימת לדבר עד שהמורה מתחיל לדבר, בתורות האחרונים בשיחה הזו מאז שהאפליקציה נפתחה'}),
+      T.length?el('div',{class:'card'},el('table',{class:'ttable'},el('tr',{},['סה״כ','שקט בסוף','זיהוי','מודל','קול'].map(h=>el('th',{text:h}))),T.map(x=>{const st=ttParts(x);return el('tr',{},el('td',{},el('b',{text:cell(st.total)})),el('td',{text:cell(st.wait)}),el('td',{text:cell(st.stt)}),el('td',{text:cell(st.model)}),el('td',{text:cell(st.voice)}))})),
+        el('p',{class:'small muted',style:'margin:8px 0 0',text:'שקט בסוף: כמה האפליקציה חיכתה אחרי המילה האחרונה. זיהוי: רק כשזיהוי הדיבור הוא Gemini. מודל: עד שהמשפט של המורה היה מוכן. קול: עד שהקול התחיל להישמע. המספרים בשניות.'})):el('div',{class:'note',text:'אחרי כמה תורות בשיחה יופיעו כאן הזמנים.'})]);return}
   if(page==='corr'){show([el('p',{class:'wiz-sub',text:'בסוף כל שיחה תמיד מקבלים סיכום של כל הטעויות'}),el('p',{class:'small muted',text:'אם לא בוחרים, מרמה B1 המורה מתקן רק את מה שחשוב, וטעויות קטנות מופיעות בלי לעצור את השיחה'}),seg('תיקונים',[['all','✅','כל טעות','עוצרים על כל טעות וחוזרים עליה'],['important','⭐','רק טעויות חשובות','טעויות קטנות מופיעות בלי לעצור'],['none','🏁','רק בסוף השיחה','בלי הפרעות']],()=>corrMode(),v=>{if(prof){prof.corr=v;save()}else{settings.corr=v;saveSettings()}})]);return}
   if(page==='install'){show([el('div',{class:'card'},el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0'},el('li',{text:'פותחים את האתר ב־Chrome בטלפון.'}),el('li',{text:'בתפריט שלוש הנקודות בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".'}),el('li',{text:'האפליקציה נפתחת במסך מלא, עם האייקון של TalkSpring.'})))]);return}
   if(page==='famcode'){show([famCodeBox()]);return}
