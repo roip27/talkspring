@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.31.0';
+const VERSION='3.32.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -2353,7 +2353,7 @@ async function phDone(L){stopSay();const P=phData();const pct=L.total?Math.round
   const hard=[...L.hard];const summary='אותיות וצלילים: '+L.u.t+'.'+(L.read.length?' נקראו לבד: '+L.read.slice(0,8).map(x=>x.replace(/[.!?]$/,'')).join(', ')+'.':'')+(hard.length?' היה קשה: '+hard.join(', ')+'.':'');
   const nextU=window.PH_UNITS.find(u=>!P.done[u.id]);const next=hard.length?'אפשר לקרוא בבית יחד את '+hard.slice(0,2).join(' ו־')+', צליל אחרי צליל.':nextU?'ביחידה הבאה: '+nextU.t+'.':'סיימנו את כל המסלול!';
   k.reports=k.reports||[];k.reports.push({at:today(),title:'אותיות וצלילים: '+L.u.t,summary,next,hard,stars});while(k.reports.length>20)k.reports.shift();
-  addXP(20);markDone('lesson');await addMinutes();
+  addXP(20);markDone('lesson');kidDay();await addMinutes();
   await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:'אותיות וצלילים: '+L.u.t+' · '+'★'.repeat(stars),summary,next}).catch(()=>{});await save();
   shell({title:'כל הכבוד!',back:()=>phPath(),mode:'none'});fanfare();confetti();
   show([el('div',{class:'stage'},el('div',{class:'kstk big',text:pic}),el('div',{style:'font-size:44px;color:var(--near);letter-spacing:6px',text:'★'.repeat(stars)+'☆'.repeat(3-stars)}),el('h2',{style:'text-align:center',text:stars===3?'מושלם!':'כל הכבוד!'})),
@@ -2444,7 +2444,7 @@ async function rgDone(L){stopSay();const R=rgData();const pct=L.total?Math.round
   const units=L.kind==='rd'?window.RD_UNITS:window.GR_UNITS;const nextU=units.find(u=>!R.done[u.id]);
   const next=hard.length?(L.kind==='rd'?'אפשר לקרוא בבית את הסיפור שוב ולשאול את השאלות.':'אפשר לומר בבית יחד: '+hard.slice(0,2).join(' · ')):nextU?'בפעם הבאה: '+nextU.t+'.':'סיימנו את כל היחידות בחלק הזה!';
   k.reports=k.reports||[];k.reports.push({at:today(),title:name,summary,next,hard,stars});while(k.reports.length>20)k.reports.shift();
-  addXP(20);markDone('lesson');await addMinutes();
+  addXP(20);markDone('lesson');kidDay();await addMinutes();
   await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:name+' · '+'★'.repeat(stars),summary,next}).catch(()=>{});await save();
   shell({title:'כל הכבוד!',back:()=>rgPath(),mode:'none'});fanfare();confetti();
   show([el('div',{class:'stage'},el('div',{class:'kstk big',text:L.u.pic}),el('div',{style:'font-size:44px;color:var(--near);letter-spacing:6px',text:'★'.repeat(stars)+'☆'.repeat(3-stars)}),el('h2',{style:'text-align:center',text:stars===3?'מושלם!':'כל הכבוד!'})),
@@ -2457,7 +2457,7 @@ function kidsPath(){
   tab='path';shell({title:'העולמות שלי',back:home});
   const k=kidData(),nx=kidNext();
   const P=phData();const phN=Object.keys(P.done).length;
-  const out=[el('button',{class:'kworld ph-entry',onclick:()=>phPath()},el('span',{class:'kw-e',text:'🔤'}),el('b',{style:'flex:1',text:'אותיות וצלילים'}),el('small',{text:phN?phN+'/'+window.PH_UNITS.length:'חדש'})),rgOn()&&el('button',{class:'kworld ph-entry rg-entry',onclick:()=>rgPath()},el('span',{class:'kw-e',text:'📖'}),el('b',{style:'flex:1',text:grOn()?'קוראים ומדקדקים':'קוראים ומבינים'}),el('small',{text:(()=>{const n=Object.keys(rgData().done).length,t=window.RD_UNITS.length+(grOn()?window.GR_UNITS.length:0);return n?n+'/'+t:'חדש'})()})),el('div',{class:'kstage'},el('span',{class:'kbig',text:['','🌱','🌿','🌳','🚀'][k.stage]}),el('div',{style:'flex:1'},el('b',{text:'שלב '+k.stage+' מתוך 4: '+KID_STAGE_HE[k.stage]}),el('div',{class:'small muted',text:KID_STAGE_SUB[k.stage]})),el('button',{class:'outline',style:'min-height:44px','aria-label':'שלבים ומדבקות',onclick:()=>kidAlbum()},'🏅 '+k.stickers.length))];
+  const out=[el('button',{class:'kworld ph-entry',onclick:()=>phPath()},el('span',{class:'kw-e',text:'🔤'}),el('b',{style:'flex:1',text:'אותיות וצלילים'}),el('small',{text:phN?phN+'/'+window.PH_UNITS.length:'חדש'})),rgOn()&&el('button',{class:'kworld ph-entry rg-entry',onclick:()=>rgPath()},el('span',{class:'kw-e',text:'📖'}),el('b',{style:'flex:1',text:grOn()?'קוראים ומדקדקים':'קוראים ומבינים'}),el('small',{text:(()=>{const n=Object.keys(rgData().done).length,t=window.RD_UNITS.length+(grOn()?window.GR_UNITS.length:0);return n?n+'/'+t:'חדש'})()})),el('div',{class:'kstage'},el('span',{class:'kbig',text:['','🌱','🌿','🌳','🚀'][k.stage]}),el('div',{style:'flex:1'},el('b',{text:'שלב '+k.stage+' מתוך 4: '+KID_STAGE_HE[k.stage]}),el('div',{class:'small muted',text:KID_STAGE_SUB[k.stage]})),el('button',{class:'outline',style:'min-height:44px','aria-label':'שלבים ומדבקות',onclick:()=>kidAlbum()},'🏅 '+k.stickers.length),el('button',{class:'outline',style:'min-height:44px','aria-label':'ההתקדמות שלי',onclick:()=>kidProgress()},'📈'))];
   const bag=(k.bag||[]).map(id=>(window.KIDS_STORY||{})[id]).filter(Boolean);
   out.push(el('div',{class:'kstory kbag','aria-label':'התרמיל של קיקו: '+bag.length+' דברים'},el('span',{class:'kbig',text:bag.length?'🦘🐶':'🦘'}),el('div',{style:'flex:1'},el('b',{text:'התרמיל של קיקו'}),el('div',{class:'kbag-row',text:bag.length?bag.map(x=>x.pic).join(' '):'מסיימים עולם, וקיקו מקבל משהו לתרמיל'}))));
   for(const W of window.KIDS_WORLDS){
@@ -2483,7 +2483,8 @@ function kidHome(){
     {pic:'🎥',sub:'',he:'שיחת וידאו עם '+c.he,go:()=>startConv('video',{char:c})},
     {pic:'🔤',sub:'',he:'אותיות וצלילים',go:()=>phPath()},
     {pic:'🗺️',sub:'',he:'כל העולמות',go:()=>goTab('path')},
-    {pic:'🏅',sub:String(k.stickers.length),he:'המדבקות שלי',go:()=>kidAlbum()}
+    {pic:'🏅',sub:String(k.stickers.length),he:'המדבקות שלי',go:()=>kidAlbum()},
+    {pic:'📈',sub:'',he:'ההתקדמות שלי',go:()=>kidProgress()}
   ].filter(Boolean);
   show([el('div',{class:'khello'},avatar(TUTOR.av,'sm'),el('div',{class:'kstars','aria-label':'שיעורים היום: '+doneToday},[0,1,2].map(i=>el('span',{class:i<doneToday?'on':'',text:'⭐'}))),
       el('button',{class:'outline kround','aria-label':'לשמוע שוב',onclick:()=>kidGreet(doneToday)},'🔊')),
@@ -2497,6 +2498,49 @@ function kidReview(){
   const L={l:{id:'review-'+today(),w:W,k:0,review:true},W,stage:k.stage,nw:due,review:[],first:0,total:0,wrongRun:0,rightRun:0,said:0,si:0,ii:0};
   k.revN=(k.revN||0)+1;const mode=due.length>=3?['tap','pairs','flash'][k.revN%3]:'tap';L.steps=[mode,'say','check'];kidStep(L);
 }
+/* progress chart for the child, and lesson reminders that the parent sets */
+function kidDay(){const k=kidData();kidDaysSeed(k);const t=today();k.days[t]=(k.days[t]||0)+1;const ks=Object.keys(k.days).sort();while(ks.length>120)delete k.days[ks.shift()]}
+function kidDaysSeed(k){if(k.days)return;k.days={};for(const r of k.reports||[])k.days[r.at]=(k.days[r.at]||0)+1}
+const DAY_HE=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],DAY_RR=['SU','MO','TU','WE','TH','FR','SA'];
+function kidProgress(){
+  shell({title:'ההתקדמות שלי',back:()=>goTab('path'),mode:'none'});const k=kidData();kidDaysSeed(k);
+  const days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return {key,d,n:k.days[key]||0}});
+  const max=Math.max(3,...days.map(x=>x.n));const Wd=340,H=150,bw=Wd/14;
+  const svg=`<svg viewBox="0 0 ${Wd} ${H+34}" width="100%" role="img" aria-label="שיעורים ב־14 הימים האחרונים" style="direction:ltr">`+
+    days.map((x,i)=>{const h=x.n?Math.max(8,x.n/max*H):3;const y=H-h;const isT=i===13;return `<rect x="${i*bw+4}" y="${y}" width="${bw-8}" height="${h}" rx="5" fill="${x.n?'var(--accent,#f59e0b)':'var(--line,#ddd)'}"${isT?' stroke="var(--text-primary,#333)" stroke-width="2"':''}/>`+
+      (x.n?`<text x="${i*bw+bw/2}" y="${y-5}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${x.n}</text>`:'')+
+      `<text x="${i*bw+bw/2}" y="${H+16}" text-anchor="middle" font-size="12" fill="currentColor">${DAY_HE[x.d.getDay()]}</text>`+(i%7===0||isT?`<text x="${i*bw+bw/2}" y="${H+31}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${isT?'היום':x.d.getDate()+'.'+(x.d.getMonth()+1)}</text>`:'')}).join('')+'</svg>';
+  const chart=el('div',{class:'kcard kchart'});chart.innerHTML=svg;
+  const seen=Object.keys(k.seen||{}).length,known=Object.values(k.seen||{}).filter(s=>(s.box||0)>=2).length;
+  const week=days.slice(7).reduce((a,x)=>a+x.n,0),streak=(()=>{let n=0;for(let i=13;i>=0;i--){if(days[i].n)n++;else if(i<13)break}return n})();
+  const tile=(pic,num,he)=>el('div',{class:'kstat'},el('span',{class:'kbig',text:pic}),el('b',{text:String(num)}),el('small',{text:he}));
+  const R=kidRemind();
+  const timeIn=el('input',{type:'time',value:R.time,class:'ktime','aria-label':'שעת התזכורת',onchange:()=>{R.time=timeIn.value||'17:00';save();links()}});
+  const dayBtns=DAY_HE.map((d,i)=>{const b=el('button',{class:'kchip kday'+(R.days.includes(i)?' on':''),'aria-pressed':String(R.days.includes(i)),onclick:()=>{R.days=R.days.includes(i)?R.days.filter(x=>x!==i):[...R.days,i].sort();if(!R.days.length)R.days=[i];b.classList.toggle('on',R.days.includes(i));b.setAttribute('aria-pressed',String(R.days.includes(i)));save();links()}},d);return b});
+  const linkBox=el('div',{class:'row center wrap'});
+  const links=()=>{const g=kidRemindGoogle(R),ics=kidRemindIcs(R);linkBox.replaceChildren(
+    el('a',{class:'kcal',href:g,target:'_blank',rel:'noopener'},'📅 הוספה ליומן Google'),
+    el('button',{class:'outline',onclick:()=>{const a=el('a',{href:URL.createObjectURL(new Blob([ics],{type:'text/calendar'})),download:'talkspring-reminder.ics'});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}},'⬇️ קובץ ליומן אחר'))};links();
+  show([el('p',{class:'wiz-sub',text:'כל עמודה היא יום, והמספר הוא כמה שיעורים היו בו'}),chart,
+    el('div',{class:'kstats'},tile('🔥',streak,streak===1?'יום ברצף':'ימים ברצף'),tile('📚',week,'שיעורים השבוע'),tile('🧠',known,'מילים שכבר יודעים'),tile('👀',seen,'מילים שפגשנו')),
+    el('div',{class:'kstage'},el('span',{class:'kbig',text:['','🌱','🌿','🌳','🚀'][k.stage]}),el('div',{style:'flex:1'},el('b',{text:'שלב '+k.stage+' מתוך 4: '+KID_STAGE_HE[k.stage]}),el('div',{class:'small muted',text:KID_STAGE_SUB[k.stage]}))),
+    el('details',{class:'card kparent'},el('summary',{},el('b',{text:'👨‍👩‍👧 להורים: תזכורת לשיעור'})),
+      el('p',{class:'small',text:'בוחרים שעה וימים, ומוסיפים תזכורת חוזרת ליומן בטלפון. היומן מזכיר גם כשהאפליקציה סגורה, ושום דבר לא נשלח לשרת.'}),
+      el('div',{class:'row center wrap'},el('label',{class:'small',text:'שעה:'}),timeIn),el('div',{class:'row center wrap',role:'group','aria-label':'ימים'},dayBtns),linkBox),
+    (k.reports||[]).length&&el('details',{class:'card kparent'},el('summary',{},el('b',{text:'👨‍👩‍👧 להורים: השיעורים האחרונים'})),
+      el('div',{class:'list'},(k.reports||[]).slice(-8).reverse().map(r=>el('div',{class:'item','data-noic':'1'},el('span',{style:'flex:1'},el('b',{text:r.title+' '+'★'.repeat(r.stars||0)}),el('small',{text:r.at.split('-').reverse().join('.')+' · '+r.next})))))) ]);
+}
+function kidRemind(){const k=kidData();k.remind=k.remind||{time:'17:00',days:[0,1,2,3,4,5,6]};return k.remind}
+function kidRemindStart(R){const d=new Date();const [h,m]=R.time.split(':').map(Number);d.setHours(h,m,0,0);if(d<new Date())d.setDate(d.getDate()+1);
+  const f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';
+  const e=new Date(d.getTime()+15*60000);return [f(d),f(e)]}
+function kidRemindRule(R){return R.days.length===7?'RRULE:FREQ=DAILY':'RRULE:FREQ=WEEKLY;BYDAY='+R.days.map(i=>DAY_RR[i]).join(',')}
+function kidRemindGoogle(R){const [s,e]=kidRemindStart(R);const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Jerusalem';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('TalkSpring: שיעור אנגלית')+'&dates='+s+'/'+e+'&ctz='+encodeURIComponent(tz)+'&recur='+encodeURIComponent(kidRemindRule(R))+'&details='+encodeURIComponent(location.origin+location.pathname)}
+function kidRemindIcs(R){const [s,e]=kidRemindStart(R);const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Jerusalem';
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//TalkSpring//kids//HE','BEGIN:VEVENT','UID:talkspring-kid-'+(prof.id||'k')+'@talkspring','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',
+    'DTSTART;TZID='+tz+':'+s,'DTEND;TZID='+tz+':'+e,kidRemindRule(R),'SUMMARY:TalkSpring: שיעור אנגלית','URL:'+location.origin+location.pathname,
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:הגיע הזמן לשיעור אנגלית','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
 function kidAlbum(){
   shell({title:'המדבקות שלי',back:()=>goTab('path'),mode:'none'});const k=kidData();
   show([el('p',{class:'wiz-sub',text:k.stickers.length?'כל שיעור שמסיימים נותן מדבקה':'אחרי השיעור הראשון תקבלו כאן מדבקה'}),
@@ -2757,7 +2801,7 @@ async function kidDone(L){
   if(same.length===2&&same.every(h=>h.pct>=85)&&k.stage<4){k.stage++;move=1}
   else if(same.length===2&&same.every(h=>h.pct<=50)&&k.stage>1){k.stage--;move=-1}
   if(move)k.stageAt=today();
-  addXP(20);markDone('lesson');
+  addXP(20);markDone('lesson');kidDaysSeed(k);kidDay();
   if(prof.age!=='k6')for(const o of L.nw)await addWord({en:o.en,he:o.he,example:kidSentence(o)});
   await addMinutes();
   const rep=kidReport(L,stars,move,k);k.reports=k.reports||[];k.reports.push({at:today(),title:L.l.talk?'בואו נדבר: '+L.W.he:L.W.he+' '+(L.l.k+1),...rep});while(k.reports.length>20)k.reports.shift();
