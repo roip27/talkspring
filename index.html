@@ -6,9 +6,9 @@
 <title>TalkSpring · אנגלית מדוברת</title>
 <meta name="claude:search" content="אפליקציה משפחתית ללימוד אנגלית מדוברת מעברית: מסלול של 40 יחידות לפי רמות CEFR, שיעורים בחמישה שלבים, שיחה קולית עם דמות מונפשת, מעבדת הגייה, מחברת טעויות, כרטיסיות עם חזרה מרווחת ומדדי מיומנות. מסך נקי ומודרני עם סרגל לשוניות, בדומה לאפליקציות מורה AI לשפות.">
 <meta name="theme-color" content="#f6f4ff">
-<link rel="manifest" href="manifest3.webmanifest?v=3.26.0">
-<link rel="icon" href="icon4-192.png?v=3.26.0">
-<link rel="apple-touch-icon" href="apple-touch-icon4.png?v=3.26.0">
+<link rel="manifest" href="manifest3.webmanifest?v=3.27.0">
+<link rel="icon" href="icon4-192.png?v=3.27.0">
+<link rel="apple-touch-icon" href="apple-touch-icon4.png?v=3.27.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -433,6 +433,12 @@ button.danger{background:#dc2626;color:#fff}
 .kgrid.n3 .kpic:last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 7px)}
 .kpic{min-height:120px;border-radius:24px;background:var(--surface);box-shadow:var(--shadow);border:3px solid transparent;display:grid;place-items:center;padding:6px;transition:transform .15s}
 .kpic.yn{width:120px;min-height:110px;gap:2px}.kpic.yn b{font-size:18px}
+.kscene{position:relative;height:min(62vh,420px);border-radius:24px;background:linear-gradient(180deg,#dff1ff,#f4fbe9);box-shadow:var(--shadow);overflow:hidden;margin-top:10px}
+.kspot{position:absolute;font-size:40px;line-height:1;min-width:56px;min-height:56px;display:grid;place-items:center;border-radius:50%;background:transparent;border:3px solid transparent}
+.kspot.ring{border-color:var(--good,#2e9d5b);background:rgba(46,157,91,.12)}.kspot.hint{border-color:var(--near,#f0b400)}.kspot.nope{animation:kshake .4s}
+@keyframes kshake{25%{margin-left:-6px}75%{margin-left:6px}}
+.karea{position:absolute;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:4px dashed var(--near,#f0b400);background:rgba(240,180,0,.10);pointer-events:none}
+.kl.talk{background:var(--surface)}
 .kpairs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.kpairs.n8{grid-template-columns:repeat(4,1fr)}
 .kcardflip{aspect-ratio:3/4;border-radius:16px;background:var(--accent,#5b7cfa);color:#fff;font-size:28px;display:grid;place-items:center;box-shadow:var(--shadow);border:3px solid transparent;transition:transform .2s}
 .kcardflip.up{background:var(--surface);color:var(--text)}.kcardflip.up .kp{font-size:40px}.kcardflip .kword{font-size:17px;word-break:break-word}
@@ -512,8 +518,8 @@ button.danger{background:#dc2626;color:#fff}
 </div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="curriculum.js?v=3.26.0"></script>
-<script src="kids.js?v=3.26.0"></script>
-<script src="app.js?v=3.26.0"></script>
+<script src="curriculum.js?v=3.27.0"></script>
+<script src="kids.js?v=3.27.0"></script>
+<script src="app.js?v=3.27.0"></script>
 </body>
 </html>
