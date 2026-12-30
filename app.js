@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.49.1';
+const VERSION='3.50.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -511,7 +511,7 @@ async function ask(prompt,{json=true,tier='default',onPartial=null,fast=false,li
         if(['bad_key','no_access','network','blocked','bad_request'].includes(e.code))throw last;
         if(e.code==='timeout')break;
         if(e.code==='server'||e.code==='parse'){if(attempt===0){await new Promise(r=>setTimeout(r,1200));continue}}
-        if(e.code==='rate_limited'&&!e.zero&&attempt===0){await new Promise(r=>setTimeout(r,4000));continue}
+        if(e.code==='rate_limited'&&!e.zero&&e.per!=='day'&&attempt===0){await new Promise(r=>setTimeout(r,Math.min(8000,Math.max(3000,e.retryMs||4000))));continue}
         break; // try next model: bad_model, zero quota, repeated server/parse
       }
     }
@@ -520,7 +520,7 @@ async function ask(prompt,{json=true,tier='default',onPartial=null,fast=false,li
   throw last||{code:'server'};
 }
 let noThink=false,noMinimal=false,askProgress=null;
-function markBad(model,e){settings.badUntil=settings.badUntil||{};settings.badUntil[model]=Date.now()+((e.code==='bad_model'||e.zero)?864e5:3*36e5);if(settings.okModels)settings.okModels=settings.okModels.filter(m=>m!==model);saveSettings()}
+function markBad(model,e){settings.badUntil=settings.badUntil||{};settings.badUntil[model]=e.code==='rate_limited'&&e.per==='day'?quotaResetAt():Date.now()+((e.code==='bad_model'||e.zero)?864e5:e.code==='rate_limited'&&e.per==='minute'?6e4:3*36e5);if(settings.okModels)settings.okModels=settings.okModels.filter(m=>m!==model);saveSettings()}
 const MODEL_HE={'gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.6-flash':'Gemini 3.6 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-4-hydrogen':'Gemini 4 Hydrogen','gemini-3-flash-preview':'Gemini 3 Flash Preview'};
 const WHY_HE={timeout:'לא ענה תוך 20 שניות',server:'עמוס אצל Google כרגע',rate_limited:'נגמרה המכסה החינמית שלו',bad_model:'לא זמין למפתח הזה',no_access:'אין הרשאה',region:'לא זמין באזור',network:'אין חיבור לאינטרנט',bad_key:'המפתח לא תקין',parse:'תשובה לא תקינה',bad_request:'Google דחה את הבקשה',blocked:'נחסם'};
 async function probeModels(){
@@ -572,7 +572,7 @@ async function geminiCall(model,msgs,json,mime,limit,opt){opt=opt||{};
       throw {code:'no_access',detail}}
     if(s===400&&/location|region|country/i.test(msg))throw {code:'region',detail};
     if(s===404||/not found|is not supported|no longer available/i.test(msg))throw {code:'bad_model',detail};
-    if(s===429)throw {code:'rate_limited',zero:/limit: 0|limit:0|free_tier/i.test(msg),detail};
+    if(s===429){const q=quotaKind(er);throw {code:'rate_limited',zero:/limit: 0|limit:0/i.test(msg),per:q.per,retryMs:q.retryMs,detail:detail+(q.id?' ['+q.id+']':'')}}
     if(s>=500)throw {code:'server',detail};
     throw {code:'bad_request',detail};
   }
@@ -583,11 +583,24 @@ async function geminiCall(model,msgs,json,mime,limit,opt){opt=opt||{};
   if(!json)return text;
   try{return parseJSON(text)}catch{throw {code:'parse',detail:'not JSON: '+text.slice(0,80)}}
 }
+/* a 429 says which counter ran out (per minute or per day) and when to try again */
+function quotaKind(er){let id='',retryMs=0;for(const d of (er&&er.details)||[]){if(d.violations)for(const v of d.violations){if(v.quotaId)id=id||v.quotaId}if(d.retryDelay){const m=/([\d.]+)s/.exec(d.retryDelay);if(m)retryMs=Math.round(parseFloat(m[1])*1000)}}
+  const msg=String(er&&er.message||'');const per=/PerDay/i.test(id)||/per day|daily/i.test(msg)?'day':/PerMinute/i.test(id)||/per minute/i.test(msg)?'minute':'';return {id,per,retryMs}}
+/* the free daily quota starts again at midnight in California; say when that is here */
+function quotaResetAt(){const f=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  let t=Math.ceil(Date.now()/9e5)*9e5;for(let k=0;k<200&&f.format(new Date(t))!=='00:00';k++)t+=9e5;return t}
+function quotaReset(){const now=Date.now();const d=new Date(quotaResetAt());
+  const hm=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});return (d.toDateString()===new Date(now).toDateString()?'היום ב־':'מחר ב־')+hm}
+function quotaHe(e,inSec){const per=e&&e.per;
+  if(per==='minute')return 'הגעת למגבלת הבקשות לדקה של המפתח החינמי של Google.'+(inSec?' אני מנסה שוב בעוד '+inSec+' שניות.':' אפשר לנסות שוב בעוד דקה.');
+  const day='המכסה היומית החינמית של מפתח ה־Google שלך נגמרה. היא מתחדשת '+quotaReset()+'. עם מפתח בתשלום אין מגבלה יומית כזאת.';
+  if(per==='day')return day;
+  return 'הגעת למכסה של המפתח החינמי של Google, לדקה או ליום. אם זה חוזר גם אחרי דקה, כנראה זו המכסה היומית, והיא מתחדשת '+quotaReset()+'. עם מפתח בתשלום אין את המגבלה הזאת.'}
 function errText(e){
   const c=e&&e.code;let t;
   if(c==='no_ai')t='המורה עוד לא מחובר. בהגדרות אפשר להדביק מפתח Gemini חינמי.';
   else if(c==='not_granted')t='לא אושרה גישה למורה. אפשר לאשר בפעם הבאה שנשאלים.';
-  else if(c==='rate_limited')t=e.zero?'במפתח הזה אין מכסה חינמית למודלים של Gemini. כדאי לפתוח מפתח חדש ב־Google AI Studio, בפרויקט חדש.':'הגעת למכסת הבקשות של המפתח החינמי לדקה או ליום. נסו שוב בעוד דקה, ואם זה חוזר, מחר.';
+  else if(c==='rate_limited')t=e.zero?'במפתח הזה אין מכסה חינמית למודלים של Gemini. כדאי לפתוח מפתח חדש ב־Google AI Studio, בפרויקט חדש.':quotaHe(e);
   else if(c==='bad_key')t='Google לא מכיר את המפתח הזה. כדאי להעתיק אותו שוב מ־Google AI Studio, בלי רווחים, ולהדביק בהגדרות.';
   else if(c==='no_access')t='המפתח תקין, אבל אין לו הרשאה להשתמש ב־Gemini. ב־Google AI Studio כדאי ליצור מפתח חדש עם Create API key, בפרויקט חדש.';
   else if(c==='region')t='Google לא מאפשר את Gemini מהמקום שבו המכשיר נמצא כרגע.';
@@ -1513,7 +1526,7 @@ function startLiveCall(ch){if(needAI())return;
   if(!DEMO&&(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||typeof WebSocket==='undefined')){toast('הדפדפן הזה לא תומך בשיחה חיה. כדאי לנסות ב־Chrome.');return}
   stopSay();resumeSet(null);liveStop();
   conv={mode:'live',char:ch,title:ch.n,turns:[],history:[],started:Date.now(),qcount:0,myTurns:0,fixes:0};sessionStart=Date.now();
-  LV={ws:null,model:0,state:'connecting',muted:false,utt:'',me:null,ai:null,sources:[],playAt:0,lastVoice:0,speechMs:0,pre:[],check:null,checkFor:'',endSent:0,firstAudio:0,lat:[],genDone:false,barged:false,heardInTurn:false};
+  LIVE_REQ.n=0;LIVE_REQ.k={};LV={ws:null,model:0,state:'connecting',muted:false,utt:'',me:null,ai:null,sources:[],playAt:0,lastVoice:0,speechMs:0,pre:[],check:null,checkFor:'',endSent:0,firstAudio:0,lat:[],genDone:false,barged:false,heardInTurn:false};
   renderLive();liveConnect()}
 function liveStatus(t){const s=$('lcStatus');if(s)s.textContent=t}
 function liveSet(st){if(!LV)return;LV.state=st;const m=$('lcMic');
@@ -1574,22 +1587,39 @@ function liveConnect(recap){if(!LV)return;const ch=conv.char;const model=LIVE_MO
   let ws;try{ws=DEMO?new DemoWS():new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(settings.key.replace(/\s+/g,'')))}catch(e){return liveFail('network')}
   LV.ws=ws;let ready=false;const myLV=LV;
   ws.onopen=()=>ws.send(JSON.stringify({setup:{model:'models/'+model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:liveVoice(ch)}}}},
-    systemInstruction:{parts:[{text:livePrompt(ch,recap)}]},...(LV.noTools||isKid()?{}:{tools:[{googleSearch:{}}]}),inputAudioTranscription:{},outputAudioTranscription:{},realtimeInputConfig:{automaticActivityDetection:{disabled:true}}}}));
+    systemInstruction:{parts:[{text:livePrompt(ch,recap)}]},...(LV.noTools||isKid()?{}:{tools:[{googleSearch:{}}]}),inputAudioTranscription:{},outputAudioTranscription:{},realtimeInputConfig:{automaticActivityDetection:{disabled:true}},...(LV.noSqueeze?{}:{contextWindowCompression:{triggerTokens:12000,slidingWindow:{targetTokens:6000}}})}}));
   ws.onmessage=async ev=>{if(LV!==myLV)return;let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch{return}
-    if(m.setupComplete){ready=true;vlog('live ready',model);if(!DEMO)await liveMic();if(LV!==myLV)return;liveSet('idle');
+    if(m.setupComplete){ready=true;vlog('live ready',model);if(LV.quotaWait)setTimeout(()=>{if(LV===myLV&&LV.state!=='error')LV.quotaWait=0},120000);if(!DEMO)await liveMic();if(LV!==myLV)return;liveSet('idle');
       liveSendText(recap?'(The call was reconnected. Continue naturally from where you were, in one short line.)':'(Start now with a short, friendly greeting and your first question.)');return}
     if(m.goAway){vlog('live goaway','');liveReconnect();return}
     const sc=m.serverContent;if(sc)liveOnServer(sc)};
   ws.onclose=e=>{if(LV!==myLV||LV.closing)return;vlog('live close',e.code+' '+String(e.reason||'').slice(0,120));
-    if(!ready&&!LV.noTools&&/tool|search|grounding/i.test(String(e.reason||''))){LV.noTools=true;return liveConnect(recap)}
+    const why=String(e.reason||'');
+    if(!ready&&!LV.noSqueeze&&/compression|sliding|trigger_?tokens|unknown name/i.test(why)){LV.noSqueeze=true;liveDiag('live setup',why);return liveConnect(recap)}
+    if(!ready&&!LV.noTools&&/tool|search|grounding/i.test(why)){LV.noTools=true;return liveConnect(recap)}
+    if(/quota|exceeded|RESOURCE_EXHAUSTED|rate.?limit|too many requests/i.test(why))return liveQuota(why,recap,ready);
     if(!ready&&LV.model<LIVE_MODELS.length-1&&/model|not found|not supported|1008|1007/i.test(e.code+' '+e.reason)){LV.model++;return liveConnect(recap)}
     if(ready&&conv&&conv.mode==='live'&&!LV.retried){LV.retried=true;return liveReconnect()}
     liveFail(e.reason||('code '+e.code))};
   ws.onerror=()=>{}}
+/* Google's limit on the free key: another live model has its own counter; a per-minute limit clears in a minute, a daily one at midnight in California */
+function liveQuota(why,recap,ready){liveDiag('live '+LIVE_MODELS[Math.min(LV.model,LIVE_MODELS.length-1)]+' quota',why);
+  if(LV.model<LIVE_MODELS.length-1){LV.model++;return ready?liveReconnect():liveConnect(recap)}
+  if(!LV.quotaWait){LV.quotaWait=Date.now();LV.model=0;liveSet('error');let n=40;
+    const tick=()=>{if(!LV||!conv||conv.mode!=='live'||LV.state!=='error')return;const box=$('lcStatus');
+      if(n<=0){LV.retried=false;return liveReconnect()}
+      if(box)box.replaceChildren(el('span',{class:'small',text:quotaHe({per:'minute'},n)}));n--;LV.qT=setTimeout(tick,1000)};return tick()}
+  liveFail('quota')}
 function liveRecap(){return conv.turns.filter(t=>t.kind==='me'||t.kind==='tutor').slice(-12).map(t=>(t.kind==='me'?'Learner: ':'You: ')+t.text).join('\n')}
 function liveReconnect(){if(!LV)return;const old=LV.ws;LV.ws=null;try{old&&old.close(1000)}catch{}liveHush();LV.state='connecting';liveConnect(liveRecap())}
 function liveFail(why){if(!LV||!conv||conv.mode!=='live')return;liveSet('error');
-  const box=$('lcStatus');if(box)box.replaceChildren(el('span',{class:'err',text:'השיחה החיה נותקה. '}),el('button',{class:'primary',style:'min-height:40px',onclick:()=>{LV.retried=false;LV.model=0;liveReconnect()}},'להתחבר שוב'),el('div',{class:'small muted',dir:'ltr',text:String(why||'').slice(0,120)}))}
+  const box=$('lcStatus');if(box)box.replaceChildren(el('span',{class:'err',text:'השיחה החיה נותקה. '}),el('button',{class:'primary',style:'min-height:40px',onclick:()=>{LV.retried=false;LV.model=0;LV.quotaWait=0;clearTimeout(LV.qT);liveReconnect()}},'להתחבר שוב'),el('div',{class:'small',text:liveWhyHe(why)}))}
+function liveWhyHe(why){const w=String(why||'');if(w!=='quota'&&w!=='mic'&&w!=='audio'&&w!=='network')liveDiag('live closed',w);
+  if(w==='quota')return quotaHe({per:''})+' ההחלפה למפתח בתשלום נעשית ב־Google AI Studio, בהפעלת חיוב לפרויקט של המפתח.';
+  if(w==='mic')return 'אין גישה למיקרופון. אפשר לאשר אותה בהגדרות האתר בדפדפן.';
+  if(w==='audio')return 'הדפדפן לא הצליח להפעיל את הקלטת הקול.';
+  if(w==='network')return 'אין חיבור לאינטרנט כרגע.';
+  return 'Google סגר את החיבור. אפשר להתחבר שוב. הפרטים נשמרים ברשימה בהגדרות, תחת "כמה זמן המורה עונה".'}
 function liveSetFix(k){if(!conv)return;conv.fixMode=k;toast('בשיחה הזאת: '+LIVE_FIX[k][1]);
   /* tell her quietly, without asking for an answer now */
   liveSend({clientContent:{turns:[{role:'user',parts:[{text:'(From now on in this call, how to handle the learner\'s mistakes: '+liveFixRule(k)+')'}]}],turnComplete:false}})}
@@ -1599,12 +1629,13 @@ function liveSendText(text){if(!LV||!LV.ws||LV.ws.readyState!==1)return;LV.genDo
 function liveOnServer(sc){
   if(sc.interrupted){liveHush();vlog('live interrupted','')}
   if(sc.inputTranscription&&sc.inputTranscription.text){const tx=sc.inputTranscription.text;LV.utt+=tx;LV.heardInTurn=true;
-    if(!LV.me||LV.me.done){LV.me={kind:'me',text:''};conv.turns.push(LV.me);conv.myTurns++}LV.me.text=(LV.me.text+tx).replace(/\s+/g,' ').trimStart();liveQueueCheck(LV.me,5000);updateLive()}
+    if(!LV.me||LV.me.done){LV.me={kind:'me',text:''};conv.turns.push(LV.me);conv.myTurns++}LV.me.text=(LV.me.text+tx).replace(/\s+/g,' ').trimStart();liveQueueCheck(LV.me,15000);updateLive()}
   const parts=(sc.modelTurn&&sc.modelTurn.parts)||[];
   for(const p of parts)if(p.inlineData&&p.inlineData.data){if(!LV.firstAudio){LV.firstAudio=Date.now();liveLatency()}livePlay(p.inlineData.data)}
-  if(sc.outputTranscription&&sc.outputTranscription.text){if(LV.me&&LV.me.text&&!LV.me.qSoon){LV.me.qSoon=1;liveQueueCheck(LV.me,3500)}if(!LV.ai||LV.ai.done){LV.ai={kind:'tutor',text:''};conv.turns.push(LV.ai)}LV.ai.text=(LV.ai.text+sc.outputTranscription.text).replace(/\s+/g,' ').trimStart();updateLive()}
+  if(sc.outputTranscription&&sc.outputTranscription.text){if(!LV.ai||LV.ai.done){LV.ai={kind:'tutor',text:''};conv.turns.push(LV.ai)}LV.ai.text=(LV.ai.text+sc.outputTranscription.text).replace(/\s+/g,' ').trimStart();updateLive()}
   if(sc.turnComplete){LV.genDone=true;const me=LV.me,ai=LV.ai;if(me)me.done=true;if(ai)ai.done=true;LV.me=null;LV.ai=null;
-    if(me&&me.text)liveQueueCheck(me,0);if(ai&&ai.text&&liveO().he)liveTranslate(ai);if(!LV.sources.length)liveSet('idle')}}
+    const willCheck=me&&me.text&&!me.graded;if(willCheck&&!me.checking){me.checkedText='';liveQueueCheck(me,0)}
+    if(ai&&ai.text&&liveO().he&&!willCheck)liveTranslate(ai);if(!LV.sources.length)liveSet('idle')}}
 function liveLatency(){const from=LV.lastVoice||LV.endSent;if(!from)return;const ms=LV.firstAudio-from;LV.lat.push(ms);vlog('live latency',ms+'ms');
   if(LV.lastVoice)TIMES.push({t0:LV.endSent,wait:Math.max(0,LV.endSent-LV.lastVoice),reply:LV.firstAudio,audio:LV.firstAudio,speak:LV.firstAudio,done:LV.firstAudio,mode:'live',v:'gemini-live'});while(TIMES.length>12)TIMES.shift()}
 /* ---- her voice ---- */
@@ -1650,7 +1681,7 @@ function liveFrame({pcm,rms,ms}){if(!LV||!LV.ws||LV.ws.readyState!==1||LV.state=
   /* a finished sentence is answered after a short pause; beginners get a little longer */
   if(sil<(liveBeg()?750:550))return;
   if(!txt){if(sil>=(liveBeg()?1600:1100))liveClose(false);return}
-  if(LV.check==='complete')return liveClose(false);
+  if(LV.check==='complete')return liveClose(false);if(LV.check==='unknown'&&sil<1100)return;
   if(LV.check==='incomplete'){if(LV.state!=='wait')liveSet('wait');if(sil>=O.think*1000)liveClose(true);return}
   if(sil>=1100)liveClose(false)}
 function liveOpen(now){if(LV.me&&LV.me.text){LV.me.done=true;LV.me=null}LV.utt='';LV.check=null;LV.checkFor='';LV.heardInTurn=false;LV.lastVoice=now;LV.turnStart=now;liveSend({realtimeInput:{activityStart:{}}});LV.pre.forEach(liveAudio);LV.pre=[];liveSet('user')}
@@ -1658,11 +1689,17 @@ function liveClose(stuck){const txt=LV.utt.trim();
   if(stuck)liveSend({realtimeInput:{text:'(The learner stopped in the middle of a sentence'+(txt?': "'+txt+'"':'')+'. They may be stuck. In a few words, gently give only the first two or three words they could start with (for example: Start with: I went…), or the one word they may need, and let them finish the sentence themselves.)'}});
   else if(LV.barged&&!txt)liveSend({realtimeInput:{text:'(If you heard only noise and no words from the learner, continue exactly what you were saying before, from where you stopped.)'}});
   LV.barged=false;LV.endSent=Date.now();LV.firstAudio=0;LV.genDone=false;liveSend({realtimeInput:{activityEnd:{}}});liveSet('ai')}
+/* the light model allows 15 requests a minute on a free key; the live call keeps a few for the line checks */
+const LITE=[];let liteCool=0;function liteOk(kind,room){const now=Date.now();while(LITE.length&&now-LITE[0].t>6e4)LITE.shift();if(now<liteCool)return false;return LITE.length<(room||12)}
+const LIVE_REQ={n:0,k:{}};function liteUse(kind){LITE.push({t:Date.now(),kind});LIVE_REQ.n++;LIVE_REQ.k[kind]=(LIVE_REQ.k[kind]||0)+1}
+function liteHit(e,kind){if(e&&e.code==='rate_limited'){liteCool=Date.now()+(e.per==='day'?36e5:Math.max(8000,e.retryMs||15000));liveDiag(kind+' '+(e.per==='day'?'daily limit':e.per==='minute'?'per-minute limit':'limit'),e.detail)}}
+async function liteCall(kind,prompt,ms,maxOut){liteUse(kind);try{return await geminiCall('gemini-3.5-flash-lite',[{role:'user',content:prompt}],true,true,ms,{fast:true,maxOut})}catch(e){liteHit(e,kind);throw e}}
 /* does this sound like a finished sentence? A quick rule first, then a tiny model check */
 const LIVE_OPEN_END=/\b(and|but|because|so|or|to|the|a|an|of|in|on|at|with|for|from|my|your|his|her|our|their|i|we|they|he|she|it's|is|am|are|was|were|will|would|can|could|should|want|wanted|going|gonna|um+|uh+|er+|hmm+|like|that|when|if|then|than|very|really|about|also|i'm|i've|there|this|these|some)\s*[,.…]*$/i;
 async function liveComplete(text){const t=text.trim();if(!t)return 'incomplete';if(/(\.\.\.|…|,)\s*$/.test(t)||LIVE_OPEN_END.test(t))return 'incomplete';
   if(t.split(/\s+/).length<=2&&!/[.?!]$/.test(t)&&!/^(yes|no|yeah|yep|nope|ok|okay|sure|thanks|thank you|hi|hello|bye|maybe|right|exactly|really|fine|good|great)\b/i.test(t))return 'incomplete';
-  try{const out=await geminiCall('gemini-3.5-flash-lite',[{role:'user',content:'A Hebrew-speaking English learner is talking in a voice call. Speech recognition so far: "'+t.slice(-300)+'". Did they finish what they wanted to say, or did they stop in the middle of a sentence or thought? Answer ONLY with JSON: {"complete":true} or {"complete":false}'}],true,true,1200,{fast:true,maxOut:20});
+  if(sampleFn||!liteOk('turn end',9))return 'unknown';
+  try{const out=await liteCall('turn end','A Hebrew-speaking English learner is talking in a voice call. Speech recognition so far: "'+t.slice(-300)+'". Did they finish what they wanted to say, or did they stop in the middle of a sentence or thought? Answer ONLY with JSON: {"complete":true} or {"complete":false}',1200,20);
     return out&&out.complete===false?'incomplete':'complete'}catch(e){return 'complete'}}
 /* ---- corrections, notebook and Hebrew, in the background ---- */
 function liveLastTutor(before){const i=conv.turns.indexOf(before);for(let k=(i<0?conv.turns.length:i)-1;k>=0;k--)if(conv.turns[k].kind==='tutor'&&conv.turns[k].text)return conv.turns[k].text;return ''}
@@ -1670,30 +1707,37 @@ function liveLastTutor(before){const i=conv.turns.indexOf(before);for(let k=(i<0
    checks run side by side (one slow check never holds up the next), a check that takes too long shows "?" and is tried again */
 const LIVE_DIAG=[];function liveDiag(what,why){LIVE_DIAG.push({t:new Date().toTimeString().slice(0,8),what,why:String(why||'').slice(0,120)});while(LIVE_DIAG.length>20)LIVE_DIAG.shift();vlog('live '+what,why)}
 function liveQueueCheck(me,wait){if(!me||!me.text||me.checkedText===me.text)return;clearTimeout(me.qT);me.qT=setTimeout(()=>liveCheckMe(me),wait)}
-function liveReplyTo(me){const i=conv.turns.indexOf(me);for(let k=i+1;k<conv.turns.length;k++){const t=conv.turns[k];if(t.kind==='me')break;if(t.kind==='tutor'&&t.text)return t.text}return ''}
-const liveCheckPrompt=(prev,text,reply)=>`${learnerCtx()} In a live voice call the teacher said: "${prev}". The learner answered (speech transcript: ignore punctuation, capital letters and digits written as numbers): "${text}".${reply?` The teacher then replied: "${reply}". If that reply corrects the learner (for example "we say…", "instead of…", "you can say…"), your correction must agree with it.`:''}
+function liveReplyTurn(me){const i=conv.turns.indexOf(me);for(let k=i+1;k<conv.turns.length;k++){const t=conv.turns[k];if(t.kind==='me')break;if(t.kind==='tutor'&&t.text)return t}return null}
+const liveCheckPrompt=(prev,text,reply,he)=>`${learnerCtx()} In a live voice call the teacher said: "${prev}". The learner answered (speech transcript: ignore punctuation, capital letters and digits written as numbers): "${text}".${reply?` The teacher then replied: "${reply}". If that reply corrects the learner (for example "we say…", "instead of…", "you can say…"), your correction must agree with it.`:''}
 Is the learner's answer natural, correct English? Look at grammar and at words used in the wrong way (for example "goes good" for "is going well", "I am agree", "make a party"). Ignore small speech-recognition slips and names. If there is a clear mistake, give {"original": their sentence, "corrected": one natural corrected sentence that fixes every clear mistake and changes as few words as possible, "explain_he": one short, kind Hebrew sentence about the main fix}. If it was correct and something in it was worth praising, give "praise_he": one short specific Hebrew note, else null.
-Answer ONLY with JSON: {"correction":null or {...},"praise_he":null or "..."}`;
+${he?`Also translate the teacher's reply into natural, simple Hebrew as "he".`:''}
+Answer ONLY with JSON: {"correction":null or {...},"praise_he":null or "..."${he?',"he":"..."':''}}`;
 async function liveCheckMe(me,attempt=0){const text=me.text.trim();if(!text||me.checkedText===me.text)return;const mine=me.text;me.checkedText=mine;me.checking=true;
-  const prompt=liveCheckPrompt(liveLastTutor(me),text,liveReplyTo(me));
+  const rep=liveReplyTurn(me),wantHe=!!(rep&&rep.done&&!rep.he&&liveO().he);if(wantHe)rep.heBy='check';
+  const prompt=liveCheckPrompt(liveLastTutor(me),text,rep?rep.text:'',wantHe);
   const timeout=ms=>new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout',detail:'check took over '+ms/1000+'s'}),ms));
   try{let r;
     /* the light model answers fast and has its own free quota; the usual model is the fallback */
-    try{if(sampleFn)throw {code:'sample'};r=await Promise.race([geminiCall('gemini-3.5-flash-lite',[{role:'user',content:prompt}],true,true,8000,{fast:true,maxOut:400}),timeout(9000)])}
-    catch(e1){if(!(e1&&e1.code==='sample'))liveDiag('check light',e1&&(e1.code+(e1.detail?': '+e1.detail:'')));r=await Promise.race([ask(prompt,{fast:true,limit:8000,maxOut:400,maxModels:1}),timeout(10000)])}
-    if(!conv||conv.mode!=='live'||me.text!==mine)return;
+    try{if(sampleFn)throw {code:'sample'};if(!liteOk('check',14))throw {code:'rate_limited',per:'minute',detail:'held back: 15 requests a minute on a free key',local:1};r=await Promise.race([liteCall('check',prompt,8000,wantHe?600:400),timeout(9000)])}
+    catch(e1){if(e1&&e1.code==='rate_limited'&&e1.per!=='day')throw e1;if(!(e1&&e1.code==='sample'))liveDiag('check light',e1&&(e1.code+(e1.detail?': '+e1.detail:'')));r=await Promise.race([ask(prompt,{fast:true,limit:8000,maxOut:wantHe?600:400,maxModels:1}),timeout(10000)])}
+    if(!conv||conv.mode!=='live'||me.text!==mine){me.checking=false;return}
     const was=!!me.fix;delete me.fix;delete me.diff;delete me.target;delete me.praise;delete me.checkFail;const c=r&&r.correction;
     if(c&&c.corrected){const fix={original:c.original||text,corrected:c.corrected,native:c.corrected,explain_he:c.explain_he||''};const tg=fullTarget(text,fix)||String(c.corrected);const dd=diffWords(text,tg);
       if(dd&&dd.changed){me.fix=fix;me.diff=dd;me.target=tg;if(!was){conv.fixes++;skill('gram',40);
         Mistakes.save(prof.id,{id:uid(),original:fix.original,corrected:fix.corrected,explain_he:fix.explain_he,box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}}}
     if(!me.fix){skill('gram',90);if(r&&r.praise_he)me.praise=String(r.praise_he).slice(0,120)}
-    me.graded=true;me.checking=false;updateLive()}
-  catch(e){const why=e&&(e.code+(e.detail?': '+e.detail:''))||e&&e.message||String(e);if(me.text!==mine)return;
-    me.checking=false;me.checkFail=why;liveDiag('check failed',why);updateLive();
+    if(wantHe&&r&&r.he&&!rep.he)rep.he=String(r.he);
+    me.graded=true;me.checking=false;updateLive();liveHeAfter(me)}
+  catch(e){const why=e&&(e.code+(e.detail?': '+e.detail:''))||e&&e.message||String(e);if(me.text!==mine){me.checking=false;return}
+    if(wantHe&&rep&&rep.heBy==='check')delete rep.heBy;
+    me.checking=false;me.checkFail=e&&e.code==='rate_limited'?quotaShort(e):why;if(!(e&&e.local))liveDiag('check failed',why);updateLive();liveHeAfter(me);
     /* one more try in the background; the "?" turns into ✓ or ✗ if it works */
-    if(attempt<1&&conv&&conv.mode==='live')setTimeout(()=>{if(me.text===mine&&!me.graded){me.checkedText='';liveCheckMe(me,attempt+1)}},e&&e.code==='rate_limited'?7000:3000)}}
-async function liveTranslate(ai){try{const r=await ask(`Translate this spoken English line into natural, simple Hebrew: "${ai.text}". Answer ONLY with JSON: {"he":"..."}`,{fast:true,limit:12000,maxOut:300,maxModels:2,deadline:16000});
-    if(r&&r.he){ai.he=String(r.he);updateLive()}}catch(e){}}
+    const minute=e&&e.code==='rate_limited'&&e.per!=='day';if((attempt<1||minute&&attempt<3)&&conv&&conv.mode==='live')setTimeout(()=>{if(me.text===mine&&!me.graded){me.checkedText='';liveCheckMe(me,attempt+1)}},minute?Math.max(liteCool-Date.now(),e.retryMs||0,10000):3000)}}
+function liveHeAfter(me){const rr=conv&&liveReplyTurn(me);if(rr&&rr.done&&!rr.he&&!rr.heBy&&liveO().he)liveTranslate(rr)}
+function quotaShort(e){return e.per==='day'?'נגמרה המכסה היומית החינמית':'יותר מדי בקשות בדקה. אנסה שוב עוד רגע'}
+async function liveTranslate(ai){if(ai.he||ai.heBy)return;ai.heBy='alone';try{const pr=`Translate this spoken English line into natural, simple Hebrew: "${ai.text}". Answer ONLY with JSON: {"he":"..."}`;
+    const r=sampleFn?await ask(pr,{fast:true,limit:12000,maxOut:300,maxModels:1}):liteOk('translate',11)?await liteCall('translate',pr,8000,300):null;
+    if(r&&r.he){ai.he=String(r.he);updateLive()}}catch(e){}delete ai.heBy}
 function liveStop(){if(!LV)return;LV.closing=true;try{LV.ws&&LV.ws.close(1000)}catch{}liveHush();try{LV.node&&LV.node.disconnect()}catch{}try{LV.mic&&LV.mic.getTracks().forEach(t=>t.stop())}catch{}
   try{LV.in&&LV.in.close()}catch{}try{LV.out&&LV.out.close()}catch{}document.body.classList.remove('vc-on');LV=null}
 function liveEnd(){const lat=LV?LV.lat:[];liveStop();camStop();if(lat.length)vlog('live median',[...lat].sort((a,b)=>a-b)[lat.length>>1]+'ms');endConv()}
@@ -2528,7 +2572,7 @@ function settingsScreen(page,from){
     show([el('p',{class:'wiz-sub',text:'מהרגע שסיימת לדבר עד שהמורה מתחיל לדבר, בתורות האחרונים בשיחה הזו מאז שהאפליקציה נפתחה'}),
       T.length?el('div',{class:'card'},el('table',{class:'ttable'},el('tr',{},['סה״כ','שקט בסוף','זיהוי','מודל','קול'].map(h=>el('th',{text:h}))),T.map(x=>{const st=ttParts(x);return el('tr',{},el('td',{},el('b',{text:cell(st.total)})),el('td',{text:cell(st.wait)}),el('td',{text:cell(st.stt)}),el('td',{text:cell(st.model)}),el('td',{text:cell(st.voice)}))})),
         el('p',{class:'small muted',style:'margin:8px 0 0',text:'שקט בסוף: כמה האפליקציה חיכתה אחרי המילה האחרונה. זיהוי: רק כשזיהוי הדיבור הוא Gemini. מודל: עד שהמשפט של המורה היה מוכן. קול: עד שהקול התחיל להישמע. המספרים בשניות.'})):el('div',{class:'note',text:'אחרי כמה תורות בשיחה יופיעו כאן הזמנים.'}),
-      LIVE_DIAG.length>0&&el('details',{class:'card'},el('summary',{},el('b',{text:'בדיקות משפטים בשיחה החיה שלא הצליחו ('+LIVE_DIAG.length+')'})),el('ul',{class:'small',dir:'ltr',style:'margin:6px 0 0;padding-inline-start:18px'},[...LIVE_DIAG].reverse().map(x=>el('li',{text:x.t+' '+x.what+': '+x.why}))))]);return}
+      LIVE_DIAG.length>0&&el('details',{class:'card'},el('summary',{},el('b',{text:'תקלות בשיחה החיה ('+LIVE_DIAG.length+')'})),el('ul',{class:'small',dir:'ltr',style:'margin:6px 0 0;padding-inline-start:18px'},[...LIVE_DIAG].reverse().map(x=>el('li',{text:x.t+' '+x.what+': '+x.why}))),LIVE_REQ.n>0&&el('p',{class:'small muted',text:'בקשות ל־Gemini בשיחה החיה האחרונה, מלבד השיחה עצמה: '+Object.entries(LIVE_REQ.k).map(([k,v])=>({'turn end':'סוף משפט','check':'בדיקת משפט','translate':'תרגום'}[k]||k)+' '+v).join(', ')}))]);return}
   if(page==='lcfix'){show([el('p',{class:'wiz-sub',text:'מה המורה עושה כשיש טעות בשיחה חיה. תמיד רואים על המסך איך אומרים נכון, ובסוף מקבלים סיכום של כל הטעויות.'}),
     isKid()&&el('p',{class:'small muted',text:'בפרופיל של ילד רק כאן אפשר לשנות את זה, ולא מתוך השיחה.'}),
     seg('תיקונים בשיחה חיה',Object.entries(LIVE_FIX).map(([k,[e,t,d]])=>[k,e,t,d]),()=>liveFixDef(),v=>{if(prof){prof.lcFix=v;save()}})]);return}
