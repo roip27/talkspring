@@ -1,0 +1,84 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TalkSpring · בדיקת שיחה בזמן אמת</title>
+<style>
+:root{--bg:#f7f5f2;--surface:#fff;--text:#1f2937;--muted:#5b6472;--primary:#4338ca;--ok:#166534;--err:#9f1239}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Rubik,Arial,sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:520px;margin:0 auto;padding:14px}h1{font-size:20px;margin:4px 0}p{line-height:1.5}.muted{color:var(--muted);font-size:14px}
+.card{background:var(--surface);border-radius:16px;padding:12px;margin:10px 0;box-shadow:0 1px 3px rgb(0 0 0/.08)}
+label{display:block;font-size:14px;margin:8px 0 4px;color:var(--muted)}select,input{width:100%;min-height:44px;font:inherit;padding:0 10px;border:1px solid #d1d5db;border-radius:10px;background:#fff}
+button{min-height:52px;width:100%;font:inherit;font-weight:700;border:0;border-radius:14px;background:var(--primary);color:#fff;margin-top:10px}button.stop{background:#be123c}
+#state{font-weight:700;margin:6px 0}.big{font-size:34px;font-weight:800;color:var(--ok)}
+#lat{width:100%;border-collapse:collapse;font-size:14px}#lat td,#lat th{padding:4px;border-bottom:1px solid #eee;text-align:start}
+#log{font-size:14px;max-height:40vh;overflow:auto}.me{color:var(--primary)}.ai{color:var(--text)}.sys{color:var(--muted);font-size:12px}.e{color:var(--err)}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>בדיקה: שיחה בזמן אמת</h1>
+<p class="muted">דף בדיקה בלבד. הוא משתמש במפתח Gemini שכבר שמור באפליקציה במכשיר הזה, ומודד כמה זמן עובר מהרגע שסיימת לדבר עד שהמורה מתחילה לענות.</p>
+<div class="card" id="noKey" hidden><p class="e">לא מצאתי מפתח Gemini במכשיר הזה. צריך קודם להדביק אותו בהגדרות של TalkSpring, באותו דפדפן.</p></div>
+<div class="card">
+<label for="model">מודל</label><select id="model"><option value="gemini-4-live">Gemini 4 Live (הכי מהיר לפי Google)</option><option value="gemini-3.8-live">Gemini 3.8 Live</option><option value="gemini-2.5-flash-native-audio-preview-12-2025">Gemini 2.5 Flash Live (ישן)</option></select>
+<label for="voice">קול</label><select id="voice"><option>Kore</option><option>Leda</option><option>Aoede</option><option>Zephyr</option><option>Puck</option><option>Charon</option><option>Fenrir</option></select>
+<label for="sil">כמה שקט עד שהיא עונה (אלפיות שנייה)</label><input id="sil" type="number" value="500" min="100" max="2000" step="50" dir="ltr">
+<button id="go">להתחיל לדבר</button><button id="end" class="stop" hidden>לסיים</button>
+<div id="state" role="status" aria-live="polite"></div>
+</div>
+<div class="card"><div class="muted">זמן תגובה ממוצע (חציון)</div><div class="big" id="med">–</div>
+<table id="lat"><thead><tr><th>תור</th><th>מסוף הדיבור שלך עד הקול שלה</th></tr></thead><tbody></tbody></table></div>
+<div class="card"><div class="muted">מה נאמר</div><div id="log"></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SK='fluent-settings-v1';let key='';try{key=(JSON.parse(localStorage.getItem(SK)||'{}').key||'').replace(/\s+/g,'')}catch{}
+if(!key){$('noKey').hidden=false;$('go').disabled=true}
+const SYS="You are Emma, a friendly American English teacher in a live voice conversation with an Israeli adult learner (about B1 level). Speak only English. Keep every reply short: one or two sentences, then at most one question. If the learner makes a grammar or word mistake, first say their sentence back the natural way in a few words, then carry on. Talk about the learner's day, work and plans.";
+let ws=null,mic=null,inCtx=null,outCtx=null,node=null,playAt=0,sources=[],lastVoice=0,waiting=false,turnN=0,lats=[],meLine=null,aiLine=null;
+function log(cls,t){const d=document.createElement('div');d.className=cls;d.textContent=t;$('log').append(d);$('log').scrollTop=1e9;return d}
+function state(t){$('state').textContent=t}
+function b64(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function play(data){const bin=atob(data);const n=bin.length>>1;const buf=outCtx.createBuffer(1,n,24000);const ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}
+  const s=outCtx.createBufferSource();s.buffer=buf;s.connect(outCtx.destination);const t=Math.max(outCtx.currentTime+.02,playAt);s.start(t);playAt=t+buf.duration;sources.push(s);s.onended=()=>{sources=sources.filter(x=>x!==s)}}
+function hush(){sources.forEach(s=>{try{s.stop()}catch{}});sources=[];playAt=0}
+function addLat(ms){turnN++;lats.push(ms);const tr=document.createElement('tr');tr.innerHTML='<td>'+turnN+'</td><td dir="ltr">'+(ms/1000).toFixed(2)+' s</td>';$('lat').tBodies[0].append(tr);
+  const s=[...lats].sort((a,b)=>a-b);$('med').textContent=(s[s.length>>1]/1000).toFixed(2)+' שנ׳'}
+async function start(){
+  $('go').hidden=true;$('end').hidden=false;state('מתחבר…');
+  outCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:24000});
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){state('אין גישה למיקרופון');stop();return}
+  const model=$('model').value,voice=$('voice').value,sil=Math.max(100,Math.min(2000,+$('sil').value||500));
+  ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key));
+  ws.onopen=()=>ws.send(JSON.stringify({setup:{model:'models/'+model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}},
+    systemInstruction:{parts:[{text:SYS}]},inputAudioTranscription:{},outputAudioTranscription:{},
+    realtimeInputConfig:{automaticActivityDetection:{silenceDurationMs:sil,prefixPaddingMs:20}}}}));
+  ws.onmessage=async ev=>{const txt=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(txt)}catch{return}
+    if(m.setupComplete){state('מחובר. אפשר לדבר באנגלית');await startMic();return}
+    const sc=m.serverContent;if(!sc)return;
+    if(sc.interrupted){hush();log('sys','(עצרה כי התחלת לדבר)')}
+    if(sc.inputTranscription&&sc.inputTranscription.text){if(!meLine)meLine=log('me','את/ה: ');meLine.textContent+=sc.inputTranscription.text}
+    const parts=(sc.modelTurn&&sc.modelTurn.parts)||[];
+    for(const p of parts){if(p.inlineData&&p.inlineData.data){if(waiting&&lastVoice){waiting=false;addLat(performance.now()-lastVoice)}play(p.inlineData.data)}}
+    if(sc.outputTranscription&&sc.outputTranscription.text){if(!aiLine)aiLine=log('ai','Emma: ');aiLine.textContent+=sc.outputTranscription.text}
+    if(sc.turnComplete){meLine=null;aiLine=null}};
+  ws.onclose=e=>{state('השיחה נסגרה'+(e.code!==1000?' · '+e.code+' '+(e.reason||'').slice(0,140):''));stop(true)};
+  ws.onerror=()=>log('e','שגיאה בחיבור');
+}
+async function startMic(){
+  inCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const code=`class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.acc=[];this.pos=0}
+    process(i){const x=i[0]&&i[0][0];if(!x)return true;let e=0;for(let k=0;k<x.length;k++)e+=x[k]*x[k];
+      for(;this.pos<x.length;this.pos+=this.r)this.acc.push(x[Math.floor(this.pos)]);this.pos-=x.length;
+      if(this.acc.length>=640){const o=new Int16Array(this.acc.length);for(let k=0;k<o.length;k++){const v=Math.max(-1,Math.min(1,this.acc[k]));o[k]=v<0?v*32768:v*32767}
+        this.port.postMessage({pcm:o.buffer,rms:Math.sqrt(e/x.length)},[o.buffer]);this.acc=[]}else this.port.postMessage({rms:Math.sqrt(e/x.length)});return true}}
+    registerProcessor('p',P);`;
+  await inCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  node=new AudioWorkletNode(inCtx,'p');inCtx.createMediaStreamSource(mic).connect(node);
+  let floor=null;
+  node.port.onmessage=e=>{const {pcm,rms}=e.data;floor=floor===null?rms:Math.min(rms,floor+(rms-floor)*.005);
+    /* you are speaking and she is not: remember when your voice was last heard */
+    if(rms>Math.max(.02,floor*3)&&!sources.length){lastVoice=performance.now();waiting=true}
+    if(pcm&&ws&&ws.readyState===1)ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(pcm),mimeType:'audio/pcm;rate=16000'}}}))};
+}
+function stop(closed){hush();try{node&&node.disconnect()}catch{}try{mic&&mic.getTracks().forEach(t=>t.stop())}catch{}try{inCtx&&inCtx.close()}catch{}
+  if(!closed)try{ws&&ws.close(1000)}catch{}ws=null;$('go').hidden=false;$('end').hidden=true}
+$('go').onclick=start;$('end').onclick=()=>{stop();state('הסתיים')};
+</script></body></html>
