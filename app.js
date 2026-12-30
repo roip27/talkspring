@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.48.0';
+const VERSION='3.48.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -392,6 +392,10 @@ autoIcons(document.body);
 
 /* ================= settings (device) ================= */
 const DEMO=/[?&]demo\b/.test(location.search);
+const DEMO_Q=location.search;
+/* the demo lasts only for this visit: the address goes back to the plain one at once, so a reload or reopening the app opens the real app */
+if(DEMO)try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+function demoExit(){try{location.replace(location.pathname)}catch(e){location.href='./'}}
 const SK='fluent-settings-v1'+(DEMO?'-demo':'');
 const settings=(()=>{const d={key:'',model:'gemini-3.8-flash',corr:'all',avatar:'big'};try{return Object.assign(d,JSON.parse(localStorage.getItem(SK)||'{}'))}catch{return d}})();
 const saveSettings=()=>{try{localStorage.setItem(SK,JSON.stringify(settings))}catch{}};
@@ -459,7 +463,7 @@ async function demoSeed(){if(profiles.length)return;const t=today();
     await Mistakes.save(a.id,{id:uid(),original:m[0],corrected:m[1],explain_he:m[2],box:0,due:t,at:Date.now()});
   for(const w of [['meeting','פגישה'],['deadline','מועד אחרון'],['schedule','לוח זמנים']])await Words.save(a.id,{id:uid(),en:w[0],he:w[1],box:0,due:t,at:Date.now()}).catch(()=>{});
   await loadProfiles()}
-async function demoTour(){const q=new URLSearchParams(location.search);await demoSeed();return demoGo(q.get('go'),q.get('p'))}
+async function demoTour(){const q=new URLSearchParams(DEMO_Q);await demoSeed();return demoGo(q.get('go'),q.get('p'))}
 const DEMO_GO=['home','wizard','today','path','practice','progress','notebook','review','talk','chat','face','call','video','cast','roleplay','debate','readtalk','lab','dictation','placement','live','livemore','summary','settings','psettings','lcfix','corr','timing','exit','kid','kpractice','kpath','kprogress','kalbum','kdict','kreview','klesson','ktalk','kvideo','kgame-pairs','kgame-flash','kgame-tap','kgame-find','kshop'];
 function demoGo(go,pp){if(!go||go==='home')return home();if(go==='wizard')return wizard();
   prof=ensure(profiles.find(x=>x.id===(pp==='k'?'demo-k':'demo-a'))||profiles[0]);pickTutor();
@@ -3338,7 +3342,7 @@ async function boot(data){
     await Promise.race([Promise.all(tasks),new Promise(r=>setTimeout(r,12000))]);
     if(!(db&&me))db=null;
   }
-  if(DEMO){db=null;inClaude=false;document.body.append(el('div',{class:'demo-banner',role:'note',text:'מצב הדגמה: תשובות לדוגמה, בלי Gemini ובלי מיקרופון. הנתונים נשמרים בנפרד.'}))}
+  if(DEMO){db=null;inClaude=false;document.body.prepend(el('div',{class:'demo-banner',role:'note'},el('span',{text:'מצב הדגמה, עם תשובות לדוגמה. הפרופילים שלך לא נפגעו.'}),el('button',{class:'demo-exit',onclick:demoExit},'יציאה מההדגמה')))}
   try{await loadProfiles()}catch{db=null;await loadProfiles()}
   setupPWA();
   if(DEMO)return demoTour();
