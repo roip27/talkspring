@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.35.0';
+const VERSION='3.36.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1262,7 +1262,7 @@ function tutorPrompt(){
   let role=TUTOR.d;
   if(conv.switched){role+='. The learner just switched to you as their new tutor in the middle of this conversation: in your next reply, greet them briefly with your name and carry on the same topic';conv.switched=false}
   let task='Have a natural, friendly chat about things the learner enjoys (use their interests), the way two people talk over coffee.';
-  if(m==='roleplay'){role=conv.scene.d;task='Stay in this role-play scene. Keep it realistic and move the scene forward.'}
+  if(m==='roleplay'){role=conv.scene.d;task='Stay in this role-play scene. Keep it realistic and move the scene forward.';if(conv.replay&&conv.replay.fixes.length)task+=' This is round 2 of the same scene. Last time the learner was corrected to say: '+conv.replay.fixes.map(f=>'"'+f+'"').join(', ')+'. Create natural chances for them to use each of these. When they use one correctly, praise it in a few words inside "reply" before you go on.'}
   if(m==='character'){role=conv.char.d;task='Stay in character. Be lively and curious about the learner.'}
   if(m==='video'){role=conv.char.d+'. You speak '+({gb:'British',au:'Australian',us:'American'}[conv.char.acc])+' English';task='This is a face-to-face video call with the learner. Talk like a real, friendly person in your life situation: share small details about your day and your life, react to what the learner says, and ask one question at a time. If the learner sincerely asks whether you are an AI, say honestly that you are an AI practice partner playing this character.'}
   if(m==='debate')task='Run a friendly debate on: "'+conv.topic+'". First ask the learner\'s opinion, then take the opposite side politely, ask them for reasons and examples, and push them to use linking words (because, however, on the other hand).';
@@ -1270,6 +1270,7 @@ function tutorPrompt(){
   if(m==='lesson'){const L=conv.lesson;task=`This is the speaking part of a lesson on "${L.u.topic}" (grammar: ${L.u.grammar}). Ask these questions one by one, reacting naturally to each answer: ${L.questions.map(q=>'"'+q+'"').join(', ')}. Encourage the learner to use the phrases: ${L.phrases.map(p=>p.en).join(' | ')}.`}
   if(m==='readtalk'){const R=conv.passage;task=`The learner has just read this short text aloud: "${R.text}". Discuss it: ask these questions one by one, then one question connecting it to their own life: ${R.questions.map(q=>'"'+q+'"').join(', ')}.`}
   if(m==='placement'){role='a friendly CEFR speaking examiner';task='Run a short adaptive speaking placement interview of 6 questions. Start at '+(conv.check&&prof.level?prof.level:'A2')+'. If the learner answers well, make the next question harder (B1, B2, C1); if they struggle, make it easier (A1). Ask exactly one question per turn. Do not correct errors during the test (correction is null).'}
+  if(!['placement','lesson','readtalk'].includes(m)&&ageGroup(prof.age)!=='kid'){const et=errTop(2);if(et.length)task+=' Patterns this learner often gets wrong (typical for Hebrew speakers): '+et.map(([k,e])=>HE_ERR_EN[k]+(e.o?' (last time they said "'+e.o+'" instead of "'+e.c+'")':'')).join('; ')+'. Early on, naturally ask something that invites the first pattern. If they get it right, say so in a few words. If they repeat the mistake, correct it and remind them kindly that it came up last time.'}
   const corr=m==='placement'?'Never correct during the test.':corrMode()==='none'?'Do not correct during the conversation (correction is null); just keep talking.':corrMode()==='important'?'Put in "correction" only a mistake that changes the meaning, makes the sentence hard to understand, or is a typical Hebrew-speaker pattern (the app stops and has the learner say it again). Put one smaller mistake, if there is one and correction is null, in "small": {"original","corrected","explain_he"} (the app shows it without stopping). Otherwise "small" is null.':'Correct every real grammar or word-choice mistake.';
   return `You are ${role}. ${learnerCtx()}
 ${task}
@@ -1309,7 +1310,9 @@ function startConv(mode,extra={}){
   const titles={chat:'שיחה חופשית',call:'שיחת טלפון',roleplay:extra.scene?.t,character:extra.char?.t,debate:'דיון',placement:'מבחן רמה',lesson:extra.title,readtalk:'קריאה ושיחה',video:extra.char?extra.char.n:''};
   conv.title=titles[mode]||'שיחה';
   renderConv();
-  tutorTurn('Start now with a short greeting and your first question.');
+  const no=prof.nextOpen;const useOpen=no&&no.pattern&&!no.used&&['chat','call','video','character'].includes(mode)&&ageGroup(prof.age)!=='kid'&&(Date.now()-new Date(no.at).getTime())<14*864e5;
+  if(useOpen){no.used=true;save()}
+  tutorTurn(useOpen?'Start now with a short greeting. Then, as your first question, ask something whose natural answer uses this pattern, which the learner practised last time: '+no.pattern+'. Do not name the grammar.':'Start now with a short greeting and your first question.');
 }
 function renderConv(){
   if(faceOn())return renderVideo();
@@ -1718,6 +1721,23 @@ Answer ONLY with JSON: {"level":"A1|A2|B1|B2|C1|C2","skills":{"pron":0-100,"flu"
     conv=null;
   }catch(e){shell({title:'מבחן רמה',back:()=>goTab('today'),mode:'none'});show([el('div',{class:'card'},el('p',{class:'err',text:errText(e)}),el('button',{class:'primary',onclick:finishPlacement},'לנסות שוב'))])}
 }
+/* typical mistakes of Hebrew speakers, counted over time */
+const HE_ERR={no_do:'שאלה בלי do או does',perfect:'הווה במקום Present Perfect',article:'a, an או the חסרים',must_to:'must to או can to',s3:'s חסרה בגוף שלישי',past:'זמן עבר',prep:'מילות יחס: in, on, at',order:'סדר מילים',calque:'תרגום מילולי מעברית',be:'am, is או are חסרים',plural:'יחיד ורבים',other:'אחר'};
+const HE_ERR_EN={no_do:'questions without do/does',perfect:'present simple instead of present perfect (I live here five years)',article:'missing a/an/the',must_to:'must to / can to',s3:'missing third-person -s',past:'past tense forms',prep:'prepositions in/on/at',order:'word order',calque:'word-for-word translation from Hebrew (make a party, open the light)',be:'missing am/is/are',plural:'singular and plural'};
+function errTop(n=2){return Object.entries((prof&&prof.errTypes)||{}).filter(([k])=>HE_ERR[k]&&k!=='other').sort((a,b)=>b[1].n-a[1].n||String(b[1].at).localeCompare(String(a[1].at))).slice(0,n)}
+const commOn=()=>prof&&['B1','B2','C1','C2'].includes(prof.level)&&ageGroup(prof.age)!=='kid';
+function commCard(c){const row=(k,he)=>{const v=Math.max(1,Math.min(5,+c[k]||0));return el('div',{class:'skill'},el('span',{text:he}),el('div',{class:'bar'},el('i',{style:'width:'+v*20+'%'})),el('b',{text:v+'/5'}))};
+  return el('div',{class:'card'},el('b',{text:'איך תקשרת'}),row('answered','ענית לשאלה'),row('register','משלב מתאים'),row('polite','נימוס'),row('confident','ביטחון'),c.note_he&&el('p',{class:'small',style:'margin:8px 0 0',text:c.note_he}))}
+/* today's takeaway as five short sentences to say */
+function drillScreen(d){let i=0,score=0;
+  const step=()=>{const it=d.items[i];shell({title:'תרגול: '+d.pattern,back:()=>goTab('today'),mode:'none'});
+    const ans=el('div',{class:'card hidden'},el('div',{class:'ltr',style:'font-weight:700',text:it.en}),el('button',{class:'outline',style:'min-height:36px;margin-top:6px',onclick:()=>say(it.en)},icon('vol'),'להשמיע'));
+    const next=el('button',{class:'primary block hidden',onclick:()=>{i++;if(i<d.items.length)step();else done()}},i<d.items.length-1?'למשפט הבא ←':'סיום');
+    show([el('div',{class:'steps'},d.items.map((_,j)=>el('i',{class:j<i?'done':j===i?'on':''}))),el('p',{class:'wiz-sub',dir:'ltr',text:d.pattern}),el('div',{class:'card'},el('div',{class:'small muted',text:'איך אומרים באנגלית?'}),el('h3',{style:'margin:6px 0',text:it.he})),
+      speakItem({target:it.en,hint:'אומרים את המשפט באנגלית',onDone:(sc,tr)=>{if(tr===1&&sc>=70)score++;ans.classList.remove('hidden');next.classList.remove('hidden')}}).node,
+      el('button',{class:'ghost small',onclick:()=>{ans.classList.remove('hidden');next.classList.remove('hidden');say(it.en)}},'לראות את התשובה'),ans,el('div',{class:'footer'},el('div',{},next))])};
+  const done=()=>{addXP(5);shell({title:'כל הכבוד!',back:()=>goTab('today'),mode:'none'});show([el('div',{class:'stage'},el('h2',{style:'text-align:center',text:score+' מתוך '+d.items.length+' בניסיון הראשון'}),el('p',{class:'muted',style:'text-align:center',text:'השיחה הבאה תיפתח עם '+d.pattern})),el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:()=>goTab('today')},'להיום')))])};
+  step()}
 async function endConv(){camStop();
   if(!conv)return;if(conv.mode!=='placement'||conv.qcount>=3)resumeSet(null);
   if(conv.mode==='placement'){if(conv.qcount<3){toast('כדאי לענות לפחות על שלוש שאלות כדי לקבל רמה.');return}return finishPlacement()}
@@ -1730,12 +1750,17 @@ async function endConv(){camStop();
   try{
     const r=await ask(`Summarise this English practice session for a native Hebrew speaker (${AGES[prof.age]}, level ${prof.level||'A2'}). Write all explanations in Hebrew. Ignore punctuation and capital letters.
 ${transcript}
-Answer ONLY with JSON: {"cefr":"A1|A2|B1|B2|C1|C2: the CEFR level the learner's own lines show in this session (range, accuracy, fluency); null if they said too little","summary_he":"2 sentences: what went well","takeaway_he":"the one most important thing to work on next, one Hebrew sentence","mistakes":[{"original":"learner's phrase","corrected":"correct natural English","explain_he":"short rule in Hebrew"}],"new_words":[{"en":"useful word or phrase from the session or one the learner needed","he":"Hebrew meaning","example":"short English example sentence"}],"facts":["short neutral fact the learner shared about themselves that a tutor would remember, e.g. 'has a daughter in first grade', 'likes aquariums'"]}. At most 5 mistakes, 6 new words and 3 facts. Facts: only hobbies, plans, family members' roles, work topics; never health, money, religion, politics or anything private; empty list if none.`);
+Answer ONLY with JSON: {"cefr":"A1|A2|B1|B2|C1|C2: the CEFR level the learner's own lines show in this session (range, accuracy, fluency); null if they said too little","summary_he":"2 sentences: what went well","takeaway_he":"the one most important thing to work on next, one Hebrew sentence","mistakes":[{"original":"learner's phrase","corrected":"correct natural English","explain_he":"short rule in Hebrew","type":"one of: ${Object.keys(HE_ERR).join(', ')}"}],"drill":{"pattern":"short English name of the pattern behind takeaway_he, e.g. Present perfect with for and since","items":[{"he":"short Hebrew sentence","en":"its natural English, using the pattern"}]},${commOn()?'"comm":{"answered":1-5 did their answers answer the questions,"register":1-5 does their tone fit the situation (work, polite, casual),"polite":1-5 politeness (please, could you, softeners),"confident":1-5 do they sound sure (full sentences, few fillers, no apologising),"note_he":"one Hebrew sentence on the weakest of the four, with one phrase to try"},':''}"new_words":[{"en":"useful word or phrase from the session or one the learner needed","he":"Hebrew meaning","example":"short English example sentence"}],"facts":["short neutral fact the learner shared about themselves that a tutor would remember, e.g. 'has a daughter in first grade', 'likes aquariums'"]}. At most 5 mistakes, 6 new words and 3 facts. drill.items: exactly 5 short sentences on the same pattern, everyday topics close to this session, at the learner's level; drill is null if the session was too short. Facts: only hobbies, plans, family members' roles, work topics; never health, money, religion, politics or anything private; empty list if none.`);
     const added=[];for(const w of (r.new_words||[]).slice(0,6)){if(await addWord(w))added.push(w)}
     const known=await Mistakes.all(prof.id).catch(()=>[]);
     for(const m of (r.mistakes||[]).slice(0,5)){if(!known.some(k=>norm(k.corrected)===norm(m.corrected||''))&&m.corrected)await Mistakes.save(prof.id,{id:uid(),original:m.original,corrected:m.corrected,explain_he:m.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
     addXP(10);
     recordEvidence(r.cefr,mine.length);
+    if(ageGroup(prof.age)!=='kid'){prof.errTypes=prof.errTypes||{};for(const m of (r.mistakes||[]).slice(0,5)){if(!HE_ERR[m.type]||m.type==='other')continue;const e=prof.errTypes[m.type]||{n:0};prof.errTypes[m.type]={n:e.n+1,o:String(m.original||''),c:String(m.corrected||''),at:today()}}
+      const dr=r.drill&&Array.isArray(r.drill.items)?{pattern:String(r.drill.pattern||''),items:r.drill.items.filter(x=>x&&x.en&&x.he).slice(0,5).map(x=>({he:String(x.he),en:String(x.en)}))}:null;
+      if(dr&&dr.items.length>=3){r.drill=dr;prof.nextOpen={pattern:dr.pattern,take:r.takeaway_he||'',at:today()}}else r.drill=null;await save()}
+    const replayOf=conv.mode==='roleplay'&&conv.scene?{scene:conv.scene,fixes:[...new Set([...conv.turns.filter(t=>t.kind==='me'&&t.fix&&!t.fix.soft).map(t=>t.target||t.fix.corrected),...(r.mistakes||[]).map(m=>m.corrected)].filter(Boolean))].slice(0,3)}:null;
+    const used=conv.replay?conv.replay.fixes.filter(f=>mine.some(t=>overlap(t.text,f)>=.75)):null;
     const nf=(r.facts||[]).filter(f=>typeof f==='string'&&f.length<120);
     if(nf.length){prof.facts=[...(prof.facts||[]).filter(f=>!nf.includes(f)),...nf].slice(-12);await save()}
     if(isLesson){const L=conv.lesson;L.summary=r.summary_he||'';L.takeaway=r.takeaway_he||'';L.next=r.takeaway_he||'';conv=null;return lessonDone(L)}
@@ -1745,10 +1770,14 @@ Answer ONLY with JSON: {"cefr":"A1|A2|B1|B2|C1|C2: the CEFR level the learner's 
     shell({title:'סיכום השיחה',back:()=>goTab('today'),mode:'none'});
     const ch=convChar();
     show([el('div',{class:'stage'},avatar(ch.av),el('h2',{style:'text-align:center;margin:4px 0',text:'כל הכבוד!'}),el('p',{class:'muted',style:'text-align:center;margin:0',text:r.summary_he||''})),
-      r.takeaway_he&&el('div',{class:'note'},el('b',{text:'המסקנה של היום: '}),r.takeaway_he),
+      used&&el('div',{class:'note'},el('b',{text:'🔁 סיבוב שני: '}),'השתמשת ב־'+used.length+' מתוך '+conv.replay.fixes.length+' התיקונים מהפעם הקודמת.'+(used.length?'':' שווה לנסות שוב.')),
+      r.takeaway_he&&el('div',{class:'note'},el('b',{text:'המסקנה של היום: '}),r.takeaway_he,r.drill&&el('div',{style:'margin-top:8px'},el('button',{class:'primary',onclick:()=>drillScreen(r.drill)},'🏋️ לתרגל את זה: 5 משפטים'),el('div',{class:'small muted',text:'השיחה הבאה תיפתח עם הדפוס הזה'}))),
+      r.comm&&commOn()&&commCard(r.comm),
+      replayOf&&replayOf.fixes.length&&el('div',{class:'card'},el('b',{text:'לשחק שוב את אותו תרחיש?'}),el('p',{class:'small',text:'המורה ייתן לך הזדמנות להשתמש בתיקונים: '}),el('ul',{class:'clean ltr'},replayOf.fixes.map(f=>el('li',{text:f}))),el('button',{class:'primary',onclick:()=>startConv('roleplay',{scene:replayOf.scene,replay:{fixes:replayOf.fixes}})},'🔁 לנסות שוב עם התיקונים')),
       el('h3',{text:'מה לתקן'}),
       (r.mistakes||[]).length?el('div',{class:'list'},r.mistakes.map(m=>el('div',{class:'card mistake'},el('div',{class:'from',text:m.original}),el('div',{class:'to',text:m.corrected}),el('div',{class:'small',style:'margin-top:4px',text:m.explain_he||''}),el('button',{class:'outline',style:'min-height:36px;margin-top:8px',onclick:()=>say(m.corrected)},icon('vol'),'להשמיע')))):el('div',{class:'note',text:'לא נמצאו טעויות בשיחה הזאת.'}),
       (r.mistakes||[]).length&&el('p',{class:'small muted',text:'הטעויות נשמרו במחברת הטעויות, ויחזרו לחימום בשיעורים הבאים.'}),
+      errTop().length&&el('div',{class:'card'},el('b',{text:'הדפוסים שחוזרים אצלך'}),el('ul',{class:'clean'},errTop(3).map(([k,e])=>el('li',{},HE_ERR[k]+' · ',el('b',{text:e.n===1?'פעם אחת':e.n+' פעמים'})))),el('p',{class:'small muted',text:'המורה יחזור אליהם בשיחה הבאה'})),
       added.length&&el('section',{},el('h3',{text:'מילים שנוספו לכרטיסיות'}),el('div',{class:'card'},el('ul',{class:'clean'},added.map(w=>el('li',{},el('bdi',{style:'font-weight:700',text:w.en}),' · ',w.he))))),
       el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:()=>goTab('today')},'להיום'),el('button',{class:'outline block',onclick:()=>notebook()},'למחברת הטעויות')))]);
     conv=null;
