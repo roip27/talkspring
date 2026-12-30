@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.46.0';
+const VERSION='3.46.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -448,6 +448,32 @@ class DemoWS{constructor(){this.readyState=0;setTimeout(()=>{this.readyState=1;t
       this.emit({serverContent:{inputTranscription:{text:'I go to the beach yesterday'}}},3200);turn("Oh, we say I went, because it already happened! Was the water nice?",4000);
       this.emit({serverContent:{inputTranscription:{text:'Yes, the water was really nice and warm'}}},9000);turn("Yay, that sounds perfect. Did you swim?",9800)}}}
 
+
+/* demo tour: ?demo&p=a|k&go=<screen> opens one screen with sample profiles, for screenshots and reviewers */
+async function demoSeed(){if(profiles.length)return;const t=today();
+  const a=ensure({id:'demo-a',name:'Dana',age:'adult',level:'B1',goal:'work',daily:15,interests:['travel','cooking'],tutor:'emma',xp:340,log:{[t]:12},created:t});
+  const k=ensure({id:'demo-k',name:'Noa',age:'k6',level:'A1',goal:'school',daily:10,interests:['animals'],xp:90,log:{[t]:8},created:t});
+  const W=window.KIDS_WORLDS[0];k.kid={stage:1,hist:[],done:{[W.id+'-1']:true,[W.id+'-2']:true},seen:Object.fromEntries(W.words.slice(0,8).map(w=>[w[0],{box:1,due:t}])),stickers:[W.e],startAge:'k6'};
+  for(const x of [a,k])await Profiles.save(x);
+  for(const m of [['I go to the beach yesterday','I went to the beach yesterday','על משהו שכבר קרה אומרים went'],['He work in a bank','He works in a bank','עם he מוסיפים s לפועל'],['I am agree with you','I agree with you','agree הוא פועל, בלי am']])
+    await Mistakes.save(a.id,{id:uid(),original:m[0],corrected:m[1],explain_he:m[2],box:0,due:t,at:Date.now()});
+  for(const w of [['meeting','פגישה'],['deadline','מועד אחרון'],['schedule','לוח זמנים']])await Words.save(a.id,{id:uid(),en:w[0],he:w[1],box:0,due:t,at:Date.now()}).catch(()=>{});
+  await loadProfiles()}
+async function demoTour(){const q=new URLSearchParams(location.search);await demoSeed();return demoGo(q.get('go'),q.get('p'))}
+const DEMO_GO=['home','wizard','today','path','practice','progress','notebook','review','talk','chat','face','call','video','cast','roleplay','debate','readtalk','lab','dictation','placement','live','livemore','summary','settings','psettings','lcfix','corr','timing','exit','kid','kpractice','kpath','kprogress','kalbum','kdict','kreview','klesson','ktalk','kvideo','kgame-pairs','kgame-flash','kgame-tap','kgame-find'];
+function demoGo(go,pp){if(!go||go==='home')return home();if(go==='wizard')return wizard();
+  prof=ensure(profiles.find(x=>x.id===(pp==='k'?'demo-k':'demo-a'))||profiles[0]);pickTutor();
+  const W=ms=>new Promise(r=>setTimeout(r,ms));const said=()=>W(2500).then(()=>conv&&sendText('I go to the beach yesterday with my kids'));
+  const R={today:()=>goTab('today'),path:()=>goTab('path'),practice:()=>goTab('practice'),progress:()=>goTab('progress'),notebook:()=>notebook(),review:()=>reviewMix(),talk:()=>talkWithTutor(),
+    chat:()=>{setPref('view','chat');startConv('chat');said()},face:()=>{setPref('view','face');startConv('chat');said()},call:()=>startConv('call'),video:()=>{startConv('video',{char:CAST[0]});said()},
+    cast:()=>pickCast(),roleplay:()=>pickScene(),debate:()=>pickDebate(),readtalk:()=>readTalk(),lab:()=>lab(),dictation:()=>dictation(),placement:()=>startConv('placement'),
+    live:()=>startLiveCall(tutorChar()),livemore:()=>{startLiveCall(tutorChar());W(1500).then(liveMore)},summary:()=>{setPref('view','chat');startConv('chat');said().then(()=>W(2000)).then(()=>endConv())},
+    settings:()=>settingsScreen(),psettings:()=>settingsScreen('profile'),lcfix:()=>settingsScreen('lcfix','profile'),corr:()=>settingsScreen('corr','profile'),timing:()=>settingsScreen('timing','profile'),
+    exit:()=>{home();W(400).then(()=>history.back())},
+    kid:()=>kidHome(),kpractice:()=>kidPractice(),kpath:()=>kidsPath(),kprogress:()=>kidProgress(),kalbum:()=>kidAlbum(),kdict:()=>kidDictation(),kreview:()=>kidReview(),
+    klesson:()=>kidLesson(KID_LESSONS[2]),ktalk:()=>kidTalk(window.KIDS_WORLDS[0]),kvideo:()=>{startConv('video',{char:CAST.find(c=>c.kid)||CAST[0]})}};
+  for(const m of ['pairs','flash','tap','find'])R['kgame-'+m]=()=>kidGame(m);
+  try{(R[go]||home)()}catch(e){console.warn('demo',e);home()}}
 /* ================= AI ================= */
 const aiReady=()=>!!(sampleFn||settings.key);
 function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw {code:'parse'};return JSON.parse(t.slice(a,b+1))}
@@ -1568,7 +1594,7 @@ function liveLatency(){const from=LV.lastVoice||LV.endSent;if(!from)return;const
   if(LV.lastVoice)TIMES.push({t0:LV.endSent,wait:Math.max(0,LV.endSent-LV.lastVoice),reply:LV.firstAudio,audio:LV.firstAudio,speak:LV.firstAudio,done:LV.firstAudio,mode:'live',v:'gemini-live'});while(TIMES.length>12)TIMES.shift()}
 /* ---- her voice ---- */
 function liveOut(){if(!LV.out){const AC=window.AudioContext||window.webkitAudioContext;LV.out=new AC({sampleRate:24000})}if(LV.out.state!=='running')LV.out.resume().catch(()=>{});return LV.out}
-function livePlay(b64){const ctx=liveOut();const bin=atob(b64);const n=bin.length>>1;const buf=ctx.createBuffer(1,n,24000);const ch=buf.getChannelData(0);
+function livePlay(b64){let ctx;try{ctx=liveOut()}catch(e){return}const bin=atob(b64);const n=bin.length>>1;const buf=ctx.createBuffer(1,n,24000);const ch=buf.getChannelData(0);
   for(let i=0;i<n;i++){let v=bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}
   const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);const t=Math.max(ctx.currentTime+.03,LV.playAt);s.start(t);LV.playAt=t+buf.duration;LV.sources.push(s);
   if(LV.state!=='ai')liveSet('ai');try{MY&&MY.flap&&MY.flap(true)}catch{}
@@ -3253,6 +3279,7 @@ async function boot(data){
   if(DEMO){db=null;inClaude=false;document.body.append(el('div',{class:'demo-banner',role:'note',text:'מצב הדגמה: תשובות לדוגמה, בלי Gemini ובלי מיקרופון. הנתונים נשמרים בנפרד.'}))}
   try{await loadProfiles()}catch{db=null;await loadProfiles()}
   setupPWA();
+  if(DEMO)return demoTour();
   if(data&&data.pid&&profiles.some(p=>p.id===data.pid)){prof=ensure(profiles.find(p=>p.id===data.pid));pickTutor();goTab(data.tab||'today')}else home();
 }
 hot&&hot.ready?hot.ready(d=>boot(d||{})):boot(window.claude?.hot?.data??{});
