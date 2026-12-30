@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.33.0';
+const VERSION='3.34.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -15,7 +15,7 @@ const AGES={k6:'ילד/ה בגיל 6 עד 7',k8:'ילד/ה בגיל 8 עד 9',k1
 const AGE_OLD={kid:'k8',teen:'t12'};
 const pref=k=>prof&&prof[k]!==undefined?prof[k]:settings[k];
 const setPref=(k,v)=>{if(prof){prof[k]=v;Profiles.save(prof).catch(()=>{})}else{settings[k]=v;saveSettings()}};
-const corrMode=()=>(prof&&prof.corr)||settings.corr||'all';
+const corrMode=()=>(prof&&prof.corr)||settings.corr||(prof&&['B1','B2','C1','C2'].includes(prof.level)&&ageGroup(prof.age)!=='kid'?'important':'all');
 const ageGroup=a=>/^k/.test(a||'')||a==='kid'?'kid':/^t/.test(a||'')||a==='teen'?'teen':'adult';
 const AGE_STYLE={
  k6:'The learner is a 6 to 7 year old child who may not read yet. Use only tiny phrases of 2 to 5 words, the most basic words (colours, animals, family, toys, food, numbers), lots of repetition and warm praise. Ask one very easy question (yes/no or "a cat or a dog?"). Model a phrase for them to copy, e.g. "Say: I like dogs!". You may add one fitting emoji at the end.',
@@ -104,12 +104,22 @@ function tutorCard(t,on,pick){
     el('span',{class:'tplay','aria-hidden':'true'},icon('vol')));
 }
 const ACC_ORDER=['us','gb','au','in','ng'];
-function tutorList(cur,pick){let f='all';const box=el('div',{class:'tlist',role:'radiogroup','aria-label':'בחירת מורה'});
+/* three tutors that fit the learner's goal come first; every other tutor stays one tap away */
+const TUTOR_REC={work:['michael','charlotte','ben'],exam:['thomas','olivia','grace'],travel:['liam','isla','jenny'],school:['olivia','emma','noa'],daily:['jenny','noah','eitan']};
+function tutorRec(who){who=who||prof||{};const g=ageGroup(who.age);const ids=g==='kid'?['lexi','noam','tamar']:g==='teen'?['harper','noah','olivia']:(TUTOR_REC[who.goal]||TUTOR_REC.daily);return ids.filter(id=>TUTORS.some(t=>t.id===id))}
+function tutorList(cur,pick,who){let f='all';const box=el('div',{class:'tlist',role:'radiogroup','aria-label':'בחירת מורה'}),rbox=el('div',{class:'tlist'});
   const chips=el('div',{class:'chips tfilter',role:'group','aria-label':'סינון לפי מדינה'});
-  const draw=()=>{chips.replaceChildren(...[['all','הכול',TUTORS.length],...ACC_ORDER.map(a=>[a,ACC_INFO[a].flag+' '+ACC_INFO[a].land,TUTORS.filter(t=>t.accent===a).length])].map(([k,l,n])=>el('button',{class:f===k?'on':'','aria-pressed':f===k?'true':'false',onclick:()=>{f=k;draw()}},l+' '+n)));
-    const list=[...TUTORS].sort((a,b)=>ACC_ORDER.indexOf(a.accent)-ACC_ORDER.indexOf(b.accent)).filter(t=>f==='all'||t.accent===f||cur()===t.id&&false);
-    box.replaceChildren(...list.map(t=>tutorCard(t,cur()===t.id,id=>{pick(id);draw()})))};draw();
-  try{if(speechSynthesis.getVoices().length===0)speechSynthesis.addEventListener('voiceschanged',draw,{once:true})}catch(e){}return el('div',{},chips,box)}
+  const more=el('details',{class:'tmore'});const msum=el('summary',{});
+  const draw=()=>{const rec=tutorRec(who);const c=cur();const top=[...(c&&!rec.includes(c)&&TUTORS.some(t=>t.id===c)?[c]:[]),...rec];
+    rbox.replaceChildren(...top.map(id=>TUTORS.find(t=>t.id===id)).map(t=>tutorCard(t,c===t.id,id=>{pick(id);draw()})));
+    const rest=TUTORS.filter(t=>!top.includes(t.id));
+    chips.replaceChildren(...[['all','הכול',rest.length],...ACC_ORDER.map(a=>[a,ACC_INFO[a].flag+' '+ACC_INFO[a].land,rest.filter(t=>t.accent===a).length])].filter(x=>x[2]).map(([k,l,n])=>el('button',{class:f===k?'on':'','aria-pressed':f===k?'true':'false',onclick:()=>{f=k;draw()}},l+' '+n)));
+    msum.textContent='עוד מורים ('+rest.length+')';
+    const list=[...rest].sort((a,b)=>ACC_ORDER.indexOf(a.accent)-ACC_ORDER.indexOf(b.accent)).filter(t=>f==='all'||t.accent===f);
+    box.replaceChildren(...list.map(t=>tutorCard(t,c===t.id,id=>{pick(id);draw()})))};draw();
+  more.append(msum,chips,box);
+  try{if(speechSynthesis.getVoices().length===0)speechSynthesis.addEventListener('voiceschanged',draw,{once:true})}catch(e){}
+  return el('div',{},el('div',{class:'small muted',style:'margin:4px 0',text:'מומלצים בשבילך'}),rbox,more)}
 function switchTutor(id){if(!prof||prof.tutor===id)return;prof.tutor=id;save();pickTutor();voiceFor='';if(conv&&['chat','call','debate','readtalk','lesson','placement'].includes(conv.mode)){conv.switched=true;toast(TUTOR.name+' ממשיך/ה את השיחה',3000);renderConv()}}
 function tutorSheet(){const ov=el('div',{class:'sheet-bg',onclick:e=>{if(e.target===ov)ov.remove()}},el('div',{class:'sheet',role:'dialog','aria-label':'החלפת מורה'},el('h3',{text:'החלפת מורה'}),el('p',{class:'wiz-sub',text:'לוחצים על מורה כדי לשמוע אותו ולבחור'}),tutorList(()=>prof&&prof.tutor,id=>{switchTutor(id);setTimeout(()=>ov.remove(),2600)}),el('button',{class:'ghost block',onclick:()=>ov.remove()},'סגירה')));document.body.append(ov)}
 let TUTOR=TUTORS[0];
@@ -128,9 +138,11 @@ const SCENES=[
 const CHARS=[
  {id:'maya',t:'קפטן מאיה, טייסת',d:'Captain Maya, an airline pilot who has flown everywhere and loves telling short travel stories and asking about the learner\'s dream trips.',av:{bg:'#bfdbfe',skin:'#f1c27d',hair:'#3f2a1d',style:'pilot',shirt:'#1e3a8a'}},
  {id:'luis',t:'השף לואי',d:'Chef Luis, a cheerful chef who talks about food, cooking and favourite dishes, and asks the learner what they like to eat.',av:{bg:'#fed7aa',skin:'#e0ac69',hair:'#111',style:'chef',shirt:'#f8fafc'}},
- {id:'tal',t:'ד״ר טל, חוקרת דינוזאורים',d:'Dr. Tal, a paleontologist who digs up dinosaur bones and explains them simply and with excitement.',av:{bg:'#d9f99d',skin:'#ffdbac',hair:'#b45309',style:'explorer',shirt:'#65a30d'}},
+ {id:'tal',ages:'kidteen',t:'ד״ר טל, חוקרת דינוזאורים',d:'Dr. Tal, a paleontologist who digs up dinosaur bones and explains them simply and with excitement.',av:{bg:'#d9f99d',skin:'#ffdbac',hair:'#b45309',style:'explorer',shirt:'#65a30d'}},
  {id:'sam',t:'סאם מניו יורק',d:'Sam, a relaxed 30-year-old from New York who chats about everyday life, sports, movies and weekends, using natural everyday American English.',av:{bg:'#e9d5ff',skin:'#8d5524',hair:'#111',style:'cap',shirt:'#7c3aed'}},
- {id:'robo',t:'רובו, רובוט סקרן',d:'Robo, a curious friendly robot who is learning about humans and asks the learner simple questions about their life.',av:{bg:'#cbd5e1',skin:'#94a3b8',hair:'#475569',style:'robot',shirt:'#334155'}}
+ {id:'robo',ages:'kidteen',t:'רובו, רובוט סקרן',d:'Robo, a curious friendly robot who is learning about humans and asks the learner simple questions about their life.',av:{bg:'#cbd5e1',skin:'#94a3b8',hair:'#475569',style:'robot',shirt:'#334155'}},
+ {id:'rachel',ages:'adult',t:'רייצ׳ל, מנהלת פרויקטים',d:'Rachel, 38, a project manager at a tech company in Boston who talks about work, meetings, deadlines and balancing work with family life, and asks the learner about their job.',av:{bg:'#e0e7ff',skin:'#f1c27d',hair:'#3f2a1d',style:'bun',shirt:'#4338ca'}},
+ {id:'david',ages:'adult',t:'דייוויד, יזם',d:'David, 45, a startup founder from San Francisco who loves talking about ideas, products, customers and business trips, and asks the learner what they do and what they would build.',av:{bg:'#dcfce7',skin:'#e0ac69',hair:'#6b7280',style:'short',shirt:'#166534'}}
 ];
 const DEBATES={
  kid:['Are cats better pets than dogs?','Should kids have homework?','Is summer better than winter?'],
@@ -231,7 +243,7 @@ const PICFOR=new Map(),PICURL=new Map();
 function picURL(id){if(!PICURL.has(id))PICURL.set(id,livePicBlob({id}).then(b=>b?URL.createObjectURL(b):(PICURL.delete(id),null),()=>{PICURL.delete(id);return null}));return PICURL.get(id)}
 function liveMark(){for(const c of LIVE){if(!liveEntry(modelsMan,c.id)||!liveEntry(modelsMan,c.id).pic)continue;PICFOR.set(c.av,c.id);if(c.id==='maya')PICFOR.set(MAYA.av,'maya');
   const t=TUTORS.find(x=>x.id===c.id);if(t)PICFOR.set(t.av,c.id);const k=CAST.find(x=>x.id===c.id);if(k)PICFOR.set(k.av,c.id)}}
-const liveFor=()=>{const kid=typeof prof!=='undefined'&&prof&&ageGroup(prof.age)==='kid';return LIVE.filter(c=>kid?c.kids:!c.kidsOnly)};
+const liveFor=()=>{const kid=typeof prof!=='undefined'&&prof&&ageGroup(prof.age)==='kid';return LIVE.filter(c=>kid?c.kids:!c.kidsOnly&&!c.bi)};
 const liveTutor=t=>{t=t||TUTOR;return t&&liveFor().find(c=>c.id===t.id&&liveEntry(modelsMan,c.id))};
 function liveEntry(man,id){if(!man)return null;const c=(man.chars||[]).find(x=>x.id===id);if(c&&c.file)return c;return id==='maya'?man.maya:null}
 modelsInfo().then(liveFrom);
@@ -942,7 +954,7 @@ function wizard(existing){
     if(st==='goal')body=[...T('בשביל מה האנגלית?','השיעורים ייבנו סביב המטרה שלך'),opts(Object.keys(GOALS).map(k=>({k,e:EMO_GOAL[k],t:GOAL_SHORT[k]})),k=>p.goal===k,k=>{p.goal=k})];
     if(st==='interests'){const cnt=el('p',{class:'wiz-sub'});const upd=()=>{cnt.textContent=p.interests.length?'נבחרו '+p.interests.length+' מתוך 5':'אפשר לבחור עד 5'};upd();
       body=[...T('על מה כיף לך לדבר?'),cnt,opts(INTERESTS.map(k=>({k,e:EMO_INT[k],t:k})),k=>p.interests.includes(k),k=>{if(p.interests.includes(k))p.interests=p.interests.filter(x=>x!==k);else if(p.interests.length<5)p.interests.push(k);else toast('אפשר לבחור עד 5 נושאים');upd()},'pills')]}
-    if(st==='tutor')body=[...T('מי ילמד אותך?','לוחצים על מורה כדי לשמוע איך הוא מדבר. אפשר להחליף מורה בכל זמן'),tutorList(()=>p.tutor,k=>{p.tutor=k;const m=mascot.querySelector('svg');if(m)m.replaceWith(avatar(TUTORS.find(t=>t.id===k).av));refresh()})];
+    if(st==='tutor')body=[...T('מי ילמד אותך?','לוחצים על מורה כדי לשמוע איך הוא מדבר. אפשר להחליף מורה בכל זמן'),tutorList(()=>p.tutor,k=>{p.tutor=k;const m=mascot.querySelector('svg');if(m)m.replaceWith(avatar(TUTORS.find(t=>t.id===k).av));refresh()},p)];
     if(st==='daily')body=[...T('כמה זמן ביום מתאים לך?','גם 10 דקות ביום עושות הבדל'),opts(DAILY_OPTS.map(([m,e,t,sub])=>({k:m,e,t,s:sub})),k=>+p.daily===k,k=>{p.daily=k},'opt-list')];
     if(st==='level')body=[...T('איך האנגלית שלך היום?','לא צריך לדייק, אפשר לשנות אחר כך'),opts(LEVEL_OPTS.map(([k,e,t,sub])=>({k,e,t,s:sub})),k=>(p.level===null?'':p.level)===k&&p.level!==undefined,k=>{const nl=k||null;if(nl!==p.level)p.skills=null;p.level=nl})];
     const delBtn=!isNew&&st==='level'&&(()=>{let sure=false;return el('button',{type:'button',class:'ghost small err','data-noic':'1',onclick:async e=>{if(!sure){sure=true;e.currentTarget.textContent='ללחוץ שוב כדי למחוק את הפרופיל';return}await deleteProfileAll(p.id);document.body.classList.remove('wiz-on');await loadProfiles();home()}},'מחיקת הפרופיל')})();
@@ -1059,7 +1071,7 @@ function picker(title,items,onPick,withAv){
   show([el('div',{class:'list'},items.map(it=>el('button',{class:'item',onclick:()=>onPick(it)},withAv?avatar(it.av,'sm'):it.ic&&el('span',{class:'ico '+(it.c||'c7')},icon(it.ic)),el('span',{style:'flex:1'},it.t,it.s&&el('small',{class:'ltr',text:it.s})),icon('left'))))]);
 }
 function pickScene(){const a=prof.age;picker('משחק תפקידים',SCENES.filter(s=>s.ages==='all'||s.ages.includes(ageGroup(a))),s=>startConv('roleplay',{scene:s}),true)}
-function pickChar(){picker('עם מי מדברים?',CHARS,c=>startConv('character',{char:c}),true)}
+function pickChar(){picker('עם מי מדברים?',CHARS.filter(c=>!c.ages||c.ages.includes(ageGroup(prof.age))),c=>startConv('character',{char:c}),true)}
 function pickDebate(){picker('על מה מתווכחים?',DEBATES[prof.age].map(t=>({t,s:t,ic:'scale',c:'c5'})),d=>startConv('debate',{topic:d.t}))}
 function pickSound(){picker('מעבדת הגייה',SOUNDS.map(s=>({...s,s:s.s,ic:'ear',c:'c7'})),s=>lab(s))}
 
@@ -1258,7 +1270,7 @@ function tutorPrompt(){
   if(m==='lesson'){const L=conv.lesson;task=`This is the speaking part of a lesson on "${L.u.topic}" (grammar: ${L.u.grammar}). Ask these questions one by one, reacting naturally to each answer: ${L.questions.map(q=>'"'+q+'"').join(', ')}. Encourage the learner to use the phrases: ${L.phrases.map(p=>p.en).join(' | ')}.`}
   if(m==='readtalk'){const R=conv.passage;task=`The learner has just read this short text aloud: "${R.text}". Discuss it: ask these questions one by one, then one question connecting it to their own life: ${R.questions.map(q=>'"'+q+'"').join(', ')}.`}
   if(m==='placement'){role='a friendly CEFR speaking examiner';task='Run a short adaptive speaking placement interview of 6 questions. Start at '+(conv.check&&prof.level?prof.level:'A2')+'. If the learner answers well, make the next question harder (B1, B2, C1); if they struggle, make it easier (A1). Ask exactly one question per turn. Do not correct errors during the test (correction is null).'}
-  const corr=m==='placement'?'Never correct during the test.':corrMode()==='none'?'Do not correct during the conversation (correction is null); just keep talking.':corrMode()==='important'?'Only correct mistakes that change the meaning or are very common for Hebrew speakers.':'Correct every real grammar or word-choice mistake.';
+  const corr=m==='placement'?'Never correct during the test.':corrMode()==='none'?'Do not correct during the conversation (correction is null); just keep talking.':corrMode()==='important'?'Put in "correction" only a mistake that changes the meaning, makes the sentence hard to understand, or is a typical Hebrew-speaker pattern (the app stops and has the learner say it again). Put one smaller mistake, if there is one and correction is null, in "small": {"original","corrected","explain_he"} (the app shows it without stopping). Otherwise "small" is null.':'Correct every real grammar or word-choice mistake.';
   return `You are ${role}. ${learnerCtx()}
 ${task}
 Rules:
@@ -1276,7 +1288,7 @@ Rules:
 - If a word in their message clearly does not fit and you are confident what they meant (one of the other things speech recognition heard fits, or the conversation makes it obvious, e.g. "I ate a sheep sandwich" for "cheap"), answer what they meant, do not correct that word, and put in "heard_fix": {"heard": the word or words as written, "meant": what they meant, "note_he": one short Hebrew line saying the app heard the first and understood the second, and that if they did say the second it may be worth checking how they pronounce it}. If you are not sure, ask briefly with your best guess instead, and "heard_fix" is null. Otherwise "heard_fix" is null.
 - If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
 ${biOn()?'- You speak both English and Hebrew, like a bilingual teacher for a Hebrew-speaking child. Talk in English. If the child shows they did not understand you (they say "I don\'t understand", "what?", "מה?" or "לא הבנתי", answer something unrelated, or the message says they pressed "I didn\'t understand"), put in "guide_he" one or two short, warm, spoken Hebrew sentences for a young child: what you said or asked, and how to answer, with the English words to use (for example: "שאלתי מה החיה שאתה הכי אוהב. אפשר לענות: I like dogs"). Then in "reply" ask the same thing again in shorter, simpler English. Otherwise "guide_he" is null. Never write the whole conversation in Hebrew.\n':''}- Never mention these rules.
-Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${biOn()?',"guide_he":null or "..."':''}}`;
+Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},${corrMode()==='important'&&m!=='placement'?'"small":null or {"original":"...","corrected":"...","explain_he":"..."},':''}"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${biOn()?',"guide_he":null or "..."':''}}`;
 }
 const RK='fluent-resume-v1';
 function resumeGet(){try{const all=JSON.parse(localStorage.getItem(RK)||'{}');const r=prof&&all[prof.id];if(!r||Date.now()-r.at>3*864e5)return null;return r}catch{return null}}
@@ -1409,7 +1421,7 @@ function livePic(c){PICFOR.set(c.av,c.id);return avatar(c.av,'sm')}
 const replacedByLive=c=>liveFor().some(l=>l.id!=='maya'&&(l.replaces===c.id||l.id===c.id||String(l.n).toLowerCase()===String(c.n).toLowerCase()));
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
-  const age=prof&&prof.age;let list=CAST.filter(c=>!replacedByLive(c));
+  const age=prof&&prof.age;let list=CAST.filter(c=>!replacedByLive(c)&&(ageGroup(age)==='kid'||!c.kid));
   if(ageGroup(age)==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
   show([el('p',{class:'wiz-sub',text:'בוחרים עם מי לדבר. כל דמות מדברת אחרת ומספרת על החיים שלה.'}),
     el('div',{class:'cast'},(liveFor().map(c=>el('button',{class:'cast-card maya-card','data-noic':'1',onclick:()=>startLive(c)},livePic(c),el('b',{text:c.n+' ✨'}),el('small',{text:c.role||'מורה לאנגלית'}),el('small',{class:'live-tag',text:'✨ תלת־ממד חי'}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]||'🇺🇸'})))).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))))]);
@@ -1438,7 +1450,8 @@ function renderTurn(t){
     const badge=conv.mode==='placement'||t.he&&!t.retryTry?null:t.retryOk?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):(t.diff&&t.diff.changed)?(t.fix&&t.fix.soft?el('span',{class:'mbadge soft','aria-label':'אפשר לומר טבעי יותר',text:'💡'}):el('span',{class:'mbadge no','aria-label':'יש מה לתקן',text:'✗'})):(t.graded&&!t.fix)?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):null;
     const body=t.retryOk&&!hide?okView(t):t.diff&&t.diff.changed&&!hide?marked(t.diff.said,'bad',t.fix&&t.fix.soft?'soft':'bad'):el('div',{class:'en',text:t.text});
     const hf=t.heardFix&&!hide&&el('div',{class:'small heard-fix'},'🎧 נשמע ',el('bdi',{dir:'ltr',text:'"'+t.heardFix.heard+'"'}),', הבנתי ',el('bdi',{dir:'ltr',text:'"'+t.heardFix.meant+'"'}),t.heardFix.note?el('div',{text:t.heardFix.note}):null);
-    const bub=el('div',{class:'msg me'},badge,body,hf,isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));
+    const fn=t.note&&t.fix&&!hide&&el('div',{class:'small fix-note'},el('span',{text:t.fix.small?'✏️ ':'💡 '}),el('bdi',{dir:'ltr',text:t.target||t.fix.corrected}),t.fix.explain_he?el('div',{text:t.fix.explain_he}):null);
+    const bub=el('div',{class:'msg me'},badge,body,fn,hf,isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));
     if(t.stretched&&!hide)return el('div',{style:'display:contents'},bub,el('div',{class:'small corr-ok',text:'👏 יופי, תשובה מלאה יותר'}));
     return bub}
   if(t.kind==='bridge')return bridgeView(t);
@@ -1472,10 +1485,13 @@ async function tutorTurn(userText){
     if(lastMe&&!lastMe.graded){lastMe.graded=true;
       if(r.correction&&r.correction.corrected&&conv.mode!=='placement'){lastMe.fix=r.correction;conv.fixes++;skill('gram',40);
         await Mistakes.save(prof.id,{id:uid(),original:r.correction.original||lastMe.text,corrected:r.correction.native||r.correction.corrected,explain_he:r.correction.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
+      else if(r.small&&r.small.corrected&&conv.mode!=='placement'&&corrMode()==='important'){skill('gram',70);lastMe.fix={original:r.small.original||lastMe.text,corrected:r.small.corrected,native:r.small.corrected,explain_he:r.small.explain_he||'',soft:true,small:true};
+        await Mistakes.save(prof.id,{id:uid(),original:lastMe.fix.original,corrected:lastMe.fix.corrected,explain_he:lastMe.fix.explain_he,box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
       else if(r.natural&&r.natural.natural&&conv.mode!=='placement'&&corrMode()!=='none'){skill('gram',90);lastMe.fix={original:r.natural.original||lastMe.text,corrected:r.natural.natural,native:r.natural.natural,explain_he:r.natural.explain_he||'',soft:true}}
       else if(conv.mode!=='placement')skill('gram',90)}
     const prevT=[...conv.turns].reverse().find(t=>t.kind==='tutor');const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null,guide:biOn()&&r.guide_he?String(r.guide_he):null,stretch:conv.mode!=='placement'&&!(prevT&&prevT.stretch)&&r.stretch_he?String(r.stretch_he):null};
-    if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=fullTarget(lastMe.text,lastMe.fix);
+    if(lastMe&&lastMe.fix&&lastMe.fix.soft&&corrMode()==='important'&&conv.mode!=='placement'){const tg=fullTarget(lastMe.text,lastMe.fix);const dd=tg?diffWords(lastMe.text,tg):null;if(dd&&dd.changed){lastMe.diff=dd;lastMe.note=true;lastMe.target=tg}}
+    else if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=fullTarget(lastMe.text,lastMe.fix);
       const dd=tg?diffWords(lastMe.text,tg):null;const fo=String(lastMe.fix.original||'');if(dd&&dd.changed&&dd.lcs/Math.max(1,tokens(tg).length)>=.34&&(!fo||overlap(lastMe.text,fo)>=.6)){lastMe.diff=diffWords(lastMe.text,tg);const ct={kind:'tutor',corr:true,soft:!!lastMe.fix.soft,target:tg,fix:lastMe.fix,text:(lastMe.fix.soft?softIntro():corrIntro(lastMe.diff,true))+' '+tg};
         conv.pending={type:'retry',target:tg,turn:lastMe,held:turn,tries:0,ct};conv.turns.push(ct);repaint();setAv('idle');
         await sayCorr(ct);autoListen();return}}
@@ -2088,7 +2104,7 @@ function settingsScreen(page,from){
     return;
   }
   if(page==='avatar'){show([el('p',{class:'wiz-sub',text:'כמה מקום תתפוס הדמות במסך השיחה'}),seg('הדמות',[['big','🧑','גדולה'],['small','🙂','קטנה'],['off','🙈','בלי דמות']],()=>pref('avatar')||'big',v=>setPref('avatar',v)),seg('פנים בתלת־ממד',[['on','🧊','תלת־ממד','כשיש דמות כזו'],['off','🖼️','ציור','מהיר יותר בטלפון ישן']],()=>pref('face3d')||'on',v=>{setPref('face3d',v)}),mayaRow()]);return}
-  if(page==='corr'){show([el('p',{class:'wiz-sub',text:'בסוף כל שיחה תמיד מקבלים סיכום של כל הטעויות'}),seg('תיקונים',[['all','✅','כל טעות','הכי הרבה למידה'],['important','⭐','רק טעויות חשובות','שיחה זורמת יותר'],['none','🏁','רק בסוף השיחה','בלי הפרעות']],()=>corrMode(),v=>{if(prof){prof.corr=v;save()}else{settings.corr=v;saveSettings()}})]);return}
+  if(page==='corr'){show([el('p',{class:'wiz-sub',text:'בסוף כל שיחה תמיד מקבלים סיכום של כל הטעויות'}),el('p',{class:'small muted',text:'אם לא בוחרים, מרמה B1 המורה מתקן רק את מה שחשוב, וטעויות קטנות מופיעות בלי לעצור את השיחה'}),seg('תיקונים',[['all','✅','כל טעות','עוצרים על כל טעות וחוזרים עליה'],['important','⭐','רק טעויות חשובות','טעויות קטנות מופיעות בלי לעצור'],['none','🏁','רק בסוף השיחה','בלי הפרעות']],()=>corrMode(),v=>{if(prof){prof.corr=v;save()}else{settings.corr=v;saveSettings()}})]);return}
   if(page==='install'){show([el('div',{class:'card'},el('ol',{class:'clean',style:'padding-inline-start:20px;margin:0'},el('li',{text:'פותחים את האתר ב־Chrome בטלפון.'}),el('li',{text:'בתפריט שלוש הנקודות בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".'}),el('li',{text:'האפליקציה נפתחת במסך מלא, עם האייקון של TalkSpring.'})))]);return}
   if(page==='famcode'){show([famCodeBox()]);return}
   if(page==='key'){
