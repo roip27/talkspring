@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.32.0';
+const VERSION='3.33.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -872,7 +872,7 @@ function nextUnit(){const lv=prof.level||'A1';const units=allUnits();const start
 
 /* ================= shell ================= */
 function shell({title='TalkSpring',back=null,mode='tabs'}={}){
-  document.body.classList.remove('wiz-on');voiceProf=null;f3Off();document.body.classList.remove('vc-on');
+  camStop();document.body.classList.remove('wiz-on');voiceProf=null;f3Off();document.body.classList.remove('vc-on');
   $('title').textContent=title;backTo=back;
   $('backBtn').classList.toggle('hidden',!back);
   const w=$('whoBtn');w.classList.toggle('hidden',!prof||mode!=='tabs');
@@ -1317,6 +1317,14 @@ function renderConv(){
   repaint();
 }
 
+/* the learner's own camera beside the teacher: off by default, only shown on this screen, never recorded or sent */
+let camStream=null;
+function camStop(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}const v=document.getElementById('vcCam');if(v){v.srcObject=null;v.closest('.vc-cam').classList.add('hidden')}const b=document.getElementById('vcCamBtn');if(b)b.classList.remove('on')}
+async function camStart(){const box=document.querySelector('.vc-cam'),v=document.getElementById('vcCam'),b=document.getElementById('vcCamBtn');if(!box||!v)return;
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){toast('המצלמה לא זמינה בדפדפן הזה');return}
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false})}catch(e){toast('אין הרשאה למצלמה. אפשר לאשר אותה בהגדרות הדפדפן');if(conv)conv.camOn=false;return}
+  if(!document.body.contains(v)){camStop();return}v.srcObject=camStream;box.classList.remove('hidden');b&&b.classList.add('on');try{await v.play()}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&camStream){camStop();if(conv)conv.camOn=false}});
 function renderVideo(){
   const ch=faceOf();
   shell({title:conv.mode==='video'?ch.n:conv.title,back:()=>{stopSay();cancelListening&&listening&&cancelListening();if(conv.turns.some(t=>t.kind==='me'))endConv();else if(conv.mode==='lesson')goTab('path');else goTab('practice')},mode:'none'});
@@ -1328,16 +1336,18 @@ function renderVideo(){
   const typeBtn=el('button',{class:'vc-btn','data-noic':'1','aria-label':'לכתוב במקום לדבר',onclick:()=>{$('composer').classList.toggle('hidden');$('typeBox').focus()}},icon('keyb'),el('small',{text:'כתיבה'}));
   const heBtn=el('button',{class:'vc-btn'+(conv.showHe?' on':''),'data-noic':'1','aria-label':'תרגום לעברית',onclick:e=>{conv.showHe=!conv.showHe;subHe.classList.toggle('hidden',!conv.showHe);e.currentTarget.classList.toggle('on',conv.showHe)}},icon('translate'),el('small',{text:'תרגום'}));
   const end=el('button',{class:'vc-btn vc-end','data-noic':'1','aria-label':'סיום השיחה',onclick:()=>{stopSay();endConv()}},icon('phone'),el('small',{text:'סיום'}));
+  const cam=conv.mode==='video'&&el('button',{class:'vc-btn',id:'vcCamBtn','data-noic':'1','aria-label':'המצלמה שלי, לראות את עצמי ליד המורה',onclick:()=>{if(camStream){conv.camOn=false;camStop()}else{conv.camOn=true;camStart()}}},el('span',{class:'kbig',style:'font-size:20px;line-height:1',text:'📷'}),el('small',{text:'אני'}));
   const again=el('button',{class:'vc-btn','data-noic':'1','aria-label':'להשמיע שוב',onclick:()=>{const t=[...conv.turns].reverse().find(x=>x.kind==='tutor');if(t)say(t.text)}},icon('repeat'),el('small',{text:'שוב'}));
   show([el('div',{class:'vcall'},
-    el('div',{class:'vc-stage'},el('div',{class:'vc-face',id:'vcFace'},stageAv),el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+(ACC_HE[ch.acc]||'אמריקאי')})),stageState),
+    el('div',{class:'vc-stage'},el('div',{class:'vc-face',id:'vcFace'},stageAv,conv.mode==='video'&&el('div',{class:'vc-cam hidden'},el('video',{id:'vcCam',muted:true,playsinline:true,autoplay:true,'aria-label':'המצלמה שלי'}),el('small',{text:'רק אצלך במכשיר'}))),el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+(ACC_HE[ch.acc]||'אמריקאי')})),stageState),
     (conv.mode==='chat'||conv.mode==='call')&&el('button',{class:'ghost small','data-noic':'1',onclick:tutorSheet},'🔁 החלפת מורה'),
     conv.mode!=='video'&&el('button',{class:'ghost small vc-view','data-noic':'1',onclick:()=>{setPref('view','chat');renderConv()}},icon('chat'),' לעבור לתצוגת צ׳אט'),
     el('div',{class:'vc-subs'},subEn,subHe,mine,el('div',{id:'vcFix'})),
-    el('div',{class:'vc-bar'},end,heBtn,mic,again,biOn()?el('button',{class:'vc-btn','data-noic':'1','aria-label':'לא הבנתי',onclick:notUnderstood},el('span',{class:'kbig',style:'font-size:20px;line-height:1',text:'🤔'}),el('small',{text:'לא הבנתי'})):typeBtn,biOn()&&typeBtn),
+    el('div',{class:'vc-bar'},end,heBtn,mic,again,cam||null,biOn()?el('button',{class:'vc-btn','data-noic':'1','aria-label':'לא הבנתי',onclick:notUnderstood},el('span',{class:'kbig',style:'font-size:20px;line-height:1',text:'🤔'}),el('small',{text:'לא הבנתי'})):typeBtn,biOn()&&typeBtn),
     el('details',{class:'vc-log'},el('summary',{text:'כל השיחה בכתב'}),el('div',{class:'chat',id:'chat'})))]);
   $('endBtn').textContent='סיום וסיכום';
   mountFace3d(ch,$('vcFace'));
+  if(conv.camOn)camStart();
   repaint();
 }
 function updateVideo(){
@@ -1657,7 +1667,7 @@ Answer ONLY with JSON: {"level":"A1|A2|B1|B2|C1|C2","skills":{"pron":0-100,"flu"
     conv=null;
   }catch(e){shell({title:'מבחן רמה',back:()=>goTab('today'),mode:'none'});show([el('div',{class:'card'},el('p',{class:'err',text:errText(e)}),el('button',{class:'primary',onclick:finishPlacement},'לנסות שוב'))])}
 }
-async function endConv(){
+async function endConv(){camStop();
   if(!conv)return;if(conv.mode!=='placement'||conv.qcount>=3)resumeSet(null);
   if(conv.mode==='placement'){if(conv.qcount<3){toast('כדאי לענות לפחות על שלוש שאלות כדי לקבל רמה.');return}return finishPlacement()}
   stopSay();
