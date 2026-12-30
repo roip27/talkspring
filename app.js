@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.34.0';
+const VERSION='3.35.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1326,6 +1326,7 @@ function renderConv(){
   if(conv.mode==='call')top.push(el('div',{class:'banner'},el('span',{class:'small',text:conv.showText?'הטקסט מוצג':'שיחה קולית בלבד. לוחצים על המיקרופון ומדברים.'}),el('button',{class:'outline',style:'min-height:40px',onclick:()=>{conv.showText=!conv.showText;renderConv()}},conv.showText?'להסתיר טקסט':'להציג טקסט')));
   show([stage,...top,list]);
   $('endBtn').textContent=conv.mode==='placement'?'סיום המבחן':conv.mode==='lesson'?'סיום השיעור':'סיום וסיכום';
+  $('stuckBtn').classList.toggle('hidden',!stuckOn());$('stuckBtn').classList.remove('glow');
   repaint();
 }
 
@@ -1355,7 +1356,7 @@ function renderVideo(){
     (conv.mode==='chat'||conv.mode==='call')&&el('button',{class:'ghost small','data-noic':'1',onclick:tutorSheet},'🔁 החלפת מורה'),
     conv.mode!=='video'&&el('button',{class:'ghost small vc-view','data-noic':'1',onclick:()=>{setPref('view','chat');renderConv()}},icon('chat'),' לעבור לתצוגת צ׳אט'),
     el('div',{class:'vc-subs'},subEn,subHe,mine,el('div',{id:'vcFix'})),
-    el('div',{class:'vc-bar'},end,heBtn,mic,again,cam||null,biOn()?el('button',{class:'vc-btn','data-noic':'1','aria-label':'לא הבנתי',onclick:notUnderstood},el('span',{class:'kbig',style:'font-size:20px;line-height:1',text:'🤔'}),el('small',{text:'לא הבנתי'})):typeBtn,biOn()&&typeBtn),
+    el('div',{class:'vc-bar'},end,heBtn,mic,again,cam||null,biOn()?el('button',{class:'vc-btn','data-noic':'1','aria-label':'לא הבנתי',onclick:notUnderstood},el('span',{class:'kbig',style:'font-size:20px;line-height:1',text:'🤔'}),el('small',{text:'לא הבנתי'})):el('button',{class:'vc-btn stuck-btn','data-noic':'1','aria-label':'נתקעתי, לקבל עזרה',onclick:stuckHelp},el('span',{class:'kbig',style:'font-size:20px;line-height:1',text:'💡'}),el('small',{text:'נתקעתי'})),typeBtn),
     el('details',{class:'vc-log'},el('summary',{text:'כל השיחה בכתב'}),el('div',{class:'chat',id:'chat'})))]);
   $('endBtn').textContent='סיום וסיכום';
   mountFace3d(ch,$('vcFace'));
@@ -1370,8 +1371,10 @@ function updateVideo(){
   $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
   if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;const soft=lastM.fix&&lastM.fix.soft;$('vcMe').replaceChildren(lastM.retryOk||(lastM.graded&&!lastM.fix&&!lastM.he&&conv.mode!=='placement')?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge '+(soft?'soft':'no'),text:soft?'💡':'✗'}):'',el('span',{text:'את/ה: '}),lastM.retryOk?okView(lastM,true):d?marked(d.said,'bad',soft?'soft':'bad',true):el('bdi',{text:lastM.text}),
     lastM.heardFix?el('div',{class:'small heard-fix'},'🎧 נשמע ',el('bdi',{dir:'ltr',text:'"'+lastM.heardFix.heard+'"'}),', הבנתי ',el('bdi',{dir:'ltr',text:'"'+lastM.heardFix.meant+'"'})):'',
+    lastM.note&&lastM.fix?el('div',{class:'small fix-note'},el('span',{text:lastM.fix.small?'✏️ ':'💡 '}),el('bdi',{dir:'ltr',text:lastM.target||lastM.fix.corrected}),lastM.fix.explain_he?el('div',{text:lastM.fix.explain_he}):null):'',
     !lastM.he&&!lastM.retryOk&&!lastM.retryTry&&conv.mode!=='placement'&&!typing?el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>{stopSay();if(listening)cancelListening();editMine(lastM,$('vcMe'))}},'✏️ לא מה שאמרתי?'):'')}
   const fx=$('vcFix');fx.replaceChildren();
+  const stk=conv.turns[conv.turns.length-1];if(stk&&stk.kind==='stuck'&&!typing){fx.append(stuckView(stk));return}
   if(lastT&&lastT.guide&&!typing)fx.append(el('div',{class:'fix vc-fix guide-he',dir:'rtl'},el('b',{text:'🇮🇱 '}),el('span',{text:lastT.guide})));
   const br=[...conv.turns].reverse().find(t=>t.kind==='bridge');if(br&&br.state!=='ok'&&br.state!=='moved'&&!typing){fx.append(bridgeView(br));return}
   if(err)fx.append(el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:err.text}),err.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==err);err.retry()}},'לנסות שוב')));
@@ -1455,6 +1458,7 @@ function renderTurn(t){
     if(t.stretched&&!hide)return el('div',{style:'display:contents'},bub,el('div',{class:'small corr-ok',text:'👏 יופי, תשובה מלאה יותר'}));
     return bub}
   if(t.kind==='bridge')return bridgeView(t);
+  if(t.kind==='stuck')return faceOn()?null:stuckView(t);
   if(t.kind==='typing')return el('div',{class:'msg tutor'},typingDots());
   if(t.kind==='error')return el('div',{class:'card'},el('p',{class:'err',style:'margin:0 0 8px',text:t.text}),t.retry&&el('button',{class:'primary',onclick:()=>{conv.turns=conv.turns.filter(x=>x!==t);t.retry()}},'לנסות שוב'));
   return null;
@@ -1499,7 +1503,7 @@ async function tutorTurn(userText){
     if(conv.mode==='placement')conv.qcount++;
     if(turn.guide){setAv('speaking');const fl=on=>{try{myLive&&MY&&MY.flap&&MY.flap(on)}catch(e){}};if(!(myLive&&MY&&await geminiSayHe(turn.guide))){fl(true);try{await sayHe(turn.guide)}finally{fl(false)}}setAv('idle')}
     await say(turn.text);
-    if(conv&&(conv.mode==='call'||conv.mode==='video')&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}
+    if(conv&&(conv.mode==='call'||conv.mode==='video')&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t);else if(t==='')silenceNudge()})}
   }catch(e){conv.turns=conv.turns.filter(t=>t!==typing);setAv('idle');conv.turns.push({kind:'error',text:errText(e),retry:()=>tutorTurn(userText)});repaint()}
 }
 
@@ -1581,7 +1585,7 @@ function retryNote(t){const on=conv.pending&&conv.pending.type==='retry'&&conv.p
   if(t.retryMiss)return el('div',{class:'small muted',style:'align-self:flex-end',text:t.fix&&t.fix.soft?'ממשיכים בשיחה':'המשפט נשמר לחזרה בהמשך'});
   return on?el('div',{class:'retry-ask'},el('span',{text:'🎤 עכשיו אמרו את המשפט הנכון'}),el('button',{class:'ghost small','data-noic':'1',onclick:skipRetry},'להמשיך בלי')):null}
 function skipBridge(b){conv.pending=null;b.state='moved';repaint();conv.turns.push({kind:'me',text:b.en,graded:true});tutorTurn(b.en)}
-function autoListen(){if(conv&&(conv.mode==='call'||conv.mode==='video'||faceOn())&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}}
+function autoListen(){if(conv&&(conv.mode==='call'||conv.mode==='video'||faceOn())&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t);else if(t==='')silenceNudge()})}}
 function bridgeView(b){
   const st={wait:'עכשיו נסו לומר את זה באנגלית 🎤',again:'עניתם שוב בעברית. נסו באנגלית, המשפט כאן למטה',close:'כמעט! הקשיבו ונסו שוב',ok:'מצוין! אמרתם את זה באנגלית 🎉',moved:'ממשיכים. המשפט נשמר לחזרה'}[b.state];
   return el('div',{class:'bridge'+(b.state==='ok'?' ok':'')},
@@ -1630,6 +1634,36 @@ function levelChart(){
   const f=mk('text',{x:pad,y:Hh-2,class:'llab'});f.textContent=ks[0].slice(5).split('-').reverse().join('.');const g=mk('text',{x:W-40,y:Hh-2,class:'llab'});g.textContent=ks[ks.length-1].slice(5).split('-').reverse().join('.');
   return svg;
 }
+/* "I'm stuck": each press gives a bit more: a Hebrew hint, then the start of a sentence, then two answers to say aloud */
+const stuckOn=()=>conv&&!biOn()&&!['placement'].includes(conv.mode);
+async function stuckHelp(){if(!stuckOn()||conv.turns.some(t=>t.kind==='typing'))return;stopSay();cancelListening&&listening&&cancelListening();
+  const lt=lastTutorLine();if(!lt)return;let S=conv.turns.find(t=>t.kind==='stuck');
+  if(!S||S.line!==lt){conv.turns=conv.turns.filter(t=>t.kind!=='stuck');S={kind:'stuck',line:lt,lvl:0,data:null};conv.turns.push(S)}
+  S.lvl=Math.min(3,S.lvl+1);
+  if(!S.data){S.loading=true;repaint();
+    const ctx=conv.turns.filter(t=>t.kind==='tutor'||t.kind==='me').slice(-6).map(t=>(t.kind==='me'?'Learner: ':'Tutor: ')+t.text).join('\n');
+    try{let r=await ask(`A native Hebrew speaker (English level ${prof.level||'A2'}, goal: ${GOALS[prof.goal||'daily']}) is practising spoken English and is stuck: they don't know what to answer.\nConversation so far:\n${ctx}\nAnswer ONLY with JSON: {"hint_he":"one short, kind Hebrew sentence: what the tutor asked and what kind of answer fits, without giving a full English answer","starter":"the first 3 to 6 words of a natural English answer, ending with ...","options":["a short natural first-person English answer at ${prof.level||'A2'} level","a different short answer"]}`);
+      if(typeof r==='string')r=parseJSON(r);S.data={hint_he:String(r.hint_he||''),starter:String(r.starter||''),options:(r.options||[]).map(String).filter(Boolean).slice(0,2)}}
+    catch(e){S.loading=false;S.err=errText(e);repaint();return}S.loading=false}
+  repaint();const d=S.data;
+  if(S.lvl===1&&d.hint_he)await sayHe(d.hint_he);else if(S.lvl===2&&d.starter)await say(d.starter);else if(S.lvl===3)for(const o of d.options){await say(o);await new Promise(r=>setTimeout(r,300))}}
+function stuckView(S){
+  if(S.loading)return el('div',{class:'fix stuck'},typingDots());
+  if(S.err)return el('div',{class:'fix stuck'},el('p',{class:'err',text:S.err}));
+  const d=S.data||{};
+  const pick=async o=>{if(!canListen()){sendText(o);return}await say(o);const p=listen(t=>{const b=$('typeBox');if(b)b.value=t});if(p)p.then(t=>{if(t)sendText(t)})};
+  return el('div',{class:'fix stuck'},el('b',{text:'💡 עזרה'}),
+    d.hint_he&&el('div',{class:'small',text:d.hint_he}),
+    S.lvl>=2&&d.starter&&el('div',{class:'stuck-start'},el('span',{class:'small',text:'אפשר להתחיל כך: '}),el('bdi',{dir:'ltr',text:d.starter}),el('button',{class:'ghost small','aria-label':'להשמיע',onclick:()=>say(d.starter)},'🔊')),
+    S.lvl>=3&&el('div',{class:'stuck-opts'},el('div',{class:'small',text:'בוחרים תשובה ואומרים אותה בקול:'}),d.options.map(o=>el('button',{class:'outline stuck-opt',dir:'ltr',onclick:()=>pick(o)},o))),
+    S.lvl<3&&el('button',{class:'ghost small',onclick:stuckHelp},'עוד עזרה'))}
+/* a long silence in hands-free talk: a gentle line, and the help button lights up */
+async function silenceNudge(){if(!conv||!stuckOn()||conv.nudged||conv.pending||conv.turns.some(t=>t.kind==='typing'))return false;conv.nudged=true;
+  try{$('toast').classList.add('hidden')}catch{}
+  const line=['Take your time.','No rush, take your time.','Take your time. I\'m listening.'][Math.floor(Math.random()*3)];
+  document.querySelectorAll('.stuck-btn').forEach(b=>b.classList.add('glow'));
+  await say(line);await sayHe('אם צריך, אפשר ללחוץ על "נתקעתי" ולקבל רמז');
+  if(conv&&conv.handsFree&&canListen()&&!listening){const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t)})}return true}
 async function notUnderstood(){if(!conv||conv.turns.some(t=>t.kind==='typing'))return;stopSay();cancelListening&&listening&&cancelListening();
   conv.turns.push({kind:'me',text:'🤔 לא הבנתי',graded:true,he:true});repaint();
   await tutorTurn('[The child pressed the button "I didn\'t understand". Explain in Hebrew in "guide_he" what you said or asked and how to answer, then ask it again in simpler English in "reply".]')}
@@ -1639,6 +1673,7 @@ async function sendText(text){
   $('typeBox').value='';
   if(conv.pending&&await checkPending(text))return;
   if(conv.mode!=='placement'&&heRatio(text)>=.25){conv.turns.push({kind:'me',text,graded:true,he:true});repaint();return startBridge(text)}
+  conv.turns=conv.turns.filter(t=>t.kind!=='stuck');conv.nudged=false;
   const ltS=[...conv.turns].reverse().find(t=>t.kind==='tutor');conv.turns.push({kind:'me',text,stretched:!!(ltS&&ltS.stretch&&tokens(text).length>=5)});repaint();
   conv.myTurns++;addXP(3);
   const n=tokens(text).length;if(ltS&&ltS.stretch&&n>=5)addXP(2);skill('flu',n>=12?92:n>=8?75:n>=5?55:n>=3?38:22);
@@ -2131,7 +2166,7 @@ $('sendBtn').addEventListener('click',()=>sendText($('typeBox').value));
 $('typeBox').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendText($('typeBox').value)}});
 $('micBtn').addEventListener('click',()=>{const p=listen(t=>{$('typeBox').value=t});if(p)p.then(t=>{if(t)sendText(t);else if(t==='')$('typeBox').value=''})});
 $('endBtn').addEventListener('click',endConv);
-$('heHelpBtn').addEventListener('click',heHelp);
+$('heHelpBtn').addEventListener('click',heHelp);$('stuckBtn').addEventListener('click',stuckHelp);
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 
 /* ================= Chrome app: offline + updates ================= */

@@ -6,9 +6,9 @@
 <title>TalkSpring · אנגלית מדוברת</title>
 <meta name="claude:search" content="אפליקציה משפחתית ללימוד אנגלית מדוברת מעברית: מסלול של 40 יחידות לפי רמות CEFR, שיעורים בחמישה שלבים, שיחה קולית עם דמות מונפשת, מעבדת הגייה, מחברת טעויות, כרטיסיות עם חזרה מרווחת ומדדי מיומנות. מסך נקי ומודרני עם סרגל לשוניות, בדומה לאפליקציות מורה AI לשפות.">
 <meta name="theme-color" content="#f6f4ff">
-<link rel="manifest" href="manifest3.webmanifest?v=3.34.0">
-<link rel="icon" href="icon4-192.png?v=3.34.0">
-<link rel="apple-touch-icon" href="apple-touch-icon4.png?v=3.34.0">
+<link rel="manifest" href="manifest3.webmanifest?v=3.35.0">
+<link rel="icon" href="icon4-192.png?v=3.35.0">
+<link rel="apple-touch-icon" href="apple-touch-icon4.png?v=3.35.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -133,7 +133,7 @@ h3{font-size:18px;margin:24px 0 10px;font-weight:700}
 .composer{position:fixed;inset-inline:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .composer .row1{max-width:860px;margin:0 auto;display:flex;gap:8px;align-items:center}
 .composer input{direction:ltr;text-align:left;border-radius:999px;min-height:52px}
-.composer .row2{max-width:860px;margin:6px auto 0;display:flex;gap:8px;justify-content:space-between;align-items:center}
+.composer .row2{max-width:860px;margin:6px auto 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
 .composer .row2 button{min-height:40px;font-size:14px;padding:6px 12px;border-radius:999px}
 .mic{width:56px;height:56px;border-radius:50%;padding:0;background:var(--accent);color:#fff;flex:none;position:relative}
 .mic svg.i{width:26px;height:26px}
@@ -348,6 +348,8 @@ body.vc-on main{padding-top:8px}
 .vc-face.loading3d::after{content:'טוען פנים בתלת־ממד…';position:absolute;bottom:-6px;font-size:12px;color:var(--muted);background:var(--surface);padding:2px 10px;border-radius:99px;box-shadow:var(--shadow)}.vc-face.loading3d[data-load]::after{content:attr(data-load)}
 .tlist{display:flex;flex-direction:column;gap:10px}
 .tmore{margin-top:12px}.tmore>summary{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:var(--r2);background:var(--surface2);font-weight:700;cursor:pointer;margin-bottom:10px}
+.stuck{border:2px dashed #f59e0b;background:#fffbeb;display:flex;flex-direction:column;gap:6px;text-align:start}.stuck-start bdi{font-weight:700}.stuck-opts{display:flex;flex-direction:column;gap:6px}.stuck-opt{text-align:left;min-height:48px}
+.stuck-btn.glow{outline:3px solid #f59e0b;animation:kpop .6s 2}
 .fix-note{margin-top:6px;padding:6px 8px;border-radius:10px;background:rgb(255 255 255/.55)}.fix-note bdi{font-weight:600}
 .tcard{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border:2px solid var(--line);border-radius:22px;box-shadow:var(--shadow);cursor:pointer;text-align:start}
 .tcard.on{border-color:var(--primary);background:var(--primary-soft)}
@@ -527,6 +529,7 @@ a.kcal{display:inline-flex;align-items:center;justify-content:center;min-height:
     <button class="send" id="sendBtn" aria-label="שליחה"><svg class="i" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
   </div>
   <div class="row2">
+    <button class="outline stuck-btn" id="stuckBtn" aria-label="נתקעתי, לקבל עזרה">💡 נתקעתי</button>
     <button class="outline" id="heHelpBtn">איך אומרים באנגלית?</button>
     <button class="outline" id="endBtn">סיום וסיכום</button>
   </div>
@@ -541,8 +544,8 @@ a.kcal{display:inline-flex;align-items:center;justify-content:center;min-height:
 </div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="curriculum.js?v=3.34.0"></script>
-<script src="kids.js?v=3.34.0"></script>
-<script src="app.js?v=3.34.0"></script>
+<script src="curriculum.js?v=3.35.0"></script>
+<script src="kids.js?v=3.35.0"></script>
+<script src="app.js?v=3.35.0"></script>
 </body>
 </html>
