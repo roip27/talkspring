@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.30.0';
+const VERSION='3.31.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -2458,6 +2458,8 @@ function kidsPath(){
   const k=kidData(),nx=kidNext();
   const P=phData();const phN=Object.keys(P.done).length;
   const out=[el('button',{class:'kworld ph-entry',onclick:()=>phPath()},el('span',{class:'kw-e',text:'🔤'}),el('b',{style:'flex:1',text:'אותיות וצלילים'}),el('small',{text:phN?phN+'/'+window.PH_UNITS.length:'חדש'})),rgOn()&&el('button',{class:'kworld ph-entry rg-entry',onclick:()=>rgPath()},el('span',{class:'kw-e',text:'📖'}),el('b',{style:'flex:1',text:grOn()?'קוראים ומדקדקים':'קוראים ומבינים'}),el('small',{text:(()=>{const n=Object.keys(rgData().done).length,t=window.RD_UNITS.length+(grOn()?window.GR_UNITS.length:0);return n?n+'/'+t:'חדש'})()})),el('div',{class:'kstage'},el('span',{class:'kbig',text:['','🌱','🌿','🌳','🚀'][k.stage]}),el('div',{style:'flex:1'},el('b',{text:'שלב '+k.stage+' מתוך 4: '+KID_STAGE_HE[k.stage]}),el('div',{class:'small muted',text:KID_STAGE_SUB[k.stage]})),el('button',{class:'outline',style:'min-height:44px','aria-label':'שלבים ומדבקות',onclick:()=>kidAlbum()},'🏅 '+k.stickers.length))];
+  const bag=(k.bag||[]).map(id=>(window.KIDS_STORY||{})[id]).filter(Boolean);
+  out.push(el('div',{class:'kstory kbag','aria-label':'התרמיל של קיקו: '+bag.length+' דברים'},el('span',{class:'kbig',text:bag.length?'🦘🐶':'🦘'}),el('div',{style:'flex:1'},el('b',{text:'התרמיל של קיקו'}),el('div',{class:'kbag-row',text:bag.length?bag.map(x=>x.pic).join(' '):'מסיימים עולם, וקיקו מקבל משהו לתרמיל'}))));
   for(const W of window.KIDS_WORLDS){
     const ls=KID_LESSONS.filter(l=>l.w===W);
     out.push(el('div',{class:'kworld'},el('span',{class:'kw-e',text:W.e}),el('b',{style:'flex:1',text:W.he}),
@@ -2505,15 +2507,18 @@ function kidAlbum(){
 }
 
 /* ============ lesson ============ */
+/* Kiko and Rex: the friends who travel through every world */
+function kidStoryOf(W,speak){const S=(window.KIDS_STORY||{})[W.id];if(!S)return null;const k=kidData();const rex=W.id!=='pets'&&(k.bag||[]).includes('pets');return {...S,who:rex?'🦘🐶':'🦘',speak}}
 /* the opening of a lesson: Hello with the child's name, a line on last time and what we learn today */
-function kidOpening({today,onGo,he}){const k=kidData();const last=(k.reports||[]).slice(-1)[0];const nm=prof.name||'';
+function kidOpening({today,onGo,he,story}){const k=kidData();const last=(k.reports||[]).slice(-1)[0];const nm=prof.name||'';
   const lastHe=last?'בפעם הקודמת: '+last.title+'.':'זה השיעור הראשון שלנו!';const todayHe='היום: '+today+'.';let answered=false;
   const fb=el('div',{class:'kfb','aria-live':'polite'});
-  const after=async()=>{if(answered)return;answered=true;await say('Great!');await sayHe(lastHe+' '+todayHe)};
+  const tell=async()=>{if(story&&story.speak){await say(story.en);if(noRead())await sayHe(story.he)}};
+  const after=async()=>{if(answered)return;answered=true;await say('Great!');await sayHe(lastHe+' '+todayHe);await tell()};
   const mic=el('button',{class:'mic big-mic kmic','aria-label':'לענות למורה',onclick:()=>{if(!canListen()){after();return}const p=listen();if(p)p.then(t=>{if(t)after();else{fb.replaceChildren(el('b',{dir:'ltr',text:'I am good!'}));say('I am good! Can you say it?')}})}},icon('mic'));
-  const card=el('div',{class:'kcard'},avatar(TUTOR.av,'sm'),el('b',{class:'kq',dir:'ltr',text:'Hello '+nm+'! How are you?'}),el('p',{class:'small',text:lastHe}),el('p',{class:'small',text:todayHe}),he&&el('p',{class:'small muted',text:he}));
+  const card=el('div',{class:'kcard'},avatar(TUTOR.av,'sm'),el('b',{class:'kq',dir:'ltr',text:'Hello '+nm+'! How are you?'}),el('p',{class:'small',text:lastHe}),el('p',{class:'small',text:todayHe}),he&&el('p',{class:'small muted',text:he}),story&&el('div',{class:'kstory'},el('span',{class:'kbig',text:story.who}),el('div',{},el('b',{dir:'ltr',text:story.en}),el('div',{class:'small muted',text:story.he}))));
   show([card,el('div',{class:'row center'},mic),fb,el('div',{class:'footer'},el('div',{},el('button',{class:'primary block kgo',onclick:()=>{stopSay();onGo()}},'מתחילים ←')))]);
-  (async()=>{await say('Hello '+nm+'! How are you?');setTimeout(()=>{if(!answered&&card.isConnected){answered=true;sayHe(lastHe+' '+todayHe)}},9000)})()}
+  (async()=>{await say('Hello '+nm+'! How are you?');setTimeout(()=>{if(!answered&&card.isConnected){answered=true;sayHe(lastHe+' '+todayHe).then(tell)}},9000)})()}
 function kidLesson(l){
   stopSay();sessionStart=sessionStart||Date.now();const k=kidData();
   const nw=(k.stage===1?l.words.slice(0,3):l.words).map(x=>wobj(x,l.w));
@@ -2521,7 +2526,7 @@ function kidLesson(l){
   const L={l,W:l.w,stage:k.stage,nw,review:shuffle(due).slice(0,2),first:0,total:0,wrongRun:0,rightRun:0,said:0,si:0,ii:0};
   L.askList=shuffle(nw.filter(o=>kidAsk(o))).slice(0,2);L.hard=new Set();L.answers=[];
   L.opened=false;L.steps=[...(L.review.length?['review']:[]),'meet','tap',...(L.askList.length&&L.stage<4?['ask']:[]),...(L.W.act?['move']:[]),'say',...(L.stage<=2?['chant']:[]),L.stage>=2?'find':'check'];
-  shell({title:L.W.he,back:()=>{stopSay();goTab('path')},mode:'none'});kidOpening({today:L.W.he+' '+L.W.e,onGo:()=>kidStep(L)});
+  shell({title:L.W.he,back:()=>{stopSay();goTab('path')},mode:'none'});kidOpening({today:L.W.he+' '+L.W.e,story:kidStoryOf(L.W,l.k===0),onGo:()=>kidStep(L)});
 }
 const KSTEP={flash:['⚡','זיכרון מהיר','מסתכלים על שלוש תמונות. מה נעלם?'],find:['🔍','מוצאים בתמונה','מקשיבים ומוצאים בתמונה הגדולה'],talk:['💬','בואו נדבר','בואו נדבר על מה שלמדנו!'],why:['🤔','איך הוא מרגיש? ולמה?','מסתכלים על הילד בתמונה ועונים על המורה'],pairs:['🃏','משחק זוגות','הופכים שני קלפים ומחפשים תמונה ומילה שמתאימות'],ask:['💬','שאלה עליך','המורה שואלת עליך. עונים כן או לא, ואז אומרים את כל המשפט'],review:['🔁','חוזרים על מה שלמדנו','בואו נזכר במילים מהפעם הקודמת'],meet:['👋','מילים חדשות','מקשיבים לכל מילה ואומרים אותה'],tap:['👆','מקשיבים ומצביעים','לוחצים על התמונה הנכונה'],move:['🤸','זזים עם המורה','עושים מה שהמורה אומר'],say:['🎤','אומרים באנגלית','אומרים באנגלית למיקרופון'],chant:['🎵','שיר קטן','מקשיבים ושרים יחד'],check:['🏁','בדיקה קטנה','לוחצים על התמונה הנכונה']};
 function optN(L){let n={1:2,2:3,3:4,4:4}[L.stage];if(L.wrongRun>=2)n=Math.max(2,n-1);if(L.rightRun>=3&&n<4)n++;return n}
@@ -2757,17 +2762,20 @@ async function kidDone(L){
   await addMinutes();
   const rep=kidReport(L,stars,move,k);k.reports=k.reports||[];k.reports.push({at:today(),title:L.l.talk?'בואו נדבר: '+L.W.he:L.W.he+' '+(L.l.k+1),...rep});while(k.reports.length>20)k.reports.shift();
   await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:(L.l.talk?'בואו נדבר: '+L.W.he:'שיעור: '+L.W.he+' '+(L.l.k+1))+' · '+'★'.repeat(stars),summary:rep.summary,next:rep.next}).catch(()=>{});
+  const S=(window.KIDS_STORY||{})[L.W.id];let found=null;k.bag=k.bag||[];
+  if(S&&!L.l.review&&!L.l.talk&&KID_LESSONS.filter(x=>x.w===L.W).every(x=>k.done[x.id])&&!k.bag.includes(L.W.id)){k.bag.push(L.W.id);found=S}
   await save();
   shell({title:'כל הכבוד!',back:()=>goTab('path'),mode:'none'});
   const nx=kidNext();
   show([el('div',{class:'stage'},el('div',{class:'kstk big',text:st.pic.split('\n')[0]}),el('div',{style:'font-size:44px;color:var(--near);letter-spacing:6px',text:'★'.repeat(stars)+'☆'.repeat(3-stars)}),
       el('h2',{style:'text-align:center',text:stars===3?'מושלם!':stars===2?'יפה מאוד!':'עשית את זה!'}),el('p',{class:'muted',text:'קיבלת מדבקה חדשה'})),
+    found&&el('div',{class:'kstory'},el('span',{class:'kbig',text:'🦘'+found.pic}),el('div',{},el('b',{dir:'ltr',text:found.got}),el('div',{class:'small muted',text:found.gotHe+'. '+found.pic+' נכנס לתרמיל של קיקו'}))),
     move===1&&el('div',{class:'note',text:'🚀 עולים לשלב '+k.stage+': '+KID_STAGE_HE[k.stage]+'. מעכשיו נתרגל '+KID_STAGE_SUB[k.stage].replace(/^./,c=>c)+'.'}),
     move===-1&&el('div',{class:'note',text:'נתרגל עוד קצת בשלב '+k.stage+', '+KID_STAGE_HE[k.stage]+', עד שזה יהיה קל.'}),
     el('details',{class:'card kparent'},el('summary',{},el('b',{text:'👨‍👩‍👧 סיכום להורים'})),el('p',{class:'small',text:rep.summary}),el('p',{class:'small muted',text:rep.next})),
     el('div',{class:'krow'},L.nw.map(o=>el('button',{class:'kpic sm','aria-label':o.en,onclick:()=>say(o.en)},el('span',{class:'kp',text:o.pic.split('\n')[0]})))),
     el('div',{class:'footer'},el('div',{},el('button',{class:'primary block kgo',onclick:()=>kidLesson(nx)},'לשיעור הבא: '+nx.w.e+' '+nx.w.he),el('button',{class:'outline block',onclick:()=>goTab('today')},'להיום')))]);
-  fanfare();confetti();sayHe(move===1?'כל הכבוד! עלית שלב':'כל הכבוד!');
+  fanfare();confetti();(found?say(found.got):Promise.resolve()).then(()=>sayHe(move===1?'כל הכבוד! עלית שלב':'כל הכבוד!'));
 }
 
 const hot=window.claude?.hot;

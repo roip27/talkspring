@@ -98,3 +98,22 @@ window.GR_UNITS=[
   items:[{k:'pick',s:'Yesterday I ___ football.',o:['played','play'],full:'Yesterday I play[ed] football.'},{k:'type',s:'Last night we (watch) a movie.',a:'watched',full:'Last night we watch[ed] a movie.'},
    {k:'type',s:'Yesterday she (cook) dinner.',a:'cooked',full:'Yesterday she cook[ed] dinner.'},{k:'build',w:['He','walked','to','school.'],full:'He walk[ed] to school.'}]}
 ];
+
+/* two friends who travel through every world: Kiko the kangaroo, and Rex the dog who joins in the first world.
+   en/he open the world's first lesson; pic goes into Kiko's backpack when the world is done */
+window.KIDS_STORY={
+ pets:{en:'Hi, I am Kiko! I want a friend for my trip.',he:'קיקו הקנגורו מחפש חבר לטיול',pic:'🦴',got:'Rex the dog is my new friend!',gotHe:'הכלב רקס הצטרף לטיול'},
+ colors:{en:'Oh no! My map lost its colours.',he:'במפה של קיקו נעלמו הצבעים',pic:'🗺️',got:'My map has colours again!',gotHe:'למפה חזרו הצבעים'},
+ numbers:{en:'Rex and I count the stars to find the way.',he:'קיקו ורקס סופרים כוכבים כדי למצוא את הדרך',pic:'⭐',got:'We found the way!',gotHe:'קיקו ורקס מצאו את הדרך'},
+ body:{en:'Rex wants to play "Touch your nose!"',he:'רקס רוצה לשחק במשחק "תגעו באף"',pic:'🎵',got:'That was fun!',gotHe:'המשחק היה כיף'},
+ food:{en:'Rex and I are hungry. Let\'s make a picnic!',he:'קיקו ורקס רעבים ומכינים פיקניק',pic:'🧺',got:'Yum! Our picnic is ready.',gotHe:'הפיקניק מוכן'},
+ toys:{en:'I lost my ball. Can you help me?',he:'קיקו איבד את הכדור שלו',pic:'⚽',got:'I have my ball again!',gotHe:'קיקו מצא את הכדור'},
+ family:{en:'Today we visit my grandma.',he:'היום קיקו ורקס הולכים לסבתא',pic:'👵',got:'Grandma gives me a big hug!',gotHe:'סבתא חיבקה את קיקו'},
+ home:{en:'Grandma\'s house is big. Let\'s look inside!',he:'מסתכלים בתוך הבית של סבתא',pic:'🏠',got:'I love Grandma\'s house.',gotHe:'קיקו אוהב את הבית של סבתא'},
+ clothes:{en:'Brr! It is cold. I need a hat and a coat.',he:'קר! קיקו צריך כובע ומעיל',pic:'🧥',got:'Now I am warm.',gotHe:'עכשיו לקיקו חם'},
+ wild:{en:'Rex and I go to the jungle!',he:'קיקו ורקס יוצאים לג׳ונגל',pic:'🦁',got:'We said hello to a lion!',gotHe:'קיקו ורקס פגשו אריה'},
+ school:{en:'Today I go to school with you!',he:'היום קיקו בא איתכם לבית הספר',pic:'🎒',got:'School is fun!',gotHe:'קיקו נהנה בבית הספר'},
+ nature:{en:'Look, it is raining! Where is my umbrella?',he:'יורד גשם, וקיקו מחפש מטרייה',pic:'☂️',got:'Now we can walk in the rain.',gotHe:'עכשיו אפשר ללכת בגשם'},
+ actions:{en:'Party time! Rex and I run, jump and dance.',he:'מסיבה! קיקו ורקס רצים, קופצים ורוקדים',pic:'🎉',got:'What a great party!',gotHe:'איזו מסיבה!'},
+ feelings:{en:'Our trip is almost over. How do I feel?',he:'הטיול נגמר. איך קיקו מרגיש?',pic:'💖',got:'I am happy. Thank you, my friend!',gotHe:'קיקו שמח ואומר לכם תודה'}
+};
