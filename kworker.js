@@ -19,7 +19,10 @@ self.onmessage=async e=>{const m=e.data;
         try{tts=await KokoroTTS.from_pretrained(MODEL,{...cfg,progress_callback:prog})}
         catch(err2){self.postMessage({type:'note',msg:'webgpu failed: '+String(err2&&err2.message||err2)});cfg={dtype:'q8',device:'wasm'};tts=await KokoroTTS.from_pretrained(MODEL,{...cfg,progress_callback:prog})}}
       self.postMessage({type:'loaded',cfg});return}
-    if(m.type==='gen'){const a=await tts.generate(m.text,{voice:m.voice||'af_heart',speed:m.speed||0.92});
+    if(m.type==='gen'){const ph=/^\/([^\/]+)\/$/.exec(m.text||'');let a;
+      /* "/phonemes/" is said exactly as written: for letter sounds, which plain text can't spell */
+      if(ph){const {input_ids}=tts.tokenizer(ph[1],{truncation:true});a=await tts.generate_from_ids(input_ids,{voice:m.voice||'af_heart',speed:m.speed||0.92})}
+      else a=await tts.generate(m.text,{voice:m.voice||'af_heart',speed:m.speed||0.92});
       const pcm=a.audio instanceof Float32Array?a.audio:new Float32Array(a.audio);
       self.postMessage({type:'audio',id:m.id,pcm,rate:a.sampling_rate},[pcm.buffer]);return}
   }catch(err){self.postMessage({type:'error',id:m.id,msg:String(err&&err.message||err)})}
