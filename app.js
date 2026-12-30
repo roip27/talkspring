@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.41.0';
+const VERSION='3.42.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -36,14 +36,12 @@ const DAILY_OPTS=[[10,'🌱','10 דקות','קליל'],[15,'🌿','15 דקות',
 const LEVEL_OPTS=[['A1','🌱','מתחיל/ה לגמרי','מכיר/ה כמה מילים'],['A2','🙂','מבין/ה קצת','משפטים פשוטים'],['B1','💬','מסתדר/ת בשיחה','לאט, עם טעויות'],['B2','🗣️','מדבר/ת די טוב','רוב הנושאים'],['C1','⭐','כמעט שוטף','רוצה ללטש'],['','🎯','לא בטוח/ה','נעשה מבחן קצר']];
 const COLORS=['#2563eb','#db2777','#7c3aed','#047857','#c2410c','#0e7490'];
 const TUTORS=[
- {id:'jenny',name:'ג׳ני',en:'Jenny',accent:'us',t:'ג׳ני · אמריקאית, סבלנית וחמה',d:'Jenny, a warm, patient tutor from Chicago who loves books and hiking. You speak standard American English.',av:{bg:'#dbeafe',skin:'#f2c9a5',hair:'#5b3a29',style:'long',shirt:'#2563eb'}},
  {id:'oliver',name:'אוליבר',en:'Oliver',accent:'gb',t:'אוליבר · בריטי, הגייה',d:'Oliver, 37, a British teacher who focuses on pronunciation. You speak clear, standard British English.',av:{bg:'#dcfce7',skin:'#e0a985',hair:'#4a3020',style:'short',shirt:'#14532d'}},
- {id:'marcus',name:'מרקוס',en:'Marcus',accent:'us',t:'מרקוס · אמריקאי, אנרגטי ומעודד',d:'Marcus, an energetic, encouraging tutor from Atlanta who loves basketball, cooking and music. You speak standard American English.',av:{bg:'#fef3c7',skin:'#8d5524',hair:'#111',style:'curly',shirt:'#c2410c'}},
  {id:'emma',name:'אמה',en:'Emma',accent:'us',t:'אמה · אמריקאית, רגועה וסבלנית למתחילים',d:'Emma, 35, a calm, patient American English tutor who is wonderful with beginners and loves books, science and travel. You speak clear, standard American English.',av:{bg:'#fce7f3',skin:'#ffdbac',hair:'#7c2d12',style:'bun',shirt:'#be185d'}}
 ];
 TUTORS.push(
  {id:'isla',name:'איילה',en:'Isla',accent:'au',t:'איילה · אוסטרלית, שמחה וקלילה',d:'Isla, a cheerful, easy-going tutor from Sydney who loves the beach, surfing and animals. You speak standard Australian English.',av:{bg:'#ccfbf1',skin:'#e8b48f',hair:'#d9a441',style:'wavy',shirt:'#0d9488'}},
- {id:'nathan',name:'נייתן',en:'Nathan',accent:'au',t:'נייתן · אוסטרלי, רגוע ומצחיק',d:'Nathan, a relaxed, funny tutor from Melbourne who loves cricket, coffee and road trips. You speak standard Australian English.',av:{bg:'#e0f2fe',skin:'#c68642',hair:'#3b2416',style:'short',shirt:'#0369a1',beard:'stubble'}});
+);
 TUTORS.push(
  {id:'sofia',name:'סופיה',en:'Sofia',accent:'us',t:'סופיה · אמריקאית, אנרגטית',d:'Sofia, 28, an energetic, bright and funny tutor from Miami who loves dancing, cooking and the beach. You speak clear, standard American English.',av:{bg:'#ffe4e6',skin:'#d9a07a',hair:'#2b1b12',style:'curly',shirt:'#e11d48'}},
  {id:'scarlett',name:'סקארלט',en:'Scarlett',accent:'us',t:'סקארלט · אמריקאית בטוחה ומלוטשת, פרזנטציות',d:'Scarlett, 36, a confident, polished American who coaches presentations. You speak clear, standard American English.',av:{bg:'#d1fae5',skin:'#f0c4a0',hair:'#b45309',style:'pony',shirt:'#047857'}},
@@ -74,9 +72,8 @@ TUTORS.push(
  {id:'lily',name:'לילי',en:'Lily',accent:'us',t:'לילי · אמריקאית, צעירה ושובבה',d:'Lily, 24, a young, playful American who loves easy everyday chat about friends, food, music and weekend plans. You speak clear, standard American English.',av:{bg:'#ffe4e6',skin:'#c68a5e',hair:'#2b1a12',style:'curly',shirt:'#f97316'}},
  {id:'james',name:'ג׳יימס',en:'James',accent:'gb',t:'ג׳יימס · בריטי קלאסי ואלגנטי',d:'James, 40, a classic, elegant British teacher. You speak clear, standard British English.',av:{bg:'#e0e7ff',skin:'#e8b896',hair:'#2b1d14',style:'short',shirt:'#1e2a4a'}},
  {id:'ananya',name:'אנאניה',en:'Ananya',accent:'in',t:'אנאניה · הודית, חמה וסבלנית',d:'Ananya, a warm, patient tutor from Bangalore who works in tech and loves cricket, cooking and Bollywood films. You speak clear, standard Indian English.',av:{bg:'#fef3c7',skin:'#a86f4b',hair:'#111',style:'long',shirt:'#d97706',earrings:1}},
- {id:'rohan',name:'רוהן',en:'Rohan',accent:'in',t:'רוהן · הודי, אנרגטי ומעודד',d:'Rohan, an energetic, encouraging tutor from Mumbai who loves cricket, startups and street food. You speak clear, standard Indian English.',av:{bg:'#dcfce7',skin:'#9c6644',hair:'#111',style:'short',shirt:'#15803d'}},
  {id:'chioma',name:'צ׳יומה',en:'Chioma',accent:'ng',t:'צ׳יומה · ניגרית, עליזה ובטוחה בעצמה',d:'Chioma, a cheerful, confident tutor from Lagos who loves music, fashion and her big family. You speak clear, standard Nigerian English.',av:{bg:'#fae8ff',skin:'#6b4226',hair:'#111',style:'bun',shirt:'#a21caf',earrings:1}},
- {id:'tunde',name:'טונדה',en:'Tunde',accent:'ng',t:'טונדה · ניגרי, רגוע ומצחיק',d:'Tunde, a calm, funny tutor from Abuja who loves football, Afrobeats and cooking jollof rice. You speak clear, standard Nigerian English.',av:{bg:'#e0f2fe',skin:'#5a3825',hair:'#111',style:'buzz',shirt:'#0369a1',beard:'stubble'}});
+);
 TUTORS.push(
  {id:'ashley',name:'אשלי',en:'Ashley',accent:'us',p:1.15,t:'אשלי · אמריקאית, צעירה ואנרגטית',d:'Ashley, a young, upbeat tutor from Los Angeles who loves TikTok trends, yoga and smoothies. You speak standard American English.',av:{bg:'#fef9c3',skin:'#f6d1b0',hair:'#e0b04a',style:'long',shirt:'#f59e0b'}},
  {id:'daniel',name:'דניאל',en:'Daniel',accent:'us',p:.82,t:'דניאל · אמריקאי, חם וברור',d:'Daniel, 34, a warm, clear and friendly tutor from Denver who loves mountains, podcasts and good coffee. You speak standard American English.',av:{bg:'#e2e8f0',skin:'#e0ac69',hair:'#3b2416',style:'short',shirt:'#334155',beard:'stubble'}},
@@ -105,14 +102,15 @@ function tutorCard(t,on,pick){
 }
 const ACC_ORDER=['us','gb','au','in','ng'];
 /* three tutors that fit the learner's goal come first; every other tutor stays one tap away */
-const TUTOR_REC={work:['michael','charlotte','ben'],exam:['thomas','olivia','grace'],travel:['liam','isla','jenny'],school:['olivia','emma','noa'],daily:['jenny','noah','eitan']};
+const TUTOR_REC={work:['michael','charlotte','ben'],exam:['thomas','olivia','grace'],travel:['liam','isla','emma'],school:['olivia','emma','noa'],daily:['emma','noah','eitan']};
 function tutorRec(who){who=who||prof||{};const g=ageGroup(who.age);const ids=g==='kid'?['lexi','noam','tamar']:g==='teen'?['harper','noah','olivia']:(TUTOR_REC[who.goal]||TUTOR_REC.daily);return ids.filter(id=>TUTORS.some(t=>t.id===id))}
 function tutorList(cur,pick,who){let f='all';const box=el('div',{class:'tlist',role:'radiogroup','aria-label':'בחירת מורה'}),rbox=el('div',{class:'tlist'});
   const chips=el('div',{class:'chips tfilter',role:'group','aria-label':'סינון לפי מדינה'});
   const more=el('details',{class:'tmore'});const msum=el('summary',{});
+  const pool=()=>{const g=ageGroup((who||prof||{}).age);return g==='kid'?TUTORS:TUTORS.filter(t=>!KID_TUTORS.includes(t.id))};
   const draw=()=>{const rec=tutorRec(who);const c=cur();const top=[...(c&&!rec.includes(c)&&TUTORS.some(t=>t.id===c)?[c]:[]),...rec];
     rbox.replaceChildren(...top.map(id=>TUTORS.find(t=>t.id===id)).map(t=>tutorCard(t,c===t.id,id=>{pick(id);draw()})));
-    const rest=TUTORS.filter(t=>!top.includes(t.id));
+    const rest=pool().filter(t=>!top.includes(t.id));
     chips.replaceChildren(...[['all','הכול',rest.length],...ACC_ORDER.map(a=>[a,ACC_INFO[a].flag+' '+ACC_INFO[a].land,rest.filter(t=>t.accent===a).length])].filter(x=>x[2]).map(([k,l,n])=>el('button',{class:f===k?'on':'','aria-pressed':f===k?'true':'false',onclick:()=>{f=k;draw()}},l+' '+n)));
     msum.textContent='עוד מורים ('+rest.length+')';
     const list=[...rest].sort((a,b)=>ACC_ORDER.indexOf(a.accent)-ACC_ORDER.indexOf(b.accent)).filter(t=>f==='all'||t.accent===f);
@@ -122,8 +120,11 @@ function tutorList(cur,pick,who){let f='all';const box=el('div',{class:'tlist',r
   return el('div',{},el('div',{class:'small muted',style:'margin:4px 0',text:'מומלצים בשבילך'}),rbox,more)}
 function switchTutor(id){if(!prof||prof.tutor===id)return;prof.tutor=id;save();pickTutor();voiceFor='';if(conv&&['chat','call','debate','readtalk','lesson','placement'].includes(conv.mode)){conv.switched=true;toast(TUTOR.name+' ממשיך/ה את השיחה',3000);renderConv()}}
 function tutorSheet(){const ov=el('div',{class:'sheet-bg',onclick:e=>{if(e.target===ov)ov.remove()}},el('div',{class:'sheet',role:'dialog','aria-label':'החלפת מורה'},el('h3',{text:'החלפת מורה'}),el('p',{class:'wiz-sub',text:'לוחצים על מורה כדי לשמוע אותו ולבחור'}),tutorList(()=>prof&&prof.tutor,id=>{switchTutor(id);setTimeout(()=>ov.remove(),2600)}),el('button',{class:'ghost block',onclick:()=>ov.remove()},'סגירה')));document.body.append(ov)}
-let TUTOR=TUTORS[0];
-const pickTutor=()=>{if(prof&&AGE_OLD[prof.age])prof.age=AGE_OLD[prof.age];TUTOR=TUTORS.find(t=>t.id===prof?.tutor)||TUTORS[0];setTimeout(()=>{try{const lt=liveTutor();if(lt)mayaPreload(lt.voice,lt)}catch(e){}},1500);return TUTOR};
+const TUTOR_DEFAULT='emma';const KID_TUTORS=['samuel','abigail','noam','tamar','lihi','lexi'];
+const TUTOR_SWAP={jenny:'emma',marcus:'ryan',nathan:'isla',rohan:'ananya',tunde:'chioma',samuel:'adam',abigail:'emma'};
+const tutorDef=()=>TUTORS.find(t=>t.id===TUTOR_DEFAULT)||TUTORS[0];
+let TUTOR=tutorDef();
+const pickTutor=()=>{if(prof&&AGE_OLD[prof.age])prof.age=AGE_OLD[prof.age];if(prof&&prof.tutor&&(!TUTORS.some(t=>t.id===prof.tutor)||ageGroup(prof.age)!=='kid'&&KID_TUTORS.includes(prof.tutor))){prof.tutor=TUTOR_SWAP[prof.tutor]||TUTOR_DEFAULT;try{save()}catch(e){}}TUTOR=TUTORS.find(t=>t.id===prof?.tutor)||tutorDef();setTimeout(()=>{try{const lt=liveTutor();if(lt)mayaPreload(lt.voice,lt)}catch(e){}},1500);return TUTOR};
 const SCENES=[
  {id:'cafe',t:'הזמנה בבית קפה',d:'You are a friendly barista in a small café in London. The learner is a customer ordering.',ages:'all',av:{bg:'#fde68a',skin:'#e0ac69',hair:'#2b1b12',style:'short',shirt:'#047857'}},
  {id:'airport',t:'צ׳ק־אין בשדה התעופה',d:'You are an airline check-in agent at JFK airport. The learner is a passenger checking in for a flight to Tel Aviv.',ages:'all',av:{bg:'#bfdbfe',skin:'#c68642',hair:'#111',style:'bun',shirt:'#1e3a8a'}},
@@ -248,7 +249,7 @@ const PICFOR=new Map(),PICURL=new Map();
 function picURL(id){if(!PICURL.has(id))PICURL.set(id,livePicBlob({id}).then(b=>b?URL.createObjectURL(b):(PICURL.delete(id),null),()=>{PICURL.delete(id);return null}));return PICURL.get(id)}
 function liveMark(){for(const c of LIVE){if(!liveEntry(modelsMan,c.id)||!liveEntry(modelsMan,c.id).pic)continue;PICFOR.set(c.av,c.id);if(c.id==='maya')PICFOR.set(MAYA.av,'maya');
   const t=TUTORS.find(x=>x.id===c.id);if(t)PICFOR.set(t.av,c.id);const k=CAST.find(x=>x.id===c.id);if(k)PICFOR.set(k.av,c.id)}}
-const liveFor=()=>{const kid=typeof prof!=='undefined'&&prof&&ageGroup(prof.age)==='kid';return LIVE.filter(c=>kid?c.kids:!c.kidsOnly&&!c.bi)};
+const liveFor=()=>{const kid=typeof prof!=='undefined'&&prof&&ageGroup(prof.age)==='kid';return LIVE.filter(c=>kid?c.kids:!c.kidsOnly&&!c.bi&&!c.kids)};
 const liveTutor=t=>{t=t||TUTOR;return t&&liveFor().find(c=>c.id===t.id&&liveEntry(modelsMan,c.id))};
 function liveEntry(man,id){if(!man)return null;const c=(man.chars||[]).find(x=>x.id===id);if(c&&c.file)return c;return id==='maya'?man.maya:null}
 modelsInfo().then(liveFrom);
@@ -285,33 +286,25 @@ let MCTX=null;function mayaCtx(){try{if(!MCTX)MCTX=new (window.AudioContext||win
 const CAST=[
  {id:'mia',n:'Mia',he:'מיה',role:'בריסטה בסיאטל',acc:'us',g:'f',age:'young',d:'Mia, 24, a cheerful barista in Seattle who loves indie music, rainy days and latte art',av:{bg:'#fde68a',skin:SKIN[1],hair:'#7c2d12',style:'bun',shirt:'#047857',eyes:'#3f6212',freckles:1,earrings:'#fbbf24'}},
  {id:'jake',n:'Jake',he:'ג׳ייק',role:'מדריך גלישה בקליפורניה',acc:'us',g:'m',age:'young',d:'Jake, 27, a laid-back surf instructor in San Diego who loves the ocean, tacos and road trips',av:{bg:'#bae6fd',skin:SKIN[2],hair:'#d4a017',style:'wavy',shirt:'#0284c7',eyes:'#1e40af',beard:'stubble'}},
- {id:'priya',n:'Priya',he:'פריה',role:'רופאה בלונדון',acc:'gb',g:'f',age:'mid',d:'Dr. Priya, 38, a kind family doctor in London who loves cooking, cricket and long walks',av:{bg:'#ddd6fe',skin:SKIN[4],hair:'#111827',style:'long',shirt:'#f8fafc',eyes:'#3f2a1d',earrings:'#e5e7eb'}},
  {id:'tom',n:'Tom',he:'טום',role:'נהג מונית בלונדון',acc:'gb',g:'m',age:'old',d:'Tom, 61, a chatty London cab driver who knows every street and loves football and history',av:{bg:'#e2e8f0',skin:SKIN[0],hair:'#9ca3af',style:'cap',shirt:'#334155',eyes:'#475569',beard:'mustache',old:1}},
  {id:'grace',n:'Grace',he:'גרייס',role:'סבתא שאופה בבוסטון',acc:'us',g:'f',age:'old',d:'Grace, 72, a warm grandmother in Boston who bakes pies, gardens and loves telling family stories',av:{bg:'#fce7f3',skin:SKIN[0],hair:'#e5e7eb',style:'bun',shirt:'#be185d',eyes:'#6b7280',glasses:'#a16207',old:1}},
  {id:'leo',n:'Leo',he:'ליאו',role:'מעצב משחקים באוסטין',acc:'us',g:'m',age:'young',d:'Leo, 30, a game designer in Austin who loves video games, comics and coffee',av:{bg:'#c7d2fe',skin:SKIN[3],hair:'#1f2937',style:'side',shirt:'#4f46e5',eyes:'#3f2a1d',glasses:'#111827'}},
- {id:'sophie',n:'Sophie',he:'סופי',role:'בעלת חנות בגדים במנצ׳סטר',acc:'gb',g:'f',age:'mid',d:'Sophie, 34, owns a small clothing shop in Manchester and loves fashion, markets and music festivals',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#b45309',style:'bob',shirt:'#db2777',eyes:'#065f46',earrings:'#f472b6'}},
  {id:'daniel',n:'Daniel',he:'דניאל',role:'מאמן כדורגל בליברפול',acc:'gb',g:'m',age:'mid',d:'Daniel, 40, a youth football coach in Liverpool who is energetic, encouraging and loves sport',av:{bg:'#fecaca',skin:SKIN[2],hair:'#3f2a1d',style:'buzz',shirt:'#dc2626',eyes:'#3f2a1d',beard:'stubble'}},
  {id:'aisha',n:'Aisha',he:'עאישה',role:'סטודנטית בטורונטו',acc:'us',g:'f',age:'young',d:'Aisha, 21, a computer science student in Toronto who loves robotics, poetry and hiking',av:{bg:'#a7f3d0',skin:SKIN[5],hair:'#0f766e',style:'hijab',shirt:'#0f766e',eyes:'#3f2a1d'}},
  {id:'ben',n:'Ben',he:'בן',role:'פקח בפארק לאומי בקולורדו',acc:'us',g:'m',age:'mid',d:'Ben, 45, a park ranger in Colorado who loves wildlife, camping and mountain stories',av:{bg:'#d9f99d',skin:SKIN[1],hair:'#7c2d12',style:'explorer',shirt:'#3f6212',eyes:'#365314',beard:'full'}},
- {id:'chloe',n:'Chloe',he:'קלואי',role:'דיילת אוויר מסידני',acc:'au',g:'f',age:'young',d:'Chloe, 29, an Australian flight attendant from Sydney who has visited forty countries and loves beaches',av:{bg:'#bfdbfe',skin:SKIN[1],hair:'#fbbf24',style:'pony',shirt:'#1e3a8a',eyes:'#2563eb',earrings:'#fde68a'}},
- {id:'hiro',n:'Hiro',he:'הירו',role:'שף בניו יורק',acc:'us',g:'m',age:'mid',d:'Hiro, 36, a chef with a small restaurant in New York who loves food markets, baseball and jazz',av:{bg:'#fed7aa',skin:SKIN[2],hair:'#111',style:'chef',shirt:'#f8fafc',eyes:'#1f2937'}},
  {id:'olivia',n:'Olivia',he:'אוליביה',role:'גננת בסידני',acc:'au',g:'f',age:'mid',d:'Olivia, 33, a kindergarten teacher in Sydney who is patient, playful and loves animals and art',av:{bg:'#fef9c3',skin:SKIN[0],hair:'#92400e',style:'wavy',shirt:'#f59e0b',eyes:'#78350f',freckles:1}},
  {id:'marcus',n:'Marcus',he:'מרקוס',role:'ספר בשיקגו',acc:'us',g:'m',age:'mid',d:'Marcus, 35, a barber in Chicago who loves basketball, hip-hop and talking with customers about life',av:{bg:'#fde68a',skin:SKIN[5],hair:'#111',style:'buzz',shirt:'#c2410c',eyes:'#3f2a1d',beard:'full'}},
  {id:'elena',n:'Elena',he:'אלנה',role:'מדריכה במוזיאון בוושינגטון',acc:'us',g:'f',age:'mid',d:'Elena, 42, a museum guide in Washington DC who loves history, art and explaining things simply',av:{bg:'#e9d5ff',skin:SKIN[2],hair:'#3f2a1d',style:'long',shirt:'#7c3aed',eyes:'#3f2a1d',earrings:'#c4b5fd'}},
- {id:'sam',n:'Sam',he:'סאם',role:'תמיכה טכנית בדבלין',acc:'gb',g:'m',age:'young',d:'Sam, 28, works in tech support in Dublin, friendly and funny, loves board games and live music',av:{bg:'#bbf7d0',skin:SKIN[0],hair:'#c2410c',style:'curly',shirt:'#16a34a',eyes:'#15803d',freckles:1}},
  {id:'nora',n:'Nora',he:'נורה',role:'אחות באדינבורו',acc:'gb',g:'f',age:'mid',d:'Nora, 39, a nurse in Edinburgh who is calm and caring and loves knitting, dogs and the Scottish hills',av:{bg:'#cffafe',skin:SKIN[0],hair:'#78350f',style:'pony',shirt:'#0891b2',eyes:'#1e40af'}},
- {id:'carlos',n:'Carlos',he:'קרלוס',role:'מדריך טיולים במיאמי',acc:'us',g:'m',age:'mid',d:'Carlos, 37, a tour guide in Miami who loves salsa music, the beach and recommending places to eat',av:{bg:'#fef3c7',skin:SKIN[3],hair:'#1f2937',style:'side',shirt:'#0d9488',eyes:'#3f2a1d',beard:'mustache'}},
  {id:'lily',n:'Lily',he:'לילי',role:'ילדה בכיתה ד׳ באוהיו',acc:'us',g:'f',age:'kid',kid:1,d:'Lily, 10, a fourth-grade girl in Ohio who loves her puppy, drawing and swimming. Use very simple words',av:{bg:'#fbcfe8',skin:SKIN[1],hair:'#a16207',style:'pony',shirt:'#ec4899',eyes:'#2563eb',freckles:1}},
  {id:'max',n:'Max',he:'מקס',role:'נער גיימר מלונדון',acc:'gb',g:'m',age:'teen',teen:1,d:'Max, 13, a London teenager who loves video games, skateboarding and football',av:{bg:'#c7d2fe',skin:SKIN[1],hair:'#3f2a1d',style:'beanie',hat:'#2563eb',shirt:'#1f2937',eyes:'#3f2a1d'}},
  {id:'ruth',n:'Ruth',he:'רות',role:'ספרנית בגמלאות בוורמונט',acc:'us',g:'f',age:'old',d:'Ruth, 68, a retired librarian in Vermont who loves books, crosswords and birdwatching',av:{bg:'#e0e7ff',skin:SKIN[0],hair:'#d1d5db',style:'bob',shirt:'#6366f1',eyes:'#475569',glasses:'#7c3aed',old:1}},
  {id:'owen',n:'Owen',he:'אוון',role:'חקלאי בוויילס',acc:'gb',g:'m',age:'mid',d:'Owen, 50, a sheep farmer in Wales who loves the countryside, rugby and singing',av:{bg:'#dcfce7',skin:SKIN[1],hair:'#a16207',style:'short',shirt:'#65a30d',eyes:'#1e40af',beard:'full'}},
  {id:'zoe',n:'Zoe',he:'זואי',role:'מורה ליוגה בלוס אנג׳לס',acc:'us',g:'f',age:'young',d:'Zoe, 31, a yoga teacher in Los Angeles who loves healthy food, the beach and meditation',av:{bg:'#ccfbf1',skin:SKIN[3],hair:'#1f2937',style:'curly',shirt:'#14b8a6',eyes:'#3f2a1d',earrings:'#fcd34d'}},
- {id:'ethan',n:'Ethan',he:'איתן',role:'יזם בסן פרנסיסקו',acc:'us',g:'m',age:'young',d:'Ethan, 32, a startup founder in San Francisco who loves technology, cycling and podcasts',av:{bg:'#e2e8f0',skin:SKIN[1],hair:'#78350f',style:'side',shirt:'#0f172a',eyes:'#3f6212',glasses:'#334155'}},
  {id:'hannah',n:'Hannah',he:'האנה',role:'עיתונאית באוקספורד',acc:'gb',g:'f',age:'mid',d:'Hannah, 36, a journalist in Oxford who is curious, asks good questions and loves travel and tea',av:{bg:'#fee2e2',skin:SKIN[0],hair:'#b91c1c',style:'wavy',shirt:'#9f1239',eyes:'#065f46',freckles:1}},
  {id:'jamal',n:'Jamal',he:'ג׳מאל',role:'מפיק מוזיקה באטלנטה',acc:'us',g:'m',age:'young',d:'Jamal, 29, a music producer in Atlanta who loves soul music, cooking and his younger sister',av:{bg:'#ede9fe',skin:SKIN[6],hair:'#111',style:'afro',shirt:'#7c3aed',eyes:'#3f2a1d'}},
  {id:'kate',n:'Kate',he:'קייט',role:'סוכנת נדל״ן בדנבר',acc:'us',g:'f',age:'mid',d:'Kate, 41, a real estate agent in Denver who is upbeat and practical and loves skiing and home design',av:{bg:'#dbeafe',skin:SKIN[1],hair:'#fbbf24',style:'long',shirt:'#2563eb',eyes:'#1e40af',earrings:'#e5e7eb'}},
  {id:'liam',n:'Liam',he:'ליאם',role:'מדען בקיימברידג׳',acc:'gb',g:'m',age:'mid',d:'Liam, 44, a scientist in Cambridge who studies the ocean, loves sailing and explains science with enthusiasm',av:{bg:'#cffafe',skin:SKIN[0],hair:'#6b7280',style:'short',shirt:'#0e7490',eyes:'#1e40af',glasses:'#111827',beard:'stubble'}},
- {id:'rosa',n:'Rosa',he:'רוזה',role:'פקידת קבלה במלון בלאס וגאס',acc:'us',g:'f',age:'young',d:'Rosa, 26, a hotel receptionist in Las Vegas who is friendly and helpful and loves dancing and movies',av:{bg:'#ffe4e6',skin:SKIN[3],hair:'#1f2937',style:'long',shirt:'#be123c',eyes:'#3f2a1d',earrings:'#fbbf24'}},
  {id:'george',n:'George',he:'ג׳ורג׳',role:'פרופסור להיסטוריה בפילדלפיה',acc:'us',g:'m',age:'old',d:'George, 66, a history professor in Philadelphia who loves stories about the past, chess and classical music',av:{bg:'#f5f5f4',skin:SKIN[4],hair:'#e5e7eb',style:'bald',shirt:'#57534e',eyes:'#3f2a1d',beard:'full',glasses:'#a16207',old:1}}
 ];
 const ACC_HE={us:'אמריקאי',gb:'בריטי',au:'אוסטרלי',in:'הודי',ng:'ניגרי'};
@@ -937,7 +930,7 @@ const ld=(title,text,back)=>{shell({title,back,mode:'none'});show([el('div',{cla
 
 /* ================= home + onboarding ================= */
 function home(){
-  prof=null;conv=null;TUTOR=TUTORS[0];shell();
+  prof=null;conv=null;TUTOR=tutorDef();shell();
   const kids=[
     el('section',{style:'display:flex;gap:14px;align-items:center;padding:6px 0'},avatar(TUTOR.av),el('div',{},el('h2',{style:'margin:0',text:'מי מתרגל עכשיו?'}),el('p',{class:'muted',style:'margin:4px 0 0',text:'לכל בן משפחה מסלול, רמה ומילים משלו.'}))),
     el('div',{class:'people'},
@@ -953,7 +946,7 @@ function home(){
 function editProfile(p){wizard(p)}
 function wizard(existing){
   const isNew=!existing;
-  const p=existing?{...existing,interests:[...(existing.interests||[])]}:{id:uid(),name:'',age:'',level:undefined,goal:'',interests:[],daily:15,rate:1,tutor:'jenny',streak:0,minutes:0,created:Date.now(),color:COLORS[profiles.length%COLORS.length]};
+  const p=existing?{...existing,interests:[...(existing.interests||[])]}:{id:uid(),name:'',age:'',level:undefined,goal:'',interests:[],daily:15,rate:1,tutor:TUTOR_DEFAULT,streak:0,minutes:0,created:Date.now(),color:COLORS[profiles.length%COLORS.length]};
   if(!isNew&&p.level===undefined)p.level=null;
   const steps=['name','age','goal','interests','tutor','daily','level'];
   let i=0;
@@ -961,7 +954,7 @@ function wizard(existing){
     const st=steps[i];
     shell({title:isNew?'נעים להכיר':'עריכת הפרופיל',back:null,mode:'none'});
     document.body.classList.add('wiz-on');
-    const tutor=TUTORS.find(t=>t.id===p.tutor)||TUTORS[0];
+    const tutor=TUTORS.find(t=>t.id===p.tutor)||tutorDef();
     const head=el('div',{class:'wiz-top'},
       el('button',{class:'ghost sq',type:'button','aria-label':'חזרה',onclick:()=>{if(i===0){document.body.classList.remove('wiz-on');isNew?home():goTab(tab)}else{i--;render()}}},icon('right')),
       el('div',{class:'wiz-bar',role:'progressbar','aria-valuemin':'0','aria-valuemax':String(steps.length),'aria-valuenow':String(i+1)},el('i',{style:'width:'+Math.round((i+1)/steps.length*100)+'%'})),
@@ -1288,7 +1281,7 @@ function faceOf(){
   if(conv.mode==='video')return conv.char;
   if(conv.mode==='character')return {id:'char-'+(conv.char.id||conv.char.t),n:conv.char.t,role:'דמות לשיחה',acc:conv.char.acc||'us',g:conv.char.g,av:conv.char.av};
   if(conv.mode==='roleplay')return {id:'scene-'+(conv.scene.id||conv.scene.t),n:conv.scene.t,role:'משחק תפקידים',acc:TUTOR.accent,av:conv.scene.av};
-  const g={jenny:'f',emma:'f',oliver:'m',marcus:'m'}[TUTOR.id];
+  const g={emma:'f',oliver:'m'}[TUTOR.id];
   return {id:TUTOR.id,n:TUTOR.name,role:'המורה שלך',acc:TUTOR.accent,g,av:TUTOR.av};
 }
 function convChar(){
