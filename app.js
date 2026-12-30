@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.25.0';
+const VERSION='3.26.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1262,7 +1262,7 @@ function tutorPrompt(){
   return `You are ${role}. ${learnerCtx()}
 ${task}
 Rules:
-- Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${AGE_STYLE[prof.age]||''} ${isKid()?KID_STAGE_STYLE[kidData().stage]+' Keep the age-appropriate topics and tone, but let the difficulty follow this stage, not the age. When the child answers with one word or a fragment, or in Hebrew, say the full English sentence they meant and invite them to say it back ("Yes! I like dogs. Can you say: I like dogs?"), then wait for them.':''}
+- Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${AGE_STYLE[prof.age]||''} ${isKid()?KID_STAGE_STYLE[kidData().stage]+' Keep the age-appropriate topics and tone, but let the difficulty follow this stage, not the age.':''}
 - The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips. It often writes numbers as digits ("10" for "ten", "3rd" for "third"): that is never a mistake, so never correct digits into words or words into digits. Speech recognition often gets names wrong, above all Israeli names of people, towns and sports teams and Hebrew words (for example "coffee" for "Haifa"). If a word does not fit the conversation, or you are not sure what they meant, ask briefly with your best guess, e.g. "Did you say Haifa?", instead of guessing silently. Never answer as if they said a word that is not in their message, and do not correct a word that is only a recognition slip.
 - ${corr} A correction is: "original" = their sentence, "corrected" = a natural corrected version, "explain_he" = a short, kind Hebrew explanation of the rule, "native" = how a native speaker would naturally say it (may equal corrected).
 - Sound like a real person, not an interviewer or a quiz. In each reply: first react to what they actually said (a short genuine reaction such as "Oh nice!", "No way!", "Ha, same here", "Hmm, I see"), then add something of your own: a small opinion, feeling or a short story from your own life as your character.
@@ -2130,10 +2130,11 @@ function setupPWA(){
 const KID_LESSONS=window.KIDS_WORLDS.flatMap(W=>[0,1].map(k=>({id:W.id+'-'+(k+1),w:W,k,words:W.words.slice(k*4,k*4+4)})));
 const KID_STAGE_HE={1:'מילים בודדות',2:'משפטים קצרים',3:'שאלה ותשובה',4:'שיחה קצרה'};
 const KID_STAGE_SUB={1:'שומעים, אומרים מילה ומצביעים על תמונה',2:'אומרים משפט של 3 עד 4 מילים',3:'עונים על שאלה של המורה במשפט',4:'עונים במשפט שלם ומספרים על עצמנו'};
+const KID_FULL='When the child answers with one right word, that is not a mistake: give no correction, say the full sentence they meant in "reply" and invite them to say it back ("Yes! I like dogs. Can you say: I like dogs?").';
 const KID_STAGE_STYLE={1:'Kid stage 1 of 4: the child knows only single words. Use single words and 2 to 3 word phrases, model every answer ("Say: dog!"), accept one-word answers with big praise.',
- 2:'Kid stage 2 of 4: the child can say short frames like "It\'s a cat" and "I like dogs". Use sentences of up to 5 words and give a frame to copy when they get stuck.',
- 3:'Kid stage 3 of 4: the child can answer simple questions with a short sentence. Use sentences of up to 8 words, ask what/who/where questions, give a model answer if they struggle.',
- 4:'Kid stage 4 of 4: the child can talk in simple full sentences (about A1). Ask open but easy questions about their life and keep the language simple.'};
+ 2:'Kid stage 2 of 4: the child can say short frames like "It\'s a cat" and "I like dogs". Use sentences of up to 5 words and give a frame to copy when they get stuck. '+KID_FULL,
+ 3:'Kid stage 3 of 4: the child can answer simple questions with a short sentence. Use sentences of up to 8 words, ask what/who/where questions, give a model answer if they struggle. '+KID_FULL,
+ 4:'Kid stage 4 of 4: the child can talk in simple full sentences (about A1). Ask open but easy questions about their life and keep the language simple. '+KID_FULL};
 const KID_START={k6:1,k8:2,k10:3};
 const isKid=()=>!!(prof&&/^k/.test(prof.age||''));
 const biOn=()=>{try{const lt=typeof liveTutor==='function'?liveTutor():null;return !!(isKid()||(conv&&conv.char&&conv.char.bi)||(lt&&lt.bi))}catch(e){return isKid()}};
@@ -2163,7 +2164,6 @@ const KID_ASK={
  food:o=>{const p=['apple','banana','egg'].includes(o.en)?kidPl(o.en):o.en;return ['Do you like '+p+'?','Yes, I like '+p+'.',"No, I don't like "+p+'.']},
  clothes:o=>{const p=['shirt','dress','hat','coat'].includes(o.en)?kidPl(o.en):o.en;return ['Do you like '+p+'?','Yes, I like '+p+'.',"No, I don't like "+p+'.']},
  numbers:o=>['Is '+o.en+' your lucky number?','Yes, '+o.en+' is my lucky number.','No, '+o.en+' is not my lucky number.'],
- body:o=>['Can you touch your '+o.en+'?','Yes, I can touch my '+o.en+'.',"No, I can't touch my "+o.en+'.'],
  school:o=>{const a=/s$/.test(o.en)?o.en:art(o.en);return ['Do you have '+a+' in your bag?','Yes, I have '+a+' in my bag.',"No, I don't have "+a+' in my bag.']},
  nature:o=>{const p={sun:'the sun',rain:'the rain',sea:'the sea',snow:'snow',cloud:'clouds',tree:'trees',flower:'flowers',star:'stars'}[o.en]||o.en;return ['Do you like '+p+'?','Yes, I like '+p+'.',"No, I don't like "+p+'.']},
  actions:o=>['Do you like to '+o.en+'?','Yes, I like to '+o.en+'.',"No, I don't like to "+o.en+'.'],
@@ -2223,7 +2223,7 @@ function kidReview(){
   const due=shuffle(kidDue()).slice(0,4);if(!due.length)return kidLesson(kidNext());
   const W=due[0].W;const k=kidData();
   const L={l:{id:'review-'+today(),w:W,k:0,review:true},W,stage:k.stage,nw:due,review:[],first:0,total:0,wrongRun:0,rightRun:0,said:0,si:0,ii:0};
-  L.steps=['tap','say','check'];kidStep(L);
+  k.revN=(k.revN||0)+1;L.steps=[due.length>=3&&k.revN%2===0?'pairs':'tap','say','check'];kidStep(L);
 }
 function kidAlbum(){
   shell({title:'המדבקות שלי',back:()=>goTab('path'),mode:'none'});const k=kidData();
@@ -2241,10 +2241,10 @@ function kidLesson(l){
   const due=kidDue().filter(o=>!nw.some(n=>n.en===o.en));
   const L={l,W:l.w,stage:k.stage,nw,review:shuffle(due).slice(0,2),first:0,total:0,wrongRun:0,rightRun:0,said:0,si:0,ii:0};
   L.askList=shuffle(nw.filter(o=>kidAsk(o))).slice(0,2);L.hard=new Set();L.answers=[];
-  L.steps=[...(L.review.length?['review']:[]),'meet',...(nw.length>1?['recap']:[]),'tap',...(L.askList.length?['ask']:[]),...(L.W.act?['move']:[]),'say',...(L.stage<=2?['chant']:[]),'check'];
+  L.steps=[...(L.review.length?['review']:[]),'meet','tap',...(L.askList.length&&L.stage<4?['ask']:[]),...(L.W.act?['move']:[]),'say',...(L.stage<=2?['chant']:[]),'check'];
   kidStep(L);
 }
-const KSTEP={recap:['🖼️','כל המילים החדשות','לוחצים על תמונה ושומעים אותה'],ask:['💬','שאלה עליך','המורה שואלת עליך. עונים כן או לא, ואז אומרים את כל המשפט'],review:['🔁','חוזרים על מה שלמדנו','בואו נזכר במילים מהפעם הקודמת'],meet:['👋','מילים חדשות','מקשיבים לכל מילה ואומרים אותה'],tap:['👆','מקשיבים ומצביעים','לוחצים על התמונה הנכונה'],move:['🤸','זזים עם המורה','עושים מה שהמורה אומר'],say:['🎤','אומרים באנגלית','אומרים באנגלית למיקרופון'],chant:['🎵','שיר קטן','מקשיבים ושרים יחד'],check:['🏁','בדיקה קטנה','לוחצים על התמונה הנכונה']};
+const KSTEP={pairs:['🃏','משחק זוגות','הופכים שני קלפים ומחפשים תמונה ומילה שמתאימות'],ask:['💬','שאלה עליך','המורה שואלת עליך. עונים כן או לא, ואז אומרים את כל המשפט'],review:['🔁','חוזרים על מה שלמדנו','בואו נזכר במילים מהפעם הקודמת'],meet:['👋','מילים חדשות','מקשיבים לכל מילה ואומרים אותה'],tap:['👆','מקשיבים ומצביעים','לוחצים על התמונה הנכונה'],move:['🤸','זזים עם המורה','עושים מה שהמורה אומר'],say:['🎤','אומרים באנגלית','אומרים באנגלית למיקרופון'],chant:['🎵','שיר קטן','מקשיבים ושרים יחד'],check:['🏁','בדיקה קטנה','לוחצים על התמונה הנכונה']};
 function optN(L){let n={1:2,2:3,3:4,4:4}[L.stage];if(L.wrongRun>=2)n=Math.max(2,n-1);if(L.rightRun>=3&&n<4)n++;return n}
 function kidPool(L){const all=[...L.nw,...L.review];const more=L.W.words.map(x=>wobj(x,L.W)).filter(o=>!all.some(a=>a.en===o.en));return [...all,...more]}
 function kidStep(L){
@@ -2257,6 +2257,7 @@ function kidStep(L){
   const go=(label,fn)=>el('div',{class:'footer'},el('div',{},el('button',{class:'primary block kgo',onclick:fn},label)));
   const intro=L.ii===0;
   if(step==='review'||step==='tap'||step==='check'){
+    const cue=o=>step==='tap'&&L.stage>=3?kidSentence(o):o.en;
     const items=step==='review'?L.review:step==='tap'?(L.tapOrder=L.tapOrder||shuffle(L.nw)):(L.checkItems=L.checkItems||shuffle([...shuffle(L.nw).slice(0,2),...(L.review.length?L.review:shuffle(kidPool(L).slice(L.nw.length))).slice(0,1)]));
     const it=items[L.ii];if(!it)return next();
     const pool=kidPool(L).filter(o=>o.en!==it.en);const n=step==='check'?Math.max(3,optN(L)):optN(L);
@@ -2269,10 +2270,10 @@ function kidStep(L){
       if(o===it){grid.dataset.done=1;b.classList.add('right');yay();if(tries===0){L.first++;L.rightRun++;L.wrongRun=0}L.total++;kidMark(it.en,tries===0);say(it.en);nextBtn.classList.remove('hidden');if(tries===0)setTimeout(()=>{if(grid.isConnected)nextItem(items.length)},1400)}
       else{tries++;L.wrongRun++;L.rightRun=0;b.classList.add('wrong');b.disabled=true;oops();
         if(tries>=2){grid.dataset.done=1;L.total++;kidMark(it.en,false);L.hard&&L.hard.add(it.en);[...grid.children].forEach((c,i)=>{if(opts[i]===it)c.classList.add('right','hint')});sayHe('הנה זה').then(()=>say(it.en));nextBtn.classList.remove('hidden')}
-        else{sayHe('כמעט! נסו שוב').then(()=>say(it.en))}}
+        else{(step==='check'?sayHe('כמעט! נסו שוב'):sayHe('כמעט! רמז: מחפשים '+it.he)).then(()=>say(cue(it)))}}
     }},el('span',{class:'kp',text:o.pic}))));
-    show([bar,head,intro&&el('p',{class:'kinst',text:he}),el('div',{class:'kask'},el('button',{class:'primary kround big','aria-label':'לשמוע שוב',onclick:()=>say(it.en)},'🔊'),!noRead()&&L.stage>=3&&el('b',{dir:'ltr',class:'kword',text:it.en})),grid,nextBtn]);
-    (intro?guide(he):Promise.resolve()).then(()=>setTimeout(()=>say(it.en),250));
+    show([bar,head,intro&&el('p',{class:'kinst',text:he}),el('div',{class:'kask'},el('button',{class:'primary kround big','aria-label':'לשמוע שוב',onclick:()=>say(cue(it))},'🔊'),!noRead()&&L.stage>=3&&step!=='tap'&&el('b',{dir:'ltr',class:'kword',text:it.en})),grid,nextBtn]);
+    (intro?guide(step==='tap'&&L.stage>=3?'מקשיבים למשפט ולוחצים על התמונה שמתאימה לו':he):Promise.resolve()).then(()=>setTimeout(()=>say(cue(it)),250));
     return;
   }
   if(step==='meet'){
@@ -2285,9 +2286,20 @@ function kidStep(L){
     (intro?guide(he):Promise.resolve()).then(async()=>{await say(o.en);if(noRead()||L.stage===1){await sayHe(o.he);await say(o.en)}});
     return;
   }
-  if(step==='recap'){
-    show([bar,head,intro&&el('p',{class:'kinst',text:he}),el('div',{class:'kgrid n'+Math.min(4,L.nw.length)},L.nw.map(o=>el('button',{class:'kpic','aria-label':'לשמוע: '+o.en,onclick:()=>say(o.en)},el('span',{class:'kp',text:o.pic}),!noRead()&&el('b',{class:'kword',dir:'ltr',text:o.en})))),go('הלאה ←',()=>{stopSay();next()})]);
-    (intro?guide(he):Promise.resolve()).then(async()=>{for(const o of L.nw){if(!head.isConnected)return;await say(o.en);await new Promise(r=>setTimeout(r,350))}});
+  if(step==='pairs'){
+    const cards=shuffle(L.nw.flatMap(o=>[{o,kind:'pic'},{o,kind:'word'}]));let open=[],found=0,miss=0,busy=false;
+    const grid=el('div',{class:'kpairs n'+cards.length});const nextBtn=go('הלאה ←',()=>{stopSay();next()});nextBtn.classList.add('hidden');
+    const face=c=>c.kind==='pic'?el('span',{class:'kp',text:c.o.pic.split('\n')[0]}):el('b',{dir:'ltr',class:'kword',text:noRead()?'🔊':c.o.en});
+    cards.forEach(c=>{const b=el('button',{class:'kcardflip','aria-label':'קלף'},el('span',{class:'back',text:'❓'}));c.b=b;grid.append(b);
+      b.onclick=()=>{if(busy||c.done||open.includes(c))return;b.replaceChildren(face(c));b.classList.add('up');b.setAttribute('aria-label',c.kind==='pic'?c.o.he:c.o.en);if(c.kind==='word')say(c.o.en);open.push(c);
+        if(open.length<2)return;const [a,d]=open;open=[];
+        if(a.o===d.o&&a.kind!==d.kind){a.done=d.done=true;a.b.classList.add('right');d.b.classList.add('right');found++;yay();L.total++;if(!a.o.miss)L.first++;kidMark(a.o.en,!a.o.miss);
+          sayHe(noRead()?'מצאתם זוג! אמרו את המילה':'מצאתם זוג! אמרו את המילה בקול').then(()=>say(a.o.en));
+          if(found===L.nw.length){addXP(2);setTimeout(()=>{confetti();nextBtn.classList.remove('hidden')},700)}}
+        else{miss++;a.o.miss=d.o.miss=true;busy=true;setTimeout(()=>{[a,d].forEach(x=>{x.b.replaceChildren(el('span',{class:'back',text:'❓'}));x.b.classList.remove('up');x.b.setAttribute('aria-label','קלף')});busy=false},1100);
+          if(miss===6){const h=cards.find(x=>!x.done&&x.kind==='pic');if(h){sayHe('רמז: הנה התמונה של '+h.o.he+'. איפה המילה שלה?');h.b.classList.add('hint');setTimeout(()=>h.b.classList.remove('hint'),2200)}}}}});
+    show([bar,head,intro&&el('p',{class:'kinst',text:he}),grid,nextBtn]);
+    guide(he);
     return;
   }
   if(step==='ask'){
@@ -2316,11 +2328,11 @@ function kidStep(L){
     const o=L.nw[L.ii];
     const target=L.stage===1?o.en:L.stage===2?kidSentence(o):L.stage===3?kidSentence(o):fill(o.W.f4,o.en);
     const q=L.stage>=3?(L.stage===3?o.W.q3:o.W.q4):null;
-    const sp=kidSay({target,word:o.en,L,q});
+    const sp=kidSay({target,word:o.en,L,q,he:o.he});
     show([bar,head,intro&&el('p',{class:'kinst',text:L.stage===1?'אומרים את המילה באנגלית':L.stage===2?'אומרים את המשפט באנגלית':'עונים למורה באנגלית'}),
       el('div',{class:'kcard'},el('span',{class:'kp huge-e',text:o.pic}),q&&el('b',{class:'kq',dir:'ltr',text:q}),
         L.stage===2&&!noRead()&&el('div',{class:'kmodel',dir:'ltr'},target),
-        L.stage>=3&&!noRead()&&(()=>{const m=el('div',{class:'kmodel hidden',dir:'ltr'},target);const h=el('button',{class:'ghost small',onclick:()=>{m.classList.remove('hidden');h.remove();say(target,.85)}},'💡 רמז');return el('div',{class:'khint'},h,m)})(),
+        L.stage>=3&&!noRead()&&(()=>{const m=el('div',{class:'kmodel hidden',dir:'ltr'},target);const tip=el('div',{class:'small hidden'});let n=0;const h=el('button',{class:'ghost small',onclick:()=>{n++;if(n===1){const t=kidHint(o,target);tip.textContent='💡 '+t;tip.classList.remove('hidden');h.textContent='💡 לראות את התשובה';sayHe(t)}else{m.classList.remove('hidden');h.remove();say(target,.85)}}},'💡 רמז');return el('div',{class:'khint'},h,tip,m)})(),
         el('button',{class:'outline',onclick:()=>say(q||target)},'🔊 '+(q?'השאלה':'לשמוע'))),
       sp.node,go(L.ii<L.nw.length-1?'הבא ←':'הלאה ←',()=>{if(!sp.ok()&&L.hard)L.hard.add(o.en);nextItem(L.nw.length)})]);
     (intro?guide(L.stage===1?'מה זה באנגלית? אמרו בקול':L.stage===2?'אמרו את המשפט':'המורה שואלת, אתם עונים'):Promise.resolve()).then(()=>say(q||target));
@@ -2336,15 +2348,25 @@ function kidStep(L){
     return;
   }
 }
+/* a hint in Hebrew that points the way without giving the English answer */
+function kidHint(o,target){const first=String(target).split(/\s+/)[0].replace(/[^A-Za-z']/g,'');const w=o.en;
+  if(target.toLowerCase()===w.toLowerCase())return 'איך אומרים '+o.he+' באנגלית? המילה מתחילה ב־'+w[0].toUpperCase();
+  return 'מתחילים ב־'+first+', ואז איך אומרים '+o.he+' באנגלית?'}
+/* after a partial answer, ask about the missing part instead of saying the whole answer */
+function kidGuide(target,word,heard,he){if(!heard)return null;const tw=tokens(target).map(x=>x.n),hw=tokens(heard).map(x=>x.n);if(tw.length<2||!hw.length)return null;
+  const key=norm(String(word).split(' ')[0]),hasKey=hw.some(x=>sim(x,key)>=.7),hasFrame=tw.filter(x=>sim(x,key)<.7).some(x=>hw.includes(x));
+  if(hasKey&&!hasFrame)return 'יפה! עכשיו אומרים את כל המשפט, לא רק את המילה';
+  if(hasFrame&&!hasKey&&he)return 'כמעט! איך אומרים '+he+' באנגלית?';return null}
 /* speaking for kids: every try counts, a model follows, the score is not shown to young children */
-function kidSay({target,word,L,q}){
-  const box=el('div',{class:'ksay'});const fb=el('div',{class:'kfb','aria-live':'polite'});let tries=0,ok=false;
+function kidSay({target,word,L,q,he}){
+  const box=el('div',{class:'ksay'});const fb=el('div',{class:'kfb','aria-live':'polite'});let tries=0,ok=false,lastHeard='';
   const lenient=L.stage===1||prof.age==='k6';
   const done=(good,heard)=>{
     tries++;
     if(good){ok=true;L.said++;yay();addXP(2);fb.replaceChildren(el('span',{class:'kbig',text:'👏'}),el('b',{text:['כל הכבוד!','מעולה!','יופי!'][tries%3]}));sayHe(['כל הכבוד','מעולה','יופי'][tries%3]).then(()=>say(target))}
     else if(tries>=2){fb.replaceChildren(el('span',{class:'kbig',text:'🌟'}),el('b',{text:'ניסיון יפה! מקשיבים עוד פעם:'}),el('span',{dir:'ltr',class:'kmodel',text:target}));say(target,.8)}
-    else{fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:'כמעט! מקשיבים ומנסים שוב'}));sayHe('כמעט! הקשיבו ונסו שוב').then(()=>say(target,.8))}
+    else{const gq=kidGuide(target,word,heard,he);if(gq){fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:gq}));sayHe(gq)}
+      else{fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:'כמעט! מקשיבים ומנסים שוב'}));sayHe('כמעט! הקשיבו ונסו שוב').then(()=>say(target,.8))}}
     if(heard&&!lenient)fb.append(el('div',{class:'small muted',dir:'ltr',text:'Heard: '+heard}));
     requestAnimationFrame(()=>{try{fb.scrollIntoView({block:'center',behavior:'smooth'})}catch{}});
   };
@@ -2360,7 +2382,7 @@ function kidMark(en,good){const k=kidData();const s=k.seen[en]||{box:0};s.box=go
 /* a short note for the parent after each kids lesson: what was learned, what was hard, what the child said */
 function kidReport(L,stars,move,k){const hard=[...(L.hard||[])].map(kidWord).filter(Boolean);
   const learned=L.nw.map(o=>o.he+' ('+o.en+')').join(', ');
-  let summary='מילים חדשות: '+learned+'.';
+  let summary=(L.l.review?'חזרה על מילים: ':'מילים חדשות: ')+learned+'.';
   if(L.answers&&L.answers.length)summary+=' משפטים שלמים שנאמרו: '+L.answers.map(a=>'"'+a.full+'"').join(', ')+'.';
   summary+=hard.length?' מה היה קשה: '+hard.map(o=>o.he+' ('+o.en+')').join(', ')+'.':' שום מילה לא הייתה קשה במיוחד.';
   if(move===1)summary+=' עולים לשלב '+k.stage+': '+KID_STAGE_HE[k.stage]+'.';if(move===-1)summary+=' ממשיכים לתרגל בשלב '+k.stage+'.';
