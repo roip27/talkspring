@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.46.1';
+const VERSION='3.47.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -269,7 +269,7 @@ async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice,ch);cons
     if(liveEntry(man,ch.id)){if(!settings.famCode){toast('כדי לפתוח את '+(ch.he||ch.n)+' צריך להקליד פעם אחת את קוד המשפחה',6000);return openAvatarSettings()}}
     else if(ch.id==='maya'){const ok=await pickMayaFile();if(!ok)return}
     else{toast((ch.he||ch.n)+' עוד לא עלה לאתר',5000);return}}
-  const nm=ch.he||ch.n;shell({title:ch.n,back:()=>goTab('practice'),mode:'none'});
+  const nm=ch.he||ch.n;shell({title:ch.n,back:()=>goTab(fromTab()),mode:'none'});
   const st=el('p',{class:'wiz-sub',role:'status','aria-live':'polite',text:'מכין את '+nm+'…'});
   show([el('div',{class:'live-wait'},livePic(ch),el('div',{class:'live-spin','aria-hidden':'true'}),st,el('p',{class:'small',text:'השיחה תתחיל ברגע שהפנים והקול מוכנים.'}))]);
   let face=false,voice=false;const upd=t=>{if(st.isConnected)st.textContent=t};
@@ -277,7 +277,7 @@ async function startLive(ch){ch=ch||MAYA;mayaCtx();mayaPreload(ch.voice,ch);cons
   try{await Promise.race([Promise.all([
       mayaBlob(ch.id,(ph,pc)=>{if(!face)upd(ph==='download'?'מוריד את '+nm+' פעם אחת… '+pc+'%':ph==='open'?'פותח את '+nm+'…':'מכין את '+nm+'…')}).then(()=>{face=true;if(!voice)upd('מכין את הקול של '+nm+'…')}),
       (gUse(ch)?Promise.resolve():voiceReady(ch.voice)).then(()=>{voice=true})]),new Promise(r=>setTimeout(r,240000))])}
-  catch(e){clearInterval(vt);if(e&&e.code==='badcode'){toast('קוד המשפחה לא פותח את '+nm+'. אפשר לבדוק אותו בהגדרות',6000);return openAvatarSettings()}toast('לא הצלחתי להכין את '+nm+'. כדאי לבדוק את החיבור ולנסות שוב',6000);return goTab('practice')}
+  catch(e){clearInterval(vt);if(e&&e.code==='badcode'){toast('קוד המשפחה לא פותח את '+nm+'. אפשר לבדוק אותו בהגדרות',6000);return openAvatarSettings()}toast('לא הצלחתי להכין את '+nm+'. כדאי לבדוק את החיבור ולנסות שוב',6000);return goTab(fromTab())}
   clearInterval(vt);if(!st.isConnected)return;
   armLive();startConv('video',{char:ch})}
 
@@ -356,7 +356,7 @@ const sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
 const enOK=t=>typeof t==='string'&&t.trim()&&!/[\u0590-\u05FF]/.test(t);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let toastT=0;
-function toast(t,ms=4200){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.add('hidden'),ms)}
+function toast(t,ms=4200){const e=$('toast');e.textContent=t;e.classList.remove('hidden');e.onclick=()=>{clearTimeout(toastT);e.classList.add('hidden')};e.setAttribute('role','status');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.add('hidden'),ms)}
 const typingDots=()=>el('div',{class:'typing','aria-label':'רגע…'},el('i'),el('i'),el('i'));
 
 function grade(target,heard){
@@ -464,7 +464,7 @@ const DEMO_GO=['home','wizard','today','path','practice','progress','notebook','
 function demoGo(go,pp){if(!go||go==='home')return home();if(go==='wizard')return wizard();
   prof=ensure(profiles.find(x=>x.id===(pp==='k'?'demo-k':'demo-a'))||profiles[0]);pickTutor();
   const W=ms=>new Promise(r=>setTimeout(r,ms));const said=()=>W(2500).then(()=>conv&&sendText('I go to the beach yesterday with my kids'));
-  const R={today:()=>goTab('today'),path:()=>goTab('path'),practice:()=>goTab('practice'),progress:()=>goTab('progress'),notebook:()=>notebook(),review:()=>reviewMix(),talk:()=>talkWithTutor(),
+  const R={today:()=>goTab('today'),path:()=>goTab('path'),practice:()=>goTab(fromTab()),progress:()=>goTab('progress'),notebook:()=>notebook(),review:()=>reviewMix(),talk:()=>talkWithTutor(),
     chat:()=>{setPref('view','chat');startConv('chat');said()},face:()=>{setPref('view','face');startConv('chat');said()},call:()=>startConv('call'),video:()=>{startConv('video',{char:CAST[0]});said()},
     cast:()=>pickCast(),roleplay:()=>pickScene(),debate:()=>pickDebate(),readtalk:()=>readTalk(),lab:()=>lab(),dictation:()=>dictation(),placement:()=>startConv('placement'),
     live:()=>startLiveCall(tutorChar()),livemore:()=>{startLiveCall(tutorChar());W(1500).then(liveMore)},summary:()=>{setPref('view','chat');startConv('chat');said().then(()=>W(2000)).then(()=>endConv())},
@@ -801,7 +801,7 @@ function playLive(text,buf,ctx){ttMark('audio');if(myLive&&MY)return MY.sayAudio
   return new Promise(res=>{try{const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);plainSrc=s;s.onended=()=>{if(plainSrc===s)plainSrc=null;res()};s.start()}catch(e){res()}})}
 /* a small line under the teacher that says which voice is speaking */
 function voiceTag(kind){const slot=$('vcFace');if(!slot)return;let t=slot.querySelector('.maya-voice');if(!t){t=el('div',{class:'maya-voice'});slot.append(t)}
-  const nm=liveCh.he||liveCh.n;t.textContent=kind==='gemini-own'?'🔊 הקול של '+nm+' (Gemini)':kind==='kokoro'?'🔊 הקול של '+nm+' ('+(liveCh.voice||'af_heart')+')':kind==='gemini'?'🔊 קול זמני: Gemini'+(kokoroSlow?' · המכשיר איטי לקול של '+nm:KT&&!KT.ready()?' · הקול של '+nm+' עוד יורד':''):kind==='device'?'🔊 קול זמני: קול המכשיר':kokoroSlow?'🔊 המכשיר איטי לקול של '+nm:''}
+  const nm=liveCh.he||liveCh.n;t.textContent=kind==='gemini-own'?'🔊 הקול של '+nm+' (Gemini)':kind==='kokoro'?'🔊 הקול של '+nm:kind==='gemini'?'🔊 קול זמני: Gemini'+(kokoroSlow?' · המכשיר איטי לקול של '+nm:KT&&!KT.ready()?' · הקול של '+nm+' עוד יורד':''):kind==='device'?'🔊 קול זמני: קול המכשיר':kokoroSlow?'🔊 המכשיר איטי לקול של '+nm:''}
 let sayGen=0,kokoroFails=0;
 function vlog(ev,why){const e={t:new Date().toISOString().slice(11,19),ev,why:String(why||'').slice(0,160)};(window.__voiceLog=window.__voiceLog||[]).push(e);
   try{const L=JSON.parse(localStorage.getItem('ts-voice-log')||'[]');L.push(e);localStorage.setItem('ts-voice-log',JSON.stringify(L.slice(-40)))}catch{}}
@@ -951,7 +951,9 @@ function nextUnit(){const lv=prof.level||'A1';const units=allUnits();const start
 function shell({title='TalkSpring',back=null,mode='tabs'}={}){
   camStop();document.body.classList.remove('wiz-on');voiceProf=null;f3Off();document.body.classList.remove('vc-on');
   $('title').textContent=title;backTo=back;
-  $('backBtn').classList.toggle('hidden',!back);
+  /* a main tab has no arrow: Back goes to the first tab, and from there asks before leaving */
+  const tabRoot=mode==='tabs'&&prof&&back===home;if(tabRoot)backTo=tab==='today'?null:()=>goTab('today');
+  $('backBtn').classList.toggle('hidden',!back||tabRoot);
   const w=$('whoBtn');w.classList.toggle('hidden',!prof||mode!=='tabs');
   $('askBtn').classList.toggle('hidden',!prof);
   if(prof){const i=profiles.findIndex(p=>p.id===prof.id);w.replaceChildren(el('span',{class:'av',style:'background:'+(prof.color||COLORS[i%COLORS.length]),text:(prof.name||'?').slice(0,1)}),el('span',{text:prof.name}))}
@@ -984,9 +986,11 @@ $('setBtn').addEventListener('click',()=>settingsScreen());
 $('shareBtn').addEventListener('click',()=>shareApp());
 $('askBtn').addEventListener('click',()=>askTutor());
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>goTab(b.dataset.tab)));
+/* the tab the learner came from, so Back returns there and not always to practice */
+function fromTab(){return ['today','path','practice','progress'].includes(tab)?tab:'practice'}
 function goTab(t){tab=t;stopSay();({today:todayTab,path:pathTab,practice:practiceTab,progress:progressTab})[t]()}
 const toTab=()=>goTab(tab);
-function needAI(){if(aiReady())return false;toast(errText({code:'no_ai'}));if(!inClaude)settingsScreen();return true}
+function needAI(){if(aiReady())return false;toast(errText({code:'no_ai'}));if(!inClaude)settingsScreen('key');return true}
 const ld=(title,text,back)=>{shell({title,back,mode:'none'});show([el('div',{class:'card row'},typingDots(),el('span',{class:'muted',text}))])};
 
 /* ================= home + onboarding ================= */
@@ -1032,11 +1036,13 @@ function wizard(existing){
     if(st==='name'){const inp=el('input',{id:'wName',class:'wiz-input',value:p.name,placeholder:'השם שלך','aria-label':'השם שלך',autocomplete:'given-name',oninput:e=>{p.name=e.target.value;refresh()},onkeydown:e=>{if(e.key==='Enter'&&can())go()}});
       body=[...T('היי! איך קוראים לך?','ככה '+tutor.name+' תפנה אליך בשיחות'),inp];setTimeout(()=>inp.focus(),50)}
     if(st==='age')body=[...T('בן או בת כמה?','כדי שהשיחות והנושאים יתאימו לגיל'),opts(Object.keys(AGES).map(k=>({k,e:EMO_AGE[k],t:AGE_SHORT[k],s:AGE_SUB[k]})),k=>p.age===k,k=>{p.age=k},'opt-list')];
-    if(st==='goal')body=[...T('בשביל מה האנגלית?','השיעורים ייבנו סביב המטרה שלך'),opts(Object.keys(GOALS).map(k=>({k,e:EMO_GOAL[k],t:GOAL_SHORT[k]})),k=>p.goal===k,k=>{p.goal=k})];
+    if(st==='goal'){const ag=ageGroup(p.age);const ks=ag==='kid'?['school','daily','travel']:ag==='teen'?['school','exam','daily','travel']:Object.keys(GOALS);if(p.goal&&!ks.includes(p.goal))p.goal='';
+      body=[...T('בשביל מה האנגלית?','השיעורים ייבנו סביב המטרה שלך'),opts(ks.map(k=>({k,e:EMO_GOAL[k],t:GOAL_SHORT[k]})),k=>p.goal===k,k=>{p.goal=k})]}
     if(st==='interests'){const cnt=el('p',{class:'wiz-sub'});const upd=()=>{cnt.textContent=p.interests.length?'נבחרו '+p.interests.length+' מתוך 5':'אפשר לבחור עד 5'};upd();
       body=[...T('על מה כיף לך לדבר?'),cnt,opts(INTERESTS.map(k=>({k,e:EMO_INT[k],t:k})),k=>p.interests.includes(k),k=>{if(p.interests.includes(k))p.interests=p.interests.filter(x=>x!==k);else if(p.interests.length<5)p.interests.push(k);else toast('אפשר לבחור עד 5 נושאים');upd()},'pills')]}
     if(st==='tutor')body=[...T('מי ילמד אותך?','לוחצים על מורה כדי לשמוע איך הוא מדבר. אפשר להחליף מורה בכל זמן'),tutorList(()=>p.tutor,k=>{p.tutor=k;const m=mascot.querySelector('svg');if(m)m.replaceWith(avatar(TUTORS.find(t=>t.id===k).av));refresh()},p)];
-    if(st==='daily')body=[...T('כמה זמן ביום מתאים לך?','גם 10 דקות ביום עושות הבדל'),opts(DAILY_OPTS.map(([m,e,t,sub])=>({k:m,e,t,s:sub})),k=>+p.daily===k,k=>{p.daily=k},'opt-list')];
+    if(st==='daily'){const kd=ageGroup(p.age)==='kid';if(kd&&+p.daily>20)p.daily=10;
+      body=[...T(kd?'כמה זמן ביום מתאים לילד?':'כמה זמן ביום מתאים לך?',kd?'לילדים מספיקות 10 דקות ביום':'גם 10 דקות ביום עושות הבדל'),opts(DAILY_OPTS.filter(o=>!kd||o[0]<=20).map(([m,e,t,sub])=>({k:m,e,t,s:sub})),k=>+p.daily===k,k=>{p.daily=k},'opt-list')];}
     if(st==='level')body=[...T('איך האנגלית שלך היום?','לא צריך לדייק, אפשר לשנות אחר כך'),opts(LEVEL_OPTS.map(([k,e,t,sub])=>({k,e,t,s:sub})),k=>(p.level===null?'':p.level)===k&&p.level!==undefined,k=>{const nl=k||null;if(nl!==p.level)p.skills=null;p.level=nl})];
     const delBtn=!isNew&&st==='level'&&(()=>{let sure=false;return el('button',{type:'button',class:'ghost small err','data-noic':'1',onclick:async e=>{if(!sure){sure=true;e.currentTarget.textContent='ללחוץ שוב כדי למחוק את הפרופיל';return}await deleteProfileAll(p.id);document.body.classList.remove('wiz-on');await loadProfiles();home()}},'מחיקת הפרופיל')})();
     show([el('div',{class:'wiz'},head,mascot,el('div',{class:'wiz-body'},...body.filter(Boolean)),delBtn,el('div',{class:'wiz-foot'},next))]);
@@ -1130,7 +1136,7 @@ function practiceTab(){
   tab='practice';shell({title:'תרגול חופשי',back:home});
   const groups=[
     ['לדבר',[
-      {e:'🎥',c:'c4',t:'שיחת וידאו עם דמויות',d:liveFor().length?'✨ '+liveFor().length+' מורים בתלת־ממד':'30 דמויות לשיחה',go:pickCast},
+      {e:'🎥',c:'c4',t:'שיחת וידאו עם דמויות',d:liveFor().length?'✨ '+liveFor().length+' מורים בתלת־ממד':CAST.filter(c=>!c.kid&&!replacedByLive(c)).length+' דמויות לשיחה',go:pickCast},
       {e:'💬',c:'c1',t:'שיחה עם המורה',d:'פנים מול פנים, קול בלבד או צ׳אט',go:talkWithTutor},
       {e:'🎭',c:'c3',t:'משחק תפקידים',d:'קפה, שדה תעופה, רופא',go:pickScene},
       {e:'⚖️',c:'c5',t:'דיון',d:'להביע דעה ולנמק',go:pickDebate}]],
@@ -1149,7 +1155,7 @@ function talkWithTutor(){picker('שיחה עם '+TUTOR.name,[
     {id:'face',t:'🎥 פנים מול פנים',s:'רואים את המורה ושומעים',ic:'chat',c:'c4'},{id:'call',t:'📞 קול בלבד',s:'כמו שיחת טלפון, בלי לקרוא',ic:'phone',c:'c2'},{id:'chat',t:'💬 צ׳אט',s:'רואים את כל השיחה בכתב',ic:'chat',c:'c1'},{id:'live',t:'🎙️ שיחה חיה, בלי ללחוץ (חדש)',s:'מדברים כמו בשיחה אמיתית, והמורה עונה מיד',ic:'mic',c:'c3'}],
     o=>{if(o.id==='live')return startLiveCall(tutorChar());if(o.id==='call')return startConv('call');setPref('view',o.id==='face'?'face':'chat');startConv('chat')})}
 function picker(title,items,onPick,withAv){
-  shell({title,back:()=>goTab('practice'),mode:'none'});
+  shell({title,back:()=>goTab(fromTab()),mode:'none'});
   show([el('div',{class:'list'},items.map(it=>el('button',{class:'item',onclick:()=>onPick(it)},withAv?avatar(it.av,'sm'):it.ic&&el('span',{class:'ico '+(it.c||'c7')},icon(it.ic)),el('span',{style:'flex:1'},it.t,it.s&&el('small',{class:'ltr',text:it.s})),icon('left'))))]);
 }
 function pickScene(){const a=prof.age;const adult=ageGroup(a)==='adult';
@@ -1414,7 +1420,7 @@ function startConv(mode,extra={}){
 function renderConv(){
   if(conv.mode==='live')return renderLive();
   if(faceOn())return renderVideo();
-  shell({title:conv.title,back:()=>{stopSay();if(conv&&conv.mode!=='placement'&&conv.turns.some(t=>t.kind==='me'))endConv();else if(conv&&conv.mode==='lesson')goTab('path');else goTab('practice')},mode:'composer'});
+  shell({title:conv.title,back:()=>{stopSay();if(conv&&conv.mode!=='placement'&&conv.turns.some(t=>t.kind==='me'))endConv();else if(conv&&conv.mode==='lesson')goTab('path');else goTab(fromTab())},mode:'composer'});
   const ch=convChar();
   stageAv=pref('avatar')==='off'?null:avatar(ch.av,pref('avatar')==='small'?'sm':'');stageState=el('span',{class:'state'});
   const stage=el('div',{class:'stage'+(pref('avatar')==='small'?' compact':'')},['chat','call','debate','readtalk'].includes(conv.mode)&&el('button',{class:'ghost small','data-noic':'1',onclick:tutorSheet},'🔁 החלפת מורה'),FACE_MODES.includes(conv.mode)&&el('button',{class:'ghost small','data-noic':'1',onclick:()=>{setPref('view','face');renderConv()}},'🎥 פנים מול פנים'),stageAv,el('span',{class:'who',text:ch.name}),stageState,
@@ -1442,7 +1448,7 @@ async function camStart(){const box=document.querySelector('.vc-cam'),v=document
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&camStream){camStop();if(conv)conv.camOn=false}});
 function renderVideo(){
   const ch=faceOf();
-  shell({title:conv.mode==='video'?ch.n:conv.title,back:()=>{stopSay();cancelListening&&listening&&cancelListening();if(conv.turns.some(t=>t.kind==='me'))endConv();else if(conv.mode==='lesson')goTab('path');else goTab('practice')},mode:'none'});
+  shell({title:conv.mode==='video'?ch.n:conv.title,back:()=>{stopSay();cancelListening&&listening&&cancelListening();if(conv.turns.some(t=>t.kind==='me'))endConv();else if(conv.mode==='lesson')goTab('path');else goTab(fromTab())},mode:'none'});
   document.body.classList.add('vc-on');
   voiceProf={id:ch.id,acc:ch.acc,g:ch.g,age:ch.age,kid:ch.kid,teen:ch.teen};
   stageAv=avatar(ch.av,'xl');stageState=el('span',{class:'state'});
@@ -1729,7 +1735,7 @@ async function livePicBlob(c){const man=await modelsInfo();const e=liveEntry(man
 function livePic(c){PICFOR.set(c.av,c.id);return avatar(c.av,'sm')}
 const replacedByLive=c=>liveFor().some(l=>l.id!=='maya'&&(l.replaces===c.id||l.id===c.id||String(l.n).toLowerCase()===String(c.n).toLowerCase()));
 function pickCast(){
-  shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
+  shell({title:'שיחת וידאו',back:()=>goTab(fromTab()),mode:'none'});
   const age=prof&&prof.age;const kidP=ageGroup(age)==='kid';let list=CAST.filter(c=>!replacedByLive(c)&&(kidP?(c.kid||c.teen):!c.kid));
   if(ageGroup(age)==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
   show([el('p',{class:'wiz-sub',text:'בוחרים עם מי לדבר. כל דמות מדברת אחרת ומספרת על החיים שלה.'}),
@@ -2039,7 +2045,7 @@ function kidConvDone(r,added){const k=kidData();const n=(r.mistakes||[]).length,
   k.stickers.push({en:'talk',pic:st,at:today()});kidDay();save();
   shell({title:'כל הכבוד!',back:()=>goTab('today'),mode:'none'});fanfare();confetti();
   show([el('div',{class:'stage'},el('div',{class:'kstk big',text:st}),el('div',{style:'font-size:44px;color:var(--near);letter-spacing:6px',text:'★'.repeat(stars)+'☆'.repeat(3-stars)}),el('h2',{style:'text-align:center',text:stars===3?'דיברת מעולה!':'כל הכבוד שדיברת!'})),
-    words.length&&el('div',{class:'krow'},words.map(w=>el('button',{class:'kpic sm','aria-label':w.en,onclick:()=>say(w.en)},el('span',{class:'kp',text:w.o?w.o.pic.split('\n')[0]:'🔊'}),el('b',{dir:'ltr',text:w.en})))),
+    words.length>0&&el('div',{class:'krow'},words.map(w=>el('button',{class:'kpic sm','aria-label':w.en,onclick:()=>say(w.en)},el('span',{class:'kp',text:w.o?w.o.pic.split('\n')[0]:'🔊'}),el('b',{dir:'ltr',text:w.en})))),
     el('details',{class:'card kparent'},el('summary',{},el('b',{text:'👨‍👩‍👧 סיכום להורים'})),el('p',{class:'small',text:r.summary_he||''}),r.takeaway_he&&el('p',{class:'small',text:'לתרגל בבית: '+r.takeaway_he}),
       n&&el('ul',{class:'clean small'},r.mistakes.map(m=>el('li',{},el('bdi',{dir:'ltr',text:m.original+' → '+m.corrected})))) ),
     el('div',{class:'footer'},el('div',{},el('button',{class:'primary block kgo',onclick:()=>goTab('today')},'לבית ←')))]);
@@ -2078,7 +2084,7 @@ async function endConv(){camStop();
   if(conv.mode==='placement'){if(conv.qcount<3){toast('כדאי לענות לפחות על שלוש שאלות כדי לקבל רמה.');return}return finishPlacement()}
   stopSay();
   const mine=conv.turns.filter(t=>t.kind==='me');
-  if(!mine.length){if(conv.mode==='lesson')return lessonDone(conv.lesson);goTab('practice');return}
+  if(!mine.length){if(conv.mode==='lesson')return lessonDone(conv.lesson);goTab(fromTab());return}
   const isLesson=conv.mode==='lesson';
   ld(isLesson?conv.title:'סיכום השיחה','מכין סיכום…',null);
   const transcript=conv.turns.filter(t=>t.kind==='me'||t.kind==='tutor').map(t=>(t.kind==='me'?'Learner: ':'Tutor: ')+t.text).join('\n');
@@ -2111,12 +2117,12 @@ Answer ONLY with JSON: {"cefr":"A1|A2|B1|B2|C1|C2: the CEFR level the learner's 
       r.takeaway_he&&el('div',{class:'note'},el('b',{text:'המסקנה של היום: '}),r.takeaway_he,r.drill&&el('div',{style:'margin-top:8px'},el('button',{class:'primary',onclick:()=>drillScreen(r.drill)},'🏋️ לתרגל את זה: 5 משפטים'),el('div',{class:'small muted',text:'השיחה הבאה תיפתח עם הדפוס הזה'}))),
       el('h3',{text:'מה לתקן'}),
       (r.mistakes||[]).length?el('div',{class:'list'},r.mistakes.map(m=>el('div',{class:'card mistake'},el('div',{class:'from',text:m.original}),el('div',{class:'to',text:m.corrected}),el('div',{class:'small',style:'margin-top:4px',text:m.explain_he||''}),el('button',{class:'outline',style:'min-height:36px;margin-top:8px',onclick:()=>say(m.corrected)},icon('vol'),'להשמיע')))):el('div',{class:'note',text:'לא נמצאו טעויות בשיחה הזאת.'}),
-      (r.mistakes||[]).length&&el('p',{class:'small muted',text:'הטעויות נשמרו במחברת הטעויות, ויחזרו לחימום בשיעורים הבאים.'}),
-      replayOf&&replayOf.fixes.length&&el('div',{class:'card'},el('b',{text:'לשחק שוב את אותו תרחיש?'}),el('p',{class:'small',text:'המורה ייתן לך הזדמנות להשתמש בתיקונים: '}),el('ul',{class:'clean ltr'},replayOf.fixes.map(f=>el('li',{text:f}))),el('button',{class:'primary',onclick:()=>startConv('roleplay',{scene:replayOf.scene,replay:{fixes:replayOf.fixes}})},'🔁 לנסות שוב עם התיקונים')),
+      (r.mistakes||[]).length>0&&el('p',{class:'small muted',text:'הטעויות נשמרו במחברת הטעויות, ויחזרו לחימום בשיעורים הבאים.'}),
+      replayOf&&replayOf.fixes.length>0&&el('div',{class:'card'},el('b',{text:'לשחק שוב את אותו תרחיש?'}),el('p',{class:'small',text:'המורה ייתן לך הזדמנות להשתמש בתיקונים: '}),el('ul',{class:'clean ltr'},replayOf.fixes.map(f=>el('li',{text:f}))),el('button',{class:'primary',onclick:()=>startConv('roleplay',{scene:replayOf.scene,replay:{fixes:replayOf.fixes}})},'🔁 לנסות שוב עם התיקונים')),
       (r.comm&&commOn()||errTop().length||added.length)&&el('details',{class:'card more-sum'},el('summary',{},el('b',{text:'עוד מהשיחה'}),el('span',{class:'small muted',text:' '+[r.comm&&commOn()&&'איך תקשרת',errTop().length&&'הדפוסים שלך',added.length&&'מילים חדשות'].filter(Boolean).join(' · ')})),
   r.comm&&commOn()&&commCard(r.comm),
-  errTop().length&&el('div',{class:'card'},el('b',{text:'הדפוסים שחוזרים אצלך'}),el('ul',{class:'clean'},errTop(3).map(([k,e])=>el('li',{},HE_ERR[k]+' · ',el('b',{text:e.n===1?'פעם אחת':e.n+' פעמים'})))),el('p',{class:'small muted',text:'המורה יחזור אליהם בשיחה הבאה'})),
-  added.length&&el('section',{},el('h3',{text:'מילים שנוספו לכרטיסיות'}),el('div',{class:'card'},el('ul',{class:'clean'},added.map(w=>el('li',{},el('bdi',{style:'font-weight:700',text:w.en}),' · ',w.he)))))),
+  errTop().length>0&&el('div',{class:'card'},el('b',{text:'הדפוסים שחוזרים אצלך'}),el('ul',{class:'clean'},errTop(3).map(([k,e])=>el('li',{},HE_ERR[k]+' · ',el('b',{text:e.n===1?'פעם אחת':e.n+' פעמים'})))),el('p',{class:'small muted',text:'המורה יחזור אליהם בשיחה הבאה'})),
+  added.length>0&&el('section',{},el('h3',{text:'מילים שנוספו לכרטיסיות'}),el('div',{class:'card'},el('ul',{class:'clean'},added.map(w=>el('li',{},el('bdi',{style:'font-weight:700',text:w.en}),' · ',w.he)))))),
       el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:()=>goTab('today')},'להיום'),el('button',{class:'outline block',onclick:()=>notebook()},'למחברת הטעויות')))]);
     conv=null;
   }catch(e){shell({title:'סיכום',back:()=>{conv=null;goTab('today')},mode:'none'});show([el('div',{class:'card'},el('p',{class:'err',text:errText(e)}),el('div',{class:'row'},el('button',{class:'primary',onclick:endConv},'לנסות שוב'),el('button',{class:'outline',onclick:()=>{conv=null;goTab('today')}},'יציאה בלי סיכום')))])}
@@ -2159,7 +2165,7 @@ async function lab(sound){
 }
 function labStep(S){
   const st=S.stages[S.stage];
-  shell({title:'מעבדת הגייה: '+S.sound.t,back:()=>{stopSay();goTab('practice')},mode:'none'});
+  shell({title:'מעבדת הגייה: '+S.sound.t,back:()=>{stopSay();goTab(fromTab())},mode:'none'});
   const bar=el('div',{class:'steps'},S.stages.map((s,i)=>el('i',{class:i<S.stage?'done':i===S.stage?'on':''})));
   const nextStage=()=>{S.stage++;S.i=0;if(S.stage>=S.stages.length)return labDone(S);labStep(S)};
   const nextI=(n)=>{S.i++;if(S.i>=n)nextStage();else labStep(S)};
@@ -2204,14 +2210,14 @@ function labStep(S){
 async function labDone(S){
   markDone('sound');addXP(15);await addMinutes();
   await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:'מעבדת הגייה: '+S.sound.t+(S.n?' · '+S.ok+'/'+S.n+' בהאזנה':''),summary:'',next:''}).catch(()=>{});
-  shell({title:'מעבדת הגייה',back:()=>goTab('practice'),mode:'none'});
+  shell({title:'מעבדת הגייה',back:()=>goTab(fromTab()),mode:'none'});
   show([el('div',{class:'stage'},avatar(TUTOR.av),el('h2',{style:'margin:4px 0',text:'סיימת!'}),el('p',{class:'muted',text:S.n?'זיהית נכון '+S.ok+' מתוך '+S.n+' · +15 נקודות':'+15 נקודות'})),
     el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:()=>goTab('today')},'להיום'),el('button',{class:'outline block',onclick:()=>lab(S.sound)},'עוד סבב')))]);
 }
 
 /* ================= mistake notebook ================= */
 async function notebook(){
-  shell({title:'מחברת טעויות',back:()=>goTab('practice'),mode:'none'});
+  shell({title:'מחברת טעויות',back:()=>goTab(fromTab()),mode:'none'});
   const all=(await Mistakes.all(prof.id).catch(()=>[])).sort((a,b)=>(b.at||0)-(a.at||0));
   const t=today();const due=all.filter(m=>(m.due||t)<=t);
   if(!all.length){show([el('div',{class:'card'},el('b',{text:'המחברת ריקה בינתיים.'}),el('p',{class:'muted',style:'margin:4px 0 0',text:'כל תיקון בשיחה נשמר כאן, ויחזור לתרגול עד שהוא נשמע טבעי.'}))]);return}
@@ -2293,7 +2299,7 @@ async function dictation(opt={}){
   if(needAI())return;sessionStart=Date.now();
   const lvl=['A1','A2','B1','B2'].includes(prof.level)?prof.level:['C1','C2'].includes(prof.level)?'B2':'A2';
   const st={list:[],i:0,res:[],topic:opt.topic||TOPICS[0]};
-  ld('הכתבה','מכין משפטים…',()=>goTab('practice'));
+  ld('הכתבה','מכין משפטים…',()=>goTab(fromTab()));
   try{const r=await ask(`${learnerCtx()} Write 5 short natural English sentences for a dictation (listen and write) exercise about "${st.topic}", at ${lvl} level, 4 to 10 words each, with everyday words whose spelling is worth practising (for example silent letters, double letters, -ed and -ing endings). No names, no numbers written as digits, no abbreviations. Answer ONLY with JSON: {"sentences":[{"en":"...","he":"Hebrew translation"}]}`);
     st.list=(r.sentences||[]).filter(x=>x&&x.en&&enOK(x.en)).slice(0,5)}catch(e){}
   if(!st.list.length)st.list=DICT_FALLBACK[lvl].map(en=>({en,he:''}));
@@ -2303,7 +2309,7 @@ function dictFix(d){const bads=d.said.filter(y=>y.bad);let k=0;
   return d.target.flatMap((x,i)=>{const pm=x.raw.match(/^(.*?)([.,!?;:]*)$/);const node=x.isNew?el('mark',{class:'add'},...charDiff((bads[k++]||{raw:''}).raw.replace(/[^\w']/g,''),pm[1]).map(([c,b])=>b?el('u',{text:c}):c),pm[2]):x.raw;return i?[' ',node]:[node]})}
 function dictStep(st){
   const s=st.list[st.i];
-  shell({title:'הכתבה',back:()=>goTab('practice'),mode:'none'});
+  shell({title:'הכתבה',back:()=>goTab(fromTab()),mode:'none'});
   const inp=el('input',{dir:'ltr',type:'text',autocomplete:'off',autocapitalize:'off',spellcheck:'false','aria-label':'מה שמעת',placeholder:'Type what you hear…',style:'width:100%;font-size:19px;margin-top:12px'});
   const out=el('div',{});
   const check=()=>{const v=inp.value.trim();if(!v){toast('כתבו מה ששמעתם');return false}
@@ -2332,29 +2338,29 @@ async function dictDone(st){
   const sc=st.res.filter(Boolean).map(r=>r.pct);const avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0;
   addXP(8);await addMinutes();
   await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:'הכתבה · '+avg+'%',summary:'כתבת '+sc.length+' משפטים, בממוצע '+avg+'% מהמילים נכונות.',next:avg<100?'המשפטים עם הטעויות נשמרו במחברת הטעויות.':''}).catch(()=>{});
-  shell({title:'הכתבה',back:()=>goTab('practice'),mode:'none'});
+  shell({title:'הכתבה',back:()=>goTab(fromTab()),mode:'none'});
   show([el('div',{class:'stage'},avatar(TUTOR.av),el('div',{class:'score',text:avg+'%'}),el('p',{class:'muted',text:'מילים שנכתבו נכון'})),
-    el('div',{class:'footer'},el('div',{},el('button',{class:'outline block',onclick:()=>dictation({topic:st.topic})},'עוד הכתבה'),el('button',{class:'primary block',onclick:()=>goTab('practice')},'לתרגול')))]);
+    el('div',{class:'footer'},el('div',{},el('button',{class:'outline block',onclick:()=>dictation({topic:st.topic})},'עוד הכתבה'),el('button',{class:'primary block',onclick:()=>goTab(fromTab())},'לתרגול')))]);
 }
 
 /* ================= read aloud ================= */
 async function readTalk(){
   if(needAI())return;
   sessionStart=Date.now();
-  ld('קריאה בקול','מכין קטע קריאה…',()=>goTab('practice'));
+  ld('קריאה בקול','מכין קטע קריאה…',()=>goTab(fromTab()));
   try{
     const topic=(prof.interests||[])[Math.floor(Math.random()*Math.max(1,(prof.interests||[]).length))]||'everyday life';
     const r=await ask(`${learnerCtx()} Write a short, interesting text for reading aloud, on the topic "${topic}" (the topic name may be in Hebrew; write the text itself in English). Length: ${['A1','A2'].includes(prof.level||'A2')?'40 to 60':'70 to 100'} words, at the learner's level. Answer ONLY with JSON: {"title":"short English title","text":"the text","he":"natural Hebrew translation","questions":["3 short discussion questions about the text"]}`);
     if(!r.text)throw {code:'empty'};
     const R={title:r.title||'',text:r.text,he:r.he||'',questions:(r.questions||[]).slice(0,3)};
-    shell({title:'קריאה בקול',back:()=>{stopSay();goTab('practice')},mode:'none'});
+    shell({title:'קריאה בקול',back:()=>{stopSay();goTab(fromTab())},mode:'none'});
     const tr=el('div',{class:'hidden small',style:'margin-top:8px',text:R.he});
     const sp=speakItem({target:R.text,hint:'קראו את הקטע בקול'});
     show([el('div',{class:'flash',style:'align-items:stretch;text-align:start'},el('b',{class:'ltr',style:'font-size:20px',text:R.title}),el('div',{class:'en',style:'font-size:18px;font-weight:400;line-height:1.7;text-align:left',text:R.text}),tr,
         el('div',{class:'row center'},el('button',{class:'outline',onclick:()=>say(R.text)},icon('vol'),'להשמיע'),el('button',{class:'outline',onclick:()=>say(R.text,.75)},icon('slow'),'לאט'),el('button',{class:'ghost small',onclick:()=>tr.classList.toggle('hidden')},'תרגום'))),
       sp.node,
       el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:()=>startConv('readtalk',{passage:R})},'לשיחה על הקטע'),el('button',{class:'outline block',onclick:async()=>{stopSay();if(sp.tries())await addMinutes();readTalk()}},'קטע אחר, בלי שיחה')))]);
-  }catch(e){shell({title:'קריאה ושיחה',back:()=>goTab('practice'),mode:'none'});show([el('div',{class:'card'},el('p',{class:'err',text:errText(e)}),el('button',{class:'primary',onclick:readTalk},'לנסות שוב'))])}
+  }catch(e){shell({title:'קריאה ושיחה',back:()=>goTab(fromTab()),mode:'none'});show([el('div',{class:'card'},el('p',{class:'err',text:errText(e)}),el('button',{class:'primary',onclick:readTalk},'לנסות שוב'))])}
 }
 
 /* ================= help dialogs ================= */
@@ -2418,7 +2424,7 @@ function settingsScreen(page,from){
       row('🔓','קוד המשפחה',settings.famCode?'שמור במכשיר · פותח את הדמויות':'פותח את הדמויות הנעולות, כמו מאיה',()=>settingsScreen('famcode')),
       !sampleFn&&row('🔑','חיבור המורה',aiReady()?'מחובר: '+(settings.model||''):'צריך להדביק מפתח Gemini',()=>settingsScreen('key')),
       row('🔊','בדיקת קול ומיקרופון','האם הטלפון משמיע ומקליט',()=>settingsScreen('sound')),
-      TIMES.length&&row('⏱️','כמה זמן המורה עונה',TIMES.length?'בתור האחרון: '+secs(ttTotal(TIMES[TIMES.length-1]))+' שניות':'יופיע אחרי שיחה',()=>settingsScreen('timing')),
+      TIMES.length>0&&row('⏱️','כמה זמן המורה עונה',TIMES.length?'בתור האחרון: '+secs(ttTotal(TIMES[TIMES.length-1]))+' שניות':'יופיע אחרי שיחה',()=>settingsScreen('timing')),
       row('📤','שליחה לבן משפחה או לחבר','וואטסאפ, מייל או קישור',()=>shareApp()),
       !inClaude&&row('📲','התקנה במסך הבית','איך מתקינים בטלפון',()=>settingsScreen('install'))),
       el('p',{class:'small muted',style:'margin-top:16px',text:'כאן נמצאות רק הגדרות של האפליקציה כולה. כל מה שקשור ללומד מסוים נמצא בהגדרות של הפרופיל שלו, שנפתחות גם בלחיצה על השם בראש המסך.'}),
@@ -2449,7 +2455,7 @@ function settingsScreen(page,from){
       row('🔁','החלפת פרופיל','חזרה לרשימת בני המשפחה',()=>home()),
       row('✏️','עריכת הפרטים','שם, גיל, מטרה ותחומי עניין',()=>editProfile(prof)),
       row('🗑️','מחיקת הפרופיל','מוחק את ההתקדמות של '+prof.name,()=>settingsScreen('del'),'danger-row')),
-      el('p',{class:'small muted',style:'margin-top:14px',text:'ההגדרות כאן שייכות רק ל'+prof.name+'. לכל בן משפחה יש הגדרות משלו.'})]);return}
+      el('p',{class:'small muted',style:'margin-top:14px',text:'ההגדרות כאן שייכות רק '+heP('ל',prof.name)+'. לכל בן משפחה יש הגדרות משלו.'})]);return}
   if(page==='kstage'&&prof){const k=kidData();show([el('p',{class:'wiz-sub',text:'הגיל קבע את נקודת ההתחלה. מאז השלב עולה אחרי שני שיעורים טובים מאוד ויורד אחרי שני שיעורים קשים. אפשר גם לבחור ידנית.'}),
       seg('שלב',[1,2,3,4].map(n=>[n,['','🌱','🌿','🌳','🚀'][n],'שלב '+n+': '+KID_STAGE_HE[n],KID_STAGE_SUB[n]]),()=>k.stage,async v=>{k.stage=v;k.stageAt=today();await save()}),
       k.hist.length>0&&el('p',{class:'small muted',text:'השיעורים האחרונים: '+k.hist.slice(-5).map(h=>h.pct+'%').join(' · ')})]);return}
@@ -2545,6 +2551,8 @@ const KID_STAGE_STYLE={1:'Kid stage 1 of 4: the child knows only single words. U
  3:'Kid stage 3 of 4: the child can answer simple questions with a short sentence. Use sentences of up to 8 words, ask what/who/where questions, give a model answer if they struggle. '+KID_FULL,
  4:'Kid stage 4 of 4: the child can talk in simple full sentences (about A1). Ask open but easy questions about their life and keep the language simple. '+KID_FULL};
 const KID_START={k6:1,k8:2,k10:3};
+/* "ל" + "Dana" reads as "ל־Dana", while "ל" + "דנה" stays "לדנה" */
+const heP=(pre,name)=>pre+(/^[A-Za-z0-9]/.test(String(name||''))?'־':'')+(name||'');
 const isKid=()=>!!(prof&&/^k/.test(prof.age||''));
 const biOn=()=>{try{const lt=typeof liveTutor==='function'?liveTutor():null;return !!(isKid()||(conv&&conv.char&&conv.char.bi)||(lt&&lt.bi))}catch(e){return isKid()}};
 function kidData(){
@@ -2641,7 +2649,7 @@ function phPath(){
     el('div',{class:'list'},window.PH_UNITS.map((u,i)=>{const st=P.done[u.id];const open=i===0||P.done[window.PH_UNITS[i-1].id];
       return el('button',{class:'kworld ph'+(st?' done':'')+(u===nx?' cur':''),disabled:!open,onclick:()=>phLesson(u),'aria-label':'יחידה '+(i+1)+': '+u.t+(st?', הושלמה':'')},
         el('span',{class:'kw-e',text:u.letters?u.letters.map(l=>window.PH_LETTERS[l].pic).slice(0,2).join(''):u.kind==='two'?'🚢🐥':u.kind==='magic'?'🪄':u.kind==='family'?'🐱🎩':u.kind==='sight'?'👀':'👏'}),
-        el('b',{style:'flex:1',dir:'auto',text:u.t}),el('small',{text:st?'★'.repeat(st):(u===nx?'הבא':open?'':'🔒')}))}))]);
+        el('b',{style:'flex:1;text-align:start'},el('bdi',{dir:'ltr',text:u.t})),el('small',{text:st?'★'.repeat(st):(u===nx?'הבא':open?'':'🔒')}))}))]);
   const ctx=mayaCtx();voiceGate({voice:'af_heart',he:'המורה'}).catch(()=>{})}
 function phLesson(u){stopSay();sessionStart=sessionStart||Date.now();const k=kidData();
   const L={u,ph:true,stage:k.stage,si:0,ii:0,first:0,total:0,hard:new Set(),read:[],W:{he:'אותיות וצלילים'}};
@@ -2651,7 +2659,7 @@ function phLesson(u){stopSay();sessionStart=sessionStart||Date.now();const k=kid
   else if(u.kind==='family')L.steps=[['rhyme'],['story']];
   else if(u.kind==='sight')L.steps=[['sight'],['story']];
   else L.steps=[['claps']];
-  shell({title:'אותיות וצלילים',back:()=>{stopSay();phPath()},mode:'none'});kidOpening({today:'אותיות וצלילים, '+u.t,onGo:()=>phStep(L)})}
+  shell({title:'אותיות וצלילים',back:()=>{stopSay();phPath()},mode:'none'});kidOpening({today:'אותיות וצלילים, \u2066'+u.t+'\u2069',onGo:()=>phStep(L)})}
 const PHSTEP={meet:['🔤','אות חדשה','מקשיבים לצליל ואומרים אותו'],trace:['✍️','כותבים את האות','עוברים עם האצבע על האות'],first:['👂','באיזה צליל מתחיל?','לוחצים על התמונה שמתחילה בצליל'],
   blend:['🧩','מחברים צלילים','קוראים את המילה לבד. אפשר לשמוע את הצלילים'],odd:['🕵️','מי שונה?','איזו מילה מתחילה בצליל אחר?'],story:['📖','קוראים סיפור קטן','קוראים את המשפט בקול. לוחצים על מילה קשה כדי לשמוע את הצלילים שלה'],
   magic:['🪄','ה־E הקסומה','E בסוף המילה משנה את הצליל של האות באמצע'],rhyme:['🎶','מילים מתחרזות','לוחצים על כל המילים שנשמעות אותו דבר בסוף'],sight:['👀','מילים שקוראים במבט','שומעים מילה ולוחצים על המילה הכתובה'],claps:['👏','מחיאות כפיים','מוחאים כף על כל חלק במילה']};
@@ -2759,7 +2767,7 @@ function phStep(L){
 async function phDone(L){stopSay();const P=phData();const pct=L.total?Math.round(L.first/L.total*100):100;const stars=pct>=85?3:pct>=60?2:1;
   P.done[L.u.id]=Math.max(stars,P.done[L.u.id]||0);const k=kidData();const pic=L.u.letters?window.PH_LETTERS[L.u.letters[0]].pic:'🔤';k.stickers.push({en:L.u.t,pic,at:today()});
   const hard=[...L.hard];const summary='אותיות וצלילים: '+L.u.t+'.'+(L.read.length?' נקראו לבד: '+L.read.slice(0,8).map(x=>x.replace(/[.!?]$/,'')).join(', ')+'.':'')+(hard.length?' היה קשה: '+hard.join(', ')+'.':'');
-  const nextU=window.PH_UNITS.find(u=>!P.done[u.id]);const next=hard.length?'אפשר לקרוא בבית יחד את '+hard.slice(0,2).join(' ו־')+', צליל אחרי צליל.':nextU?'ביחידה הבאה: '+nextU.t+'.':'סיימנו את כל המסלול!';
+  const nextU=window.PH_UNITS.find(u=>!P.done[u.id]);const next=hard.length?'אפשר לקרוא בבית יחד את '+hard.slice(0,2).join(' ו־')+', צליל אחרי צליל.':nextU?'ביחידה הבאה: \u2066'+nextU.t+'\u2069.':'סיימנו את כל המסלול!';
   k.reports=k.reports||[];k.reports.push({at:today(),title:'אותיות וצלילים: '+L.u.t,summary,next,hard,stars});while(k.reports.length>20)k.reports.shift();
   addXP(20);markDone('lesson');kidDay();await addMinutes();
   await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:'אותיות וצלילים: '+L.u.t+' · '+'★'.repeat(stars),summary,next}).catch(()=>{});await save();
@@ -2907,8 +2915,9 @@ function kidReview(){
   k.revN=(k.revN||0)+1;const mode=due.length>=3?['tap','pairs','flash'][k.revN%3]:'tap';L.steps=mode==='tap'?['tap','say']:[mode,'say','check'];kidStep(L);
 }
 /* one game on its own, with words the child already learned */
-function kidGame(mode){const k=kidData();const learned=Object.keys(k.seen||{}).map(kidWord).filter(Boolean);
-  if(learned.length<3){toast('קודם לומדים שיעור אחד, ואז המשחקים נפתחים');return kidLesson(kidNext())}
+function kidGame(mode){const k=kidData();let learned=Object.keys(k.seen||{}).map(kidWord).filter(Boolean);
+  /* before the first lesson the games use the words of the first world, so a child can play right away */
+  if(learned.length<3)learned=[...learned,...kidNext().w.words.map(x=>wobj(x,kidNext().w))].filter((o,i,a)=>a.findIndex(b=>b.en===o.en)===i);
   const nw=shuffle(learned).slice(0,4);const W=nw[0].W;
   const L={l:{id:'game-'+mode+'-'+today(),w:W,k:0,review:true},W,stage:k.stage,nw,review:[],first:0,total:0,wrongRun:0,rightRun:0,said:0,si:0,ii:0,hard:new Set(),answers:[]};
   L.steps=[mode];kidStep(L)}
@@ -2928,12 +2937,12 @@ function kidDictation(){const k=kidData();const learned=Object.keys(k.seen||{}).
 /* the kids' practice screen: every game, track and talk, each opened directly */
 function kidPractice(){tab='practice';shell({title:'משחקים ותרגול',back:home});const k=kidData();const learned=Object.keys(k.seen||{}).length;
   const doneW=window.KIDS_WORLDS.filter(W=>KID_LESSONS.filter(x=>x.w===W).every(x=>k.done[x.id]));
-  const lock=learned<3?'אחרי השיעור הראשון':'';
+  const lock='';
   const tile=(e,t,d,go,off)=>el('button',{class:'mode'+(off?' off':''),disabled:!!off,onclick:()=>{stopSay();go()}},el('span',{class:'emo-tile c6',text:e}),el('b',{text:t}),el('span',{text:off||d}));
   const groups=[
     ['משחקים',[tile('🃏','זוגות','מוצאים מילה ותמונה שהולכות יחד',()=>kidGame('pairs'),lock),tile('⚡','מה נעלם?','זוכרים שלוש תמונות',()=>kidGame('flash'),lock),
       tile('👂','מקשיבים ומצביעים','שומעים ולוחצים על התמונה',()=>kidGame('tap'),lock),tile('🔍','מוצאים בתמונה','מחפשים בתמונה עמוסה',()=>kidGame('find'),lock),
-      kidDue().length&&tile('🔁','משחק חזרה','מילים שמחכות לחזרה היום',()=>kidReview())]],
+      kidDue().length>0&&tile('🔁','משחק חזרה','מילים שמחכות לחזרה היום',()=>kidReview())]],
     ['לומדים',[tile('🗺️','העולמות','השיעור הבא: '+kidNext().w.he,()=>goTab('path')),tile('🔤','אותיות וצלילים','קוראים מילים לבד',()=>phPath()),rgOn()&&tile('📖',grOn()?'קוראים ומדקדקים':'קוראים ומבינים','סיפורים קצרים'+(grOn()?' ודקדוק':''),()=>rgPath())]],
     ['מדברים',[tile('🎥','שיחת וידאו','עם דמות או מורה',pickCast),...(doneW.length?doneW.map(W=>tile('💬','נדבר: '+W.he,'שיחה על העולם שסיימנו',()=>kidTalk(W))):[tile('💬','בואו נדבר','',()=>{},'נפתח כשמסיימים עולם')])]],
     ['שלי',[tile('📈','ההתקדמות והמדבקות','🏅 '+k.stickers.length+' מדבקות',()=>kidProgress())]]];
@@ -2974,7 +2983,7 @@ function kidProgress(){
     el('details',{class:'card kparent'},el('summary',{},el('b',{text:'👨‍👩‍👧 להורים: תזכורת לשיעור'})),
       el('p',{class:'small',text:'בוחרים שעה וימים, ומוסיפים תזכורת חוזרת ליומן בטלפון. היומן מזכיר גם כשהאפליקציה סגורה, ושום דבר לא נשלח לשרת.'}),
       el('div',{class:'row center wrap'},el('label',{class:'small',text:'שעה:'}),timeIn),el('div',{class:'row center wrap',role:'group','aria-label':'ימים'},dayBtns),linkBox),
-    (k.reports||[]).length&&el('details',{class:'card kparent'},el('summary',{},el('b',{text:'👨‍👩‍👧 להורים: השיעורים האחרונים'})),
+    (k.reports||[]).length>0&&el('details',{class:'card kparent'},el('summary',{},el('b',{text:'👨‍👩‍👧 להורים: השיעורים האחרונים'})),
       el('div',{class:'list'},(k.reports||[]).slice(-8).reverse().map(r=>el('div',{class:'item','data-noic':'1'},el('span',{style:'flex:1'},el('b',{text:r.title+' '+'★'.repeat(r.stars||0)}),el('small',{text:r.at.split('-').reverse().join('.')+' · '+r.next})))))) ]);
 }
 function kidRemind(){const k=kidData();k.remind=k.remind||{time:'17:00',days:[0,1,2,3,4,5,6]};return k.remind}
@@ -3264,7 +3273,9 @@ async function kidDone(L){
 const hot=window.claude?.hot;
 if(hot){hot.snapshot(()=>({pid:prof?.id||null,tab}))}
 async function boot(data){
-  for(let k=0;k<20&&!window.claude;k++)await new Promise(r=>setTimeout(r,100));
+  /* only inside Claude (a frame) is it worth waiting for its tools */
+  const framed=(()=>{try{return window.parent!==window}catch(e){return true}})();
+  for(let k=0;k<(framed?20:0)&&!window.claude;k++)await new Promise(r=>setTimeout(r,100));
   const C=window.claude;inClaude=!!(C&&C.use);
   if(inClaude&&!DEMO){
     const tasks=[
