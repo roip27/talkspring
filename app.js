@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.47.0';
+const VERSION='3.48.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -460,7 +460,7 @@ async function demoSeed(){if(profiles.length)return;const t=today();
   for(const w of [['meeting','פגישה'],['deadline','מועד אחרון'],['schedule','לוח זמנים']])await Words.save(a.id,{id:uid(),en:w[0],he:w[1],box:0,due:t,at:Date.now()}).catch(()=>{});
   await loadProfiles()}
 async function demoTour(){const q=new URLSearchParams(location.search);await demoSeed();return demoGo(q.get('go'),q.get('p'))}
-const DEMO_GO=['home','wizard','today','path','practice','progress','notebook','review','talk','chat','face','call','video','cast','roleplay','debate','readtalk','lab','dictation','placement','live','livemore','summary','settings','psettings','lcfix','corr','timing','exit','kid','kpractice','kpath','kprogress','kalbum','kdict','kreview','klesson','ktalk','kvideo','kgame-pairs','kgame-flash','kgame-tap','kgame-find'];
+const DEMO_GO=['home','wizard','today','path','practice','progress','notebook','review','talk','chat','face','call','video','cast','roleplay','debate','readtalk','lab','dictation','placement','live','livemore','summary','settings','psettings','lcfix','corr','timing','exit','kid','kpractice','kpath','kprogress','kalbum','kdict','kreview','klesson','ktalk','kvideo','kgame-pairs','kgame-flash','kgame-tap','kgame-find','kshop'];
 function demoGo(go,pp){if(!go||go==='home')return home();if(go==='wizard')return wizard();
   prof=ensure(profiles.find(x=>x.id===(pp==='k'?'demo-k':'demo-a'))||profiles[0]);pickTutor();
   const W=ms=>new Promise(r=>setTimeout(r,ms));const said=()=>W(2500).then(()=>conv&&sendText('I go to the beach yesterday with my kids'));
@@ -471,7 +471,7 @@ function demoGo(go,pp){if(!go||go==='home')return home();if(go==='wizard')return
     settings:()=>settingsScreen(),psettings:()=>settingsScreen('profile'),lcfix:()=>settingsScreen('lcfix','profile'),corr:()=>settingsScreen('corr','profile'),timing:()=>settingsScreen('timing','profile'),
     exit:()=>{home();W(400).then(()=>history.back())},
     kid:()=>kidHome(),kpractice:()=>kidPractice(),kpath:()=>kidsPath(),kprogress:()=>kidProgress(),kalbum:()=>kidAlbum(),kdict:()=>kidDictation(),kreview:()=>kidReview(),
-    klesson:()=>kidLesson(KID_LESSONS[2]),ktalk:()=>kidTalk(window.KIDS_WORLDS[0]),kvideo:()=>{startConv('video',{char:CAST.find(c=>c.kid)||CAST[0]})}};
+    klesson:()=>kidLesson(KID_LESSONS[2]),ktalk:()=>kidTalk(window.KIDS_WORLDS[0]),kvideo:()=>{startConv('video',{char:CAST.find(c=>c.kid)||CAST[0]})},kshop:()=>kidShop()};
   for(const m of ['pairs','flash','tap','find'])R['kgame-'+m]=()=>kidGame(m);
   try{(R[go]||home)()}catch(e){console.warn('demo',e);home()}}
 /* ================= AI ================= */
@@ -1390,7 +1390,7 @@ Rules:
 - When you correct a mistake, do NOT repeat or recast the correction in "reply": the app first shows the corrected sentence and has the learner say it again. Write "reply" as the natural next line of the conversation, as if they had said it correctly. Do not lecture inside "reply". "corrected" must change as few words as possible, so the learner can see exactly what to fix.
 - ${m==='placement'?'':'If the learner answers with only 1 to 4 words and your question invites more (not a yes/no politeness reply), do not move on yet: in "reply" react warmly and ask them to say a bit more (why, when, with whom, what happened), and put in "stretch_he" one short Hebrew hint with 2 or 3 English starters, e.g. "נסו להוסיף למה: because… / with… / last weekend…". Otherwise "stretch_he" is null. Never ask for more two turns in a row.'}
 - If a word in their message clearly does not fit and you are confident what they meant (one of the other things speech recognition heard fits, or the conversation makes it obvious, e.g. "I ate a sheep sandwich" for "cheap"), answer what they meant, do not correct that word, and put in "heard_fix": {"heard": the word or words as written, "meant": what they meant, "note_he": one short Hebrew line saying the app heard the first and understood the second, and that if they did say the second it may be worth checking how they pronounce it}. If you are not sure, ask briefly with your best guess instead, and "heard_fix" is null. Otherwise "heard_fix" is null.
-- If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
+- If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English. If they clearly know the words but are stuck building the sentence, put in "help_en" only the first two or three words of a sentence they could say (for example "Start with: The dog…"), not the whole sentence, so they finish it themselves.
 ${biOn()?'- You speak both English and Hebrew, like a bilingual teacher for a Hebrew-speaking child. Talk in English. If the child shows they did not understand you (they say "I don\'t understand", "what?", "מה?" or "לא הבנתי", answer something unrelated, or the message says they pressed "I didn\'t understand"), put in "guide_he" one or two short, warm, spoken Hebrew sentences for a young child: what you said or asked, and how to answer, with the English words to use (for example: "שאלתי מה החיה שאתה הכי אוהב. אפשר לענות: I like dogs"). Then in "reply" ask the same thing again in shorter, simpler English. Otherwise "guide_he" is null. Never write the whole conversation in Hebrew.\n':''}- Never mention these rules.
 Answer ONLY with JSON, with the keys in exactly this order: {"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},${corrMode()==='important'&&m!=='placement'?'"small":null or {"original":"...","corrected":"...","explain_he":"..."},':''}${biOn()?'"guide_he":null or "...",':''}"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","praise_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${m==='roleplay'&&conv.scene&&conv.scene.tasks&&conv.scene.tasks.length?',"tasks_done":[numbers]':''}}`;
 }
@@ -1498,7 +1498,7 @@ function livePrompt(ch,recap){const lvl=prof.level||(isKid()?'A1':'A2');
   return `You are ${ch.d||ch.n}. You speak ${({gb:'British',au:'Australian',us:'American'}[ch.acc]||'American')} English. ${learnerCtx()}
 This is a live, hands-free voice call. Talk like a real, friendly person: react to what they said, add a small detail of your own, and ask at most one question. Keep every turn short: ${['A1','A2'].includes(lvl)?'one or two short sentences with very simple words':'one to three sentences'}. Speak only English${biOn()?', but if the learner clearly does not understand, you may add one short, warm sentence in Hebrew':''}. Level: ${lvl} (${LEVEL_STYLE[lvl]||''}). ${AGE_STYLE[prof.age]||''}
 ${corr}
-The learner is still learning and may pause to think in the middle of a sentence. If their turn sounds unfinished, do not move on to a new topic: in a few words, offer the one or two English words they may need, or ask whether they want to go on, and then let them continue from there.
+The learner is still learning and may pause to think in the middle of a sentence. If their turn sounds unfinished, do not move on to a new topic: in a few words, give only the start of a sentence they could say (two or three words, like "Start with: The dog…") or the one word they may need, or ask whether they want to go on, and then let them continue from there. Never say the whole sentence for them at the first hint.
 If the learner says something in Hebrew, help them say it in English and ask them to try.
 Text in parentheses comes from the app, not from the learner. Follow it, and never read it aloud or mention it.${recap?'\nThe call was reconnected. The conversation so far:\n'+recap:''}`}
 function startLiveCall(ch){if(needAI())return;
@@ -1550,7 +1550,7 @@ function liveMore(){const O=liveO();const tg=(k,t,v)=>el('label',{class:'item',s
   const ov=el('div',{class:'sheet-bg',onclick:e=>{if(e.target===ov)ov.remove()}},el('div',{class:'sheet',role:'dialog','aria-label':'עוד אפשרויות'},
     el('div',{class:'list'},
       act('🔁 להגיד שוב, לאט יותר',()=>{liveHush();liveSendText('(The learner asks you to say your last sentence again, a little slower.)')}),
-      act('💡 נתקעתי, לעזור לי עם מילה',()=>liveSendText('(The learner is stuck. Very briefly give them one or two English words or a sentence starter they could use, then let them try.)')),
+      act('💡 נתקעתי, לעזור לי עם מילה',()=>liveSendText('(The learner is stuck. Give only the first two or three words of a sentence they could say, for example: Start with: I usually…, and let them finish it. If they are still stuck after that, give the whole sentence.)')),
       act('⌨️ לכתוב במקום לדבר',()=>{const v=prompt('מה לכתוב למורה (באנגלית)?');if(v&&v.trim()){const t={kind:'me',text:v.trim(),typed:true};conv.turns.push(t);conv.myTurns++;updateLive();liveHush();t.done=true;liveSendText(v.trim())}}),
       act('📷 המצלמה שלי',()=>{if(camStream){camStop()}else camStart()}),
       act('📜 כל השיחה בכתב',()=>{const d=$('lcLog');if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}),
@@ -1646,7 +1646,7 @@ function liveFrame({pcm,rms,ms}){if(!LV||!LV.ws||LV.ws.readyState!==1||LV.state=
   if(sil>=1100)liveClose(false)}
 function liveOpen(now){LV.utt='';LV.check=null;LV.checkFor='';LV.heardInTurn=false;LV.lastVoice=now;LV.turnStart=now;liveSend({realtimeInput:{activityStart:{}}});LV.pre.forEach(liveAudio);LV.pre=[];liveSet('user')}
 function liveClose(stuck){const txt=LV.utt.trim();
-  if(stuck)liveSend({realtimeInput:{text:'(The learner stopped in the middle of a sentence'+(txt?': "'+txt+'"':'')+'. They may be stuck. In a few words, gently offer the word they may need or ask if they want to go on.)'}});
+  if(stuck)liveSend({realtimeInput:{text:'(The learner stopped in the middle of a sentence'+(txt?': "'+txt+'"':'')+'. They may be stuck. In a few words, gently give only the first two or three words they could start with (for example: Start with: I went…), or the one word they may need, and let them finish the sentence themselves.)'}});
   else if(LV.barged&&!txt)liveSend({realtimeInput:{text:'(If you heard only noise and no words from the learner, continue exactly what you were saying before, from where you stopped.)'}});
   LV.barged=false;LV.endSent=Date.now();LV.firstAudio=0;LV.genDone=false;liveSend({realtimeInput:{activityEnd:{}}});liveSet('ai')}
 /* does this sound like a finished sentence? A quick rule first, then a tiny model check */
@@ -2920,7 +2920,7 @@ function kidGame(mode){const k=kidData();let learned=Object.keys(k.seen||{}).map
   if(learned.length<3)learned=[...learned,...kidNext().w.words.map(x=>wobj(x,kidNext().w))].filter((o,i,a)=>a.findIndex(b=>b.en===o.en)===i);
   const nw=shuffle(learned).slice(0,4);const W=nw[0].W;
   const L={l:{id:'game-'+mode+'-'+today(),w:W,k:0,review:true},W,stage:k.stage,nw,review:[],first:0,total:0,wrongRun:0,rightRun:0,said:0,si:0,ii:0,hard:new Set(),answers:[]};
-  L.steps=[mode];kidStep(L)}
+  L.steps=mode==='find'?['find','where']:[mode];kidStep(L)}
 /* kids' dictation: hear a word (or its short sentence) they learned, and write it */
 function kidDictation(){const k=kidData();const learned=Object.keys(k.seen||{}).map(kidWord).filter(Boolean);if(learned.length<3){toast('קודם לומדים שיעור אחד');return}
   const items=shuffle(learned).slice(0,5),stage=k.stage;let i=0,ok=0;
@@ -2935,6 +2935,34 @@ function kidDictation(){const k=kidData();const learned=Object.keys(k.seen||{}).
   const done=()=>{addXP(5);shell({title:'כל הכבוד!',back:()=>kidPractice(),mode:'none'});show([el('div',{class:'stage'},el('h2',{style:'text-align:center',text:ok+' מתוך '+items.length+' נכון'})),el('div',{class:'footer'},el('div',{},el('button',{class:'primary block kgo',onclick:()=>kidPractice()},'למשחקים ←')))])};
   step()}
 /* the kids' practice screen: every game, track and talk, each opened directly */
+/* role play with a goal: buying ice cream from the teacher, in three steps (order, answer, pay) */
+const SHOP_FLAVORS=[['chocolate','שוקולד','🍫'],['strawberry','תות','🍓'],['vanilla','וניל','🍦']];
+function kidShop(st){stopSay();sessionStart=sessionStart||Date.now();const k=kidData();st=st||{step:0,said:0,stage:k.stage};
+  shell({title:'בגלידרייה',back:()=>{stopSay();goTab(fromTab())},mode:'none'});
+  const easy=st.stage<=1||prof.age==='k6';
+  const goals=[['🍨','להזמין גלידה'],['🙋','לענות למוכרת'],['🪙','לשלם']];
+  const quest=el('div',{class:'shop-goals',role:'list','aria-label':'המשימות'},goals.map(([e,t],i)=>el('span',{role:'listitem',class:'sg'+(i<st.step?' done':i===st.step?' on':'')},el('b',{text:i<st.step?'✓':e}),' '+t)));
+  const seller=el('div',{class:'shop-seller'},avatar(TUTOR.av,'sm'),el('div',{class:'shop-bubble',dir:'ltr'}));
+  const bub=seller.querySelector('.shop-bubble');const talk=(t,rate)=>{bub.textContent=t;return say(t,rate||(easy?.85:1))};
+  const L={stage:st.stage,said:0};const body=el('div',{});const fb=el('div',{class:'kfb','aria-live':'polite'});
+  const sayIt=(target,word,he)=>{const sp=kidSay({target,word,L,he,onOk:()=>{st.said++;st.step++;setTimeout(()=>kidShop(st),900)}});return sp.node};
+  const pick=(items,onPick)=>el('div',{class:'kgrid n3'},items.map(([en,he,e])=>el('button',{class:'kpic','aria-label':he,onclick:()=>onPick(en,he,e)},el('span',{class:'kp',text:e}),el('small',{dir:'ltr',text:en}))));
+  if(st.step===0){
+    body.append(el('p',{class:'kinst',text:'בוחרים טעם, ואז מזמינים מהמוכרת באנגלית'}),pick(SHOP_FLAVORS,(en,he)=>{st.flavor=en;const target=easy?en[0].toUpperCase()+en.slice(1)+', please.':"I'd like "+en+', please.';
+      body.replaceChildren(el('p',{class:'kinst'},'אומרים: ',el('bdi',{dir:'ltr',class:'kmodel',text:target})),sayIt(target,en,he));say(target,.85)}));
+    show([quest,seller,body,fb]);talk('Hi! Welcome to my ice cream shop! What would you like?').then(()=>sayHe('בוחרים טעם'));return}
+  if(st.step===1){const opts=[['cone','גביע','🍦'],['cup','כוס','🥣']];
+    body.append(el('p',{class:'kinst',text:'המוכרת שואלת: בגביע או בכוס?'}),pick(opts,(en,he)=>{st.cup=en;const target=easy?'A '+en+', please.':'In a '+en+', please.';
+      body.replaceChildren(el('p',{class:'kinst'},'אומרים: ',el('bdi',{dir:'ltr',class:'kmodel',text:target})),sayIt(target,en,he));say(target,.85)}));
+    show([quest,seller,body,fb]);talk('Yummy, '+st.flavor+'! Do you want it in a cone or in a cup?');return}
+  if(st.step===2){const target=easy?'Here you are!':'Here you are. Thank you!';
+    body.append(el('div',{class:'shop-coins','aria-hidden':'true',text:'🪙🪙🪙🪙🪙'}),el('p',{class:'kinst'},'נותנים כסף ואומרים: ',el('bdi',{dir:'ltr',class:'kmodel',text:target})),sayIt(target,'here',''));
+    show([quest,seller,body,fb]);talk("That's five shekels, please.");return}
+  /* done: the ice cream, a sticker and a word for the parent */
+  const ice=st.cup==='cup'?'🥣':'🍦';yay();addXP(5);if(!k.stickers.includes('🍦'))k.stickers.push('🍦');kidDay&&kidDay();save();
+  show([quest,seller,el('div',{class:'shop-done'},el('span',{class:'kbig',style:'font-size:72px',text:ice}),el('b',{text:'קיבלת גלידה '+(SHOP_FLAVORS.find(f=>f[0]===st.flavor)||[,'' ])[1]+'!'}),el('p',{class:'small',text:'הזמנת, ענית למוכרת ושילמת, הכול באנגלית. קיבלת מדבקה 🍦'})),
+    el('div',{class:'footer'},el('div',{class:'row',style:'gap:8px'},el('button',{class:'primary',onclick:()=>kidShop()},'עוד פעם'),el('button',{class:'outline',onclick:()=>goTab(fromTab())},'סיימנו')))]);
+  talk('Here you go! Enjoy your ice cream!').then(()=>sayHe('כל הכבוד! הזמנת גלידה באנגלית'))}
 function kidPractice(){tab='practice';shell({title:'משחקים ותרגול',back:home});const k=kidData();const learned=Object.keys(k.seen||{}).length;
   const doneW=window.KIDS_WORLDS.filter(W=>KID_LESSONS.filter(x=>x.w===W).every(x=>k.done[x.id]));
   const lock='';
@@ -2944,7 +2972,7 @@ function kidPractice(){tab='practice';shell({title:'משחקים ותרגול',b
       tile('👂','מקשיבים ומצביעים','שומעים ולוחצים על התמונה',()=>kidGame('tap'),lock),tile('🔍','מוצאים בתמונה','מחפשים בתמונה עמוסה',()=>kidGame('find'),lock),
       kidDue().length>0&&tile('🔁','משחק חזרה','מילים שמחכות לחזרה היום',()=>kidReview())]],
     ['לומדים',[tile('🗺️','העולמות','השיעור הבא: '+kidNext().w.he,()=>goTab('path')),tile('🔤','אותיות וצלילים','קוראים מילים לבד',()=>phPath()),rgOn()&&tile('📖',grOn()?'קוראים ומדקדקים':'קוראים ומבינים','סיפורים קצרים'+(grOn()?' ודקדוק':''),()=>rgPath())]],
-    ['מדברים',[tile('🎥','שיחת וידאו','עם דמות או מורה',pickCast),...(doneW.length?doneW.map(W=>tile('💬','נדבר: '+W.he,'שיחה על העולם שסיימנו',()=>kidTalk(W))):[tile('💬','בואו נדבר','',()=>{},'נפתח כשמסיימים עולם')])]],
+    ['מדברים',[tile('🍦','בגלידרייה','מזמינים גלידה מהמורה, באנגלית',()=>kidShop()),tile('🎥','שיחת וידאו','עם דמות או מורה',pickCast),...(doneW.length?doneW.map(W=>tile('💬','נדבר: '+W.he,'שיחה על העולם שסיימנו',()=>kidTalk(W))):[tile('💬','בואו נדבר','',()=>{},'נפתח כשמסיימים עולם')])]],
     ['שלי',[tile('📈','ההתקדמות והמדבקות','🏅 '+k.stickers.length+' מדבקות',()=>kidProgress())]]];
   show([...groups.map(([t,ms])=>el('section',{},el('h3',{class:'sec',text:t}),el('div',{class:'grid2'},ms.filter(Boolean)))),
     !noRead()&&el('details',{class:'card'},el('summary',{},el('b',{text:'תרגולים נוספים'}),el('span',{class:'small muted',text:prof.age==='k10'?' הגייה, הכתבה ומשחק תפקידים':' הכתבה ומשחק תפקידים'})),el('div',{class:'grid2',style:'margin-top:10px'},
@@ -3021,7 +3049,7 @@ function kidLesson(l){
   L.opened=false;L.steps=[...(L.review.length?['review']:[]),'meet','tap',...(L.askList.length&&L.stage<4?['ask']:[]),...(L.W.act&&(L.stage>2||l.k===0)?['move']:[]),'say',...(L.stage<=2&&(!L.W.act||l.k===1)?['chant']:[]),...(L.stage>=2?['find']:[])];
   shell({title:L.W.he,back:()=>{stopSay();goTab('path')},mode:'none'});kidOpening({today:L.W.he+' '+L.W.e,story:kidStoryOf(L.W,l.k===0),onGo:()=>kidStep(L)});
 }
-const KSTEP={flash:['⚡','זיכרון מהיר','מסתכלים על שלוש תמונות. מה נעלם?'],find:['🔍','מוצאים בתמונה','מקשיבים ומוצאים בתמונה הגדולה'],talk:['💬','בואו נדבר','בואו נדבר על מה שלמדנו!'],why:['🤔','איך הוא מרגיש? ולמה?','מסתכלים על הילד בתמונה ועונים על המורה'],pairs:['🃏','משחק זוגות','הופכים שני קלפים ומחפשים תמונה ומילה שמתאימות'],ask:['💬','שאלה עליך','המורה שואלת עליך. עונים כן או לא, ואז אומרים את כל המשפט'],review:['🔁','חוזרים על מה שלמדנו','בואו נזכר במילים מהפעם הקודמת'],meet:['👋','מילים חדשות','מקשיבים לכל מילה ואומרים אותה'],tap:['👆','מקשיבים ומצביעים','לוחצים על התמונה הנכונה'],move:['🤸','זזים עם המורה','עושים מה שהמורה אומר'],say:['🎤','אומרים באנגלית','אומרים באנגלית למיקרופון'],chant:['🎵','שיר קטן','מקשיבים ושרים יחד'],check:['🏁','בדיקה קטנה','לוחצים על התמונה הנכונה']};
+const KSTEP={where:['📍','איפה זה?','מקשיבים עד הסוף: על השולחן, מתחת לשולחן או בתוך הקופסה'],flash:['⚡','זיכרון מהיר','מסתכלים על שלוש תמונות. מה נעלם?'],find:['🔍','מוצאים בתמונה','מקשיבים ומוצאים בתמונה הגדולה'],talk:['💬','בואו נדבר','בואו נדבר על מה שלמדנו!'],why:['🤔','איך הוא מרגיש? ולמה?','מסתכלים על הילד בתמונה ועונים על המורה'],pairs:['🃏','משחק זוגות','הופכים שני קלפים ומחפשים תמונה ומילה שמתאימות'],ask:['💬','שאלה עליך','המורה שואלת עליך. עונים כן או לא, ואז אומרים את כל המשפט'],review:['🔁','חוזרים על מה שלמדנו','בואו נזכר במילים מהפעם הקודמת'],meet:['👋','מילים חדשות','מקשיבים לכל מילה ואומרים אותה'],tap:['👆','מקשיבים ומצביעים','לוחצים על התמונה הנכונה'],move:['🤸','זזים עם המורה','עושים מה שהמורה אומר'],say:['🎤','אומרים באנגלית','אומרים באנגלית למיקרופון'],chant:['🎵','שיר קטן','מקשיבים ושרים יחד'],check:['🏁','בדיקה קטנה','לוחצים על התמונה הנכונה']};
 function optN(L){let n={1:2,2:3,3:4,4:4}[L.stage];if(L.wrongRun>=2)n=Math.max(2,n-1);if(L.rightRun>=3&&n<4)n++;return n}
 /* a word from any world that sounds almost the same (cat / hat), for two near-identical sentences */
 function kidTwin(it){const w=it.en;if(w.includes(' '))return null;const all=window.KIDS_WORLDS.flatMap(W=>W.words.map(x=>wobj(x,W)));
@@ -3067,6 +3095,26 @@ function kidStep(L){
     (intro?guide(he):Promise.resolve()).then(async()=>{await say(o.en);if(noRead()||L.stage===1){await sayHe(o.he);await say(o.en)}});
     return;
   }
+  /* "the teacher says": the same picture in two or three places; only listening to the end finds the right one */
+  if(step==='where'){const ROUNDS=3;const it=L.whereIt=L.whereIt||shuffle(L.nw)[0];if(L.ii>=ROUNDS)return next();
+    const spots=[['on','on the table','על השולחן'],['under','under the table','מתחת לשולחן'],...(L.stage>=2?[['in','in the box','בתוך הקופסה']]:[])];
+    const order=L.whereOrder=L.whereOrder||shuffle(spots.map(x=>x[0]));const want=spots.find(x=>x[0]===order[L.ii%order.length]);
+    const ask='Touch the '+it.en+' '+want[1]+'.';let heard=false,tries=0;
+    const pic=it.pic.split('\n')[0];
+    const sc=el('div',{class:'kwhere',dir:'ltr'},el('div',{class:'kw-table','aria-hidden':'true'},el('i',{class:'top'}),el('i',{class:'leg l'}),el('i',{class:'leg r'})),L.stage>=2?el('div',{class:'kw-box','aria-hidden':'true'},'📦'):null);
+    const nextBtn=go('הלאה ←',()=>nextItem(ROUNDS));nextBtn.classList.add('hidden');const fb=el('div',{class:'kfb','aria-live':'polite'});
+    spots.forEach(([k,en,heTxt])=>{const b=el('button',{class:'kw-item at-'+k,'aria-label':it.he+' '+heTxt},pic);sc.append(b);
+      b.onclick=()=>{if(sc.dataset.done)return;
+        if(!heard){fb.replaceChildren(el('span',{class:'kbig',text:'👂'}),el('b',{text:'מחכים שהמורה תסיים את המשפט'}));return}
+        if(k===want[0]){sc.dataset.done=1;b.classList.add('ring');yay();L.total++;if(!tries){L.first++;L.rightRun++;L.wrongRun=0}kidMark(it.en,!tries);
+          fb.replaceChildren(el('span',{class:'kbig',text:'👏'}),el('b',{text:'נכון! '+heTxt}));say('Yes! The '+it.en+' is '+en+'.');nextBtn.classList.remove('hidden')}
+        else{tries++;L.wrongRun++;L.rightRun=0;b.classList.add('nope');oops();setTimeout(()=>b.classList.remove('nope'),500);
+          fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:'האצבע רצה לפני שהאוזניים סיימו להקשיב. מקשיבים עד הסוף:'}));
+          sayHe('האצבע רצה לפני שהאוזניים סיימו להקשיב').then(()=>say(ask,.85))}}});
+    const play=()=>{heard=false;return say(ask,L.stage<=1?.85:1).then(()=>{heard=true})};
+    show([bar,head,intro&&el('p',{class:'kinst',text:he}),el('div',{class:'kask'},el('button',{class:'primary kround big','aria-label':'לשמוע שוב',onclick:play},'🔊')),
+      intro&&el('div',{class:'kw-words'},...spots.map(([k,en,heTxt])=>el('span',{},el('b',{dir:'ltr',text:k}),' '+heTxt.split(' ')[0]))),sc,fb,nextBtn]);
+    (intro?sayHe(he):Promise.resolve()).then(()=>setTimeout(play,250));return}
   if(step==='find'){
     const items=L.checkItems=L.checkItems||shuffle([...shuffle(L.nw).slice(0,2),...(L.review.length?L.review:shuffle(kidPool(L).slice(L.nw.length))).slice(0,1)]);
     const it=items[L.ii];if(!it)return next();
@@ -3206,16 +3254,19 @@ function kidGuide(target,word,heard,he){if(!heard)return null;const tw=tokens(ta
   if(hasKey&&!hasFrame)return 'יפה! עכשיו אומרים את כל המשפט, לא רק את המילה';
   if(hasFrame&&!hasKey&&he)return 'כמעט! איך אומרים '+he+' באנגלית?';return null}
 /* speaking for kids: every try counts, a model follows, the score is not shown to young children */
-function kidSay({target,word,L,q,he}){
+/* the first words of a sentence, as a hint that leaves the rest to the child */
+function sentStart(t){const w=String(t).replace(/[.!?]+$/,'').split(/\s+/);return w.length>=3?w.slice(0,w.length>=5?3:2).join(' '):''}
+function kidSay({target,word,L,q,he,onOk}){
   const box=el('div',{class:'ksay'});const fb=el('div',{class:'kfb','aria-live':'polite'});let tries=0,ok=false,lastHeard='';
   const lenient=L.stage===1||prof.age==='k6';
   const done=(good,heard,near)=>{
     tries++;
     if(!good&&near&&tries<3){const kw=String(word).split(' ')[0];fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:'קרוב מאוד, אבל המילה היא '}),el('b',{dir:'ltr',text:kw}));sayHe('קרוב מאוד, אבל המילה היא').then(()=>say(kw,.85)).then(()=>sayHe('נסו שוב'));return}
-    if(good){ok=true;L.said++;yay();addXP(2);fb.replaceChildren(el('span',{class:'kbig',text:'👏'}),el('b',{text:['כל הכבוד!','מעולה!','יופי!'][tries%3]}));sayHe(['כל הכבוד','מעולה','יופי'][tries%3]).then(()=>say(target))}
+    if(good){const first=!ok;ok=true;L.said++;yay();addXP(2);fb.replaceChildren(el('span',{class:'kbig',text:'👏'}),el('b',{text:['כל הכבוד!','מעולה!','יופי!'][tries%3]}));sayHe(['כל הכבוד','מעולה','יופי'][tries%3]).then(()=>say(target)).then(()=>{if(first&&onOk)onOk()})}
     else if(tries>=2){fb.replaceChildren(el('span',{class:'kbig',text:'🌟'}),el('b',{text:'ניסיון יפה! מקשיבים עוד פעם:'}),el('span',{dir:'ltr',class:'kmodel',text:target}));say(target,.8)}
     else{const gq=kidGuide(target,word,heard,he);if(gq){fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:gq}));sayHe(gq)}
-      else{fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:'כמעט! מקשיבים ומנסים שוב'}));sayHe('כמעט! הקשיבו ונסו שוב').then(()=>say(target,.8))}}
+      else{const st=sentStart(target);if(st){fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:'כמעט! מתחילים ככה: '}),el('bdi',{dir:'ltr',class:'kmodel',text:st+'…'}));sayHe('כמעט! מתחילים ככה').then(()=>say(st,.8))}
+        else{fb.replaceChildren(el('span',{class:'kbig',text:'🙂'}),el('b',{text:'כמעט! מקשיבים ומנסים שוב'}));sayHe('כמעט! הקשיבו ונסו שוב').then(()=>say(target,.8))}}}
     if(heard&&!lenient)fb.append(el('div',{class:'small muted',dir:'ltr',text:'Heard: '+heard}));
     requestAnimationFrame(()=>{try{fb.scrollIntoView({block:'center',behavior:'smooth'})}catch{}});
   };
