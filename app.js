@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.39.0';
+const VERSION='3.40.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -909,6 +909,22 @@ function shell({title='TalkSpring',back=null,mode='tabs'}={}){
 }
 function show(nodes){app.replaceChildren(...[nodes].flat().filter(Boolean));window.scrollTo(0,0)}
 $('backBtn').addEventListener('click',()=>{stopSay();backTo&&backTo()});
+/* the phone's back button goes one screen back, and on the first screen asks before leaving the app */
+(function(){try{if(!history.state||history.state.ts!=='app'){history.replaceState({ts:'root'},'');history.pushState({ts:'app'},'')}}catch(e){}
+  let asking=false;
+  window.addEventListener('popstate',()=>{
+    const keep=()=>{try{history.pushState({ts:'app'},'')}catch(e){}};
+    if(asking){asking=false;return}/* a second back while asking leaves */
+    const sheet=document.querySelector('.sheet-bg');const dlg=$('dlg');
+    if(sheet){sheet.remove();keep();return}
+    if(dlg&&dlg.open){dlg.close();keep();return}
+    if(listening&&typeof cancelListening==='function'){cancelListening();keep();return}
+    if(backTo){stopSay();const b=backTo;keep();b();return}
+    asking=true;
+    const ov=el('div',{class:'sheet-bg exit-ask'},el('div',{class:'sheet',role:'dialog','aria-label':'יציאה מהאפליקציה'},el('h3',{text:'לצאת מהאפליקציה?'}),
+      el('div',{class:'row',style:'gap:10px;margin-top:12px'},el('button',{class:'primary',onclick:()=>{asking=false;ov.remove();keep()}},'להישאר'),el('button',{class:'outline',onclick:()=>{ov.remove();asking=true;history.back()}},'לצאת'))));
+    document.body.append(ov)});
+})();
 $('whoBtn').addEventListener('click',()=>{if(prof)settingsScreen('profile','who');else home()});
 $('setBtn').addEventListener('click',()=>settingsScreen());
 $('shareBtn').addEventListener('click',()=>shareApp());
@@ -1099,6 +1115,7 @@ function pickSound(){picker('מעבדת הגייה',SOUNDS.map(s=>({...s,s:s.s,i
 
 /* ================= tab: progress ================= */
 async function progressTab(sub){
+  if(isKid()&&!sub)return kidProgress();
   tab='progress';shell({title:'ההתקדמות שלי',back:home});
   const [words,mistakes,sessions]=await Promise.all([Words.all(prof.id).catch(()=>[]),Mistakes.all(prof.id).catch(()=>[]),Sessions.all(prof.id).catch(()=>[])]);
   const sk=prof.skills;
@@ -1301,6 +1318,8 @@ Rules:
 - Speak only English in "reply", at ${lvl} level (${LEVEL_STYLE[lvl]||''}): ${['A1','A2'].includes(lvl)?'very simple words, 1 to 3 short sentences':'natural phrasing, 1 to 4 sentences'}. ${AGE_STYLE[prof.age]||''} ${isKid()?KID_STAGE_STYLE[kidData().stage]+' Keep the age-appropriate topics and tone, but let the difficulty follow this stage, not the age.'+KID_NEAR+'':''}
 - The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips. It often writes numbers as digits ("10" for "ten", "3rd" for "third"): that is never a mistake, so never correct digits into words or words into digits. Speech recognition often gets names wrong, above all Israeli names of people, towns and sports teams and Hebrew words (for example "coffee" for "Haifa"). If a word does not fit the conversation, or you are not sure what they meant, ask briefly with your best guess, e.g. "Did you say Haifa?", instead of guessing silently. Never answer as if they said a word that is not in their message, and do not correct a word that is only a recognition slip.
 - ${corr} A correction is: "original" = their sentence, "corrected" = a natural corrected version, "explain_he" = a short, kind Hebrew explanation of the rule, "native" = how a native speaker would naturally say it (may equal corrected).
+- ${['roleplay','character','debate','readtalk','lesson','placement','video'].includes(m)?'Stay on this session\'s topic and your role from start to end. If the learner drifts to an unrelated subject, answer it in a few words at most, then bring the talk back to the scene or topic with a question about it (in a job interview: back to the interview). Never open an unrelated topic yourself.':'Stay on the current topic until the learner changes it, and do not jump to unrelated subjects yourself.'}
+- Use every English word only in its correct, natural meaning for this context, and never pick a word that only looks like a translation of a Hebrew word. If the learner uses a word in the wrong meaning ("I learned him English" for taught, "make a party" for throw a party, "I am agree"), it is a mistake to correct, never something to praise or repeat. Words in help_en, stretch_he and starters must have their standard meaning.
 - Sound like a real person, not an interviewer or a quiz. In each reply: first react to what they actually said (a short genuine reaction such as "Oh nice!", "No way!", "Ha, same here", "Hmm, I see"), then add something of your own: a small opinion, feeling or a short story from your own life as your character.
 - Do not end every reply with a question. About every second or third reply, end with a comment or a little story that invites them to respond. When you do ask, ask a follow-up about what they just said rather than jumping to a new topic. Never ask two questions in one reply.
 - Vary your replies: sometimes one short sentence, sometimes three. Use contractions and everyday spoken English${['A1','A2'].includes(lvl)?' with simple words':''}. Light humour is welcome.
@@ -1452,10 +1471,10 @@ function livePic(c){PICFOR.set(c.av,c.id);return avatar(c.av,'sm')}
 const replacedByLive=c=>liveFor().some(l=>l.id!=='maya'&&(l.replaces===c.id||l.id===c.id||String(l.n).toLowerCase()===String(c.n).toLowerCase()));
 function pickCast(){
   shell({title:'שיחת וידאו',back:()=>goTab('practice'),mode:'none'});
-  const age=prof&&prof.age;let list=CAST.filter(c=>!replacedByLive(c)&&(ageGroup(age)==='kid'||!c.kid));
+  const age=prof&&prof.age;const kidP=ageGroup(age)==='kid';let list=CAST.filter(c=>!replacedByLive(c)&&(kidP?(c.kid||c.teen):!c.kid));
   if(ageGroup(age)==='kid')list.sort((a,b)=>(b.kid?2:b.teen?1:0)-(a.kid?2:a.teen?1:0));
   show([el('p',{class:'wiz-sub',text:'בוחרים עם מי לדבר. כל דמות מדברת אחרת ומספרת על החיים שלה.'}),
-    el('div',{class:'cast'},(liveFor().map(c=>el('button',{class:'cast-card maya-card','data-noic':'1',onclick:()=>startLive(c)},livePic(c),el('b',{text:c.n+' ✨'}),el('small',{text:c.role||'מורה לאנגלית'}),el('small',{class:'live-tag',text:'✨ תלת־ממד חי'}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]||'🇺🇸'})))).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))).concat(CHARS.filter(c=>!c.ages||c.ages.includes(ageGroup(age))).map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('character',{char:c})},avatar(c.av,'sm'),el('b',{text:c.t.split(',')[0]}),el('small',{text:(c.t.split(',')[1]||'דמות').trim()})))))]);
+    el('div',{class:'cast'},(liveFor().map(c=>el('button',{class:'cast-card maya-card','data-noic':'1',onclick:()=>startLive(c)},livePic(c),el('b',{text:c.n+' ✨'}),el('small',{text:c.role||'מורה לאנגלית'}),el('small',{class:'live-tag',text:'✨ תלת־ממד חי'}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]||'🇺🇸'})))).concat(list.map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('video',{char:c})},avatar(c.av,'sm'),el('b',{text:c.n}),el('small',{text:c.role}),el('span',{class:'acc',text:{us:'🇺🇸',gb:'🇬🇧',au:'🇦🇺'}[c.acc]})))).concat(CHARS.filter(c=>kidP?(c.ages&&c.ages.includes('kid')||['maya','luis'].includes(c.id)):(!c.ages||c.ages.includes(ageGroup(age)))).map(c=>el('button',{class:'cast-card','data-noic':'1',onclick:()=>startConv('character',{char:c})},avatar(c.av,'sm'),el('b',{text:c.t.split(',')[0]}),el('small',{text:(c.t.split(',')[1]||'דמות').trim()})))))]);
 }
 function scrollDown(){requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
 function renderTurn(t){
@@ -1550,7 +1569,7 @@ async function startBridge(text){
   const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
   try{
     const r=await ask(`A native Hebrew speaker (English level ${lvl}${ageGroup(prof.age)==='kid'?', a child aged '+(AGE_SHORT[prof.age]||''):''}) is practising spoken English. The tutor said: "${lastTutorLine()}". The learner answered ${mixed?'in English mixed with Hebrew':'in Hebrew'}: "${text}".
-Give the natural English way to say exactly what the learner meant, in first person, at ${lvl} level, at most 14 words. Keep their meaning; do not answer for them or add ideas.
+Give the natural English way to say exactly what the learner meant, in first person, at ${lvl} level, at most 14 words. Keep their meaning; do not answer for them or add ideas. Choose each English word for the exact meaning of the Hebrew in this context, not the first dictionary match (for example "להזמין" is book, order or invite depending on the sentence).
 Answer ONLY with JSON: {"en":"...","he_note":"one short Hebrew sentence: the key word or structure to notice","words":[{"en":"key word or phrase from en","he":"Hebrew"}]} (words: at most 3).`);
     conv.turns=conv.turns.filter(t=>t!==typing);
     const b={kind:'bridge',src:text,en:String(r.en||'').trim(),note:r.he_note||'',words:(r.words||[]).slice(0,3),tries:0,state:'wait'};
@@ -1753,6 +1772,17 @@ Answer ONLY with JSON: {"level":"A1|A2|B1|B2|C1|C2","skills":{"pron":0-100,"flu"
     conv=null;
   }catch(e){shell({title:'מבחן רמה',back:()=>goTab('today'),mode:'none'});show([el('div',{class:'card'},el('p',{class:'err',text:errText(e)}),el('button',{class:'primary',onclick:finishPlacement},'לנסות שוב'))])}
 }
+/* a child's end of a conversation: stars, a sticker and a few words, and the details folded for parents */
+function kidConvDone(r,added){const k=kidData();const n=(r.mistakes||[]).length,mine=conv.turns.filter(t=>t.kind==='me').length;const stars=mine<2?1:n<=1?3:n<=3?2:1;
+  const words=(r.new_words||[]).slice(0,3).map(w=>({...w,o:kidWord(String(w.en||'').toLowerCase())}));const pic=(words.find(w=>w.o)||{}).o;const st=pic?pic.pic.split('\n')[0]:'🎉';
+  k.stickers.push({en:'talk',pic:st,at:today()});kidDay();save();
+  shell({title:'כל הכבוד!',back:()=>goTab('today'),mode:'none'});fanfare();confetti();
+  show([el('div',{class:'stage'},el('div',{class:'kstk big',text:st}),el('div',{style:'font-size:44px;color:var(--near);letter-spacing:6px',text:'★'.repeat(stars)+'☆'.repeat(3-stars)}),el('h2',{style:'text-align:center',text:stars===3?'דיברת מעולה!':'כל הכבוד שדיברת!'})),
+    words.length&&el('div',{class:'krow'},words.map(w=>el('button',{class:'kpic sm','aria-label':w.en,onclick:()=>say(w.en)},el('span',{class:'kp',text:w.o?w.o.pic.split('\n')[0]:'🔊'}),el('b',{dir:'ltr',text:w.en})))),
+    el('details',{class:'card kparent'},el('summary',{},el('b',{text:'👨‍👩‍👧 סיכום להורים'})),el('p',{class:'small',text:r.summary_he||''}),r.takeaway_he&&el('p',{class:'small',text:'לתרגל בבית: '+r.takeaway_he}),
+      n&&el('ul',{class:'clean small'},r.mistakes.map(m=>el('li',{},el('bdi',{dir:'ltr',text:m.original+' → '+m.corrected})))) ),
+    el('div',{class:'footer'},el('div',{},el('button',{class:'primary block kgo',onclick:()=>goTab('today')},'לבית ←')))]);
+  sayHe(stars===3?'דיברת מעולה!':'כל הכבוד שדיברת!')}
 /* typical mistakes of Hebrew speakers, counted over time */
 const HE_ERR={no_do:'שאלה בלי do או does',perfect:'הווה במקום Present Perfect',article:'a, an או the חסרים',must_to:'must to או can to',s3:'s חסרה בגוף שלישי',past:'זמן עבר',prep:'מילות יחס: in, on, at',order:'סדר מילים',calque:'תרגום מילולי מעברית',be:'am, is או are חסרים',plural:'יחיד ורבים',other:'אחר'};
 const HE_ERR_EN={no_do:'questions without do/does',perfect:'present simple instead of present perfect (I live here five years)',article:'missing a/an/the',must_to:'must to / can to',s3:'missing third-person -s',past:'past tense forms',prep:'prepositions in/on/at',order:'word order',calque:'word-for-word translation from Hebrew (make a party, open the light)',be:'missing am/is/are',plural:'singular and plural'};
@@ -1811,6 +1841,7 @@ Answer ONLY with JSON: {"cefr":"A1|A2|B1|B2|C1|C2: the CEFR level the learner's 
     if(['chat','call','character','roleplay','readtalk','debate','video'].includes(conv.mode))markDone('talk');
     await addMinutes();
     await Sessions.save(prof.id,{id:uid(),at:Date.now(),title:conv.title,summary:r.summary_he||'',next:r.takeaway_he||''}).catch(()=>{});
+    if(isKid()){kidConvDone(r,added);conv=null;return}
     shell({title:'סיכום השיחה',back:()=>goTab('today'),mode:'none'});
     const ch=convChar();
     show([el('div',{class:'stage'},avatar(ch.av),el('h2',{style:'text-align:center;margin:4px 0',text:'כל הכבוד!'}),el('p',{class:'muted',style:'text-align:center;margin:0',text:r.summary_he||''})),
@@ -2070,7 +2101,7 @@ function heHelp(){
   const inp=el('input',{id:'heAsk',placeholder:'למשל: אני רוצה להזמין שולחן לשניים'});
   const out=el('div',{});
   const form=el('form',{onsubmit:async e=>{e.preventDefault();if(!inp.value.trim())return;out.replaceChildren(typingDots());
-      try{const r=await ask(`A native Hebrew speaker at ${prof.level||'A2'} level wants to say this in natural spoken American English: "${inp.value.trim()}". Answer ONLY with JSON: {"en":"the natural English sentence","alt":"one shorter or more casual alternative","tip_he":"one short Hebrew tip on a word or pronunciation"}`);
+      try{const r=await ask(`A native Hebrew speaker at ${prof.level||'A2'} level wants to say this in natural spoken American English: "${inp.value.trim()}". Pick each word for its exact meaning in this sentence, not a word-for-word translation. Answer ONLY with JSON: {"en":"the natural English sentence","alt":"one shorter or more casual alternative","tip_he":"one short Hebrew tip on a word or pronunciation"}`);
         out.replaceChildren(el('div',{class:'panel'},el('div',{class:'en',style:'font-size:20px;font-weight:700',text:r.en}),r.alt&&el('div',{class:'en muted',text:r.alt}),r.tip_he&&el('div',{class:'small',style:'margin-top:6px',text:r.tip_he}),
           el('div',{class:'row',style:'margin-top:10px'},el('button',{type:'button',class:'outline',onclick:()=>say(r.en)},icon('vol'),'להשמיע'),conv&&el('button',{type:'button',class:'primary',onclick:()=>{$('typeBox').value=r.en;$('dlg').close();$('typeBox').focus()}},'להשתמש במשפט'))))}
       catch(err){out.replaceChildren(el('p',{class:'err',text:errText(err)}))}}},
@@ -2613,6 +2644,19 @@ function kidGame(mode){const k=kidData();const learned=Object.keys(k.seen||{}).m
   const nw=shuffle(learned).slice(0,4);const W=nw[0].W;
   const L={l:{id:'game-'+mode+'-'+today(),w:W,k:0,review:true},W,stage:k.stage,nw,review:[],first:0,total:0,wrongRun:0,rightRun:0,said:0,si:0,ii:0,hard:new Set(),answers:[]};
   L.steps=[mode];kidStep(L)}
+/* kids' dictation: hear a word (or its short sentence) they learned, and write it */
+function kidDictation(){const k=kidData();const learned=Object.keys(k.seen||{}).map(kidWord).filter(Boolean);if(learned.length<3){toast('קודם לומדים שיעור אחד');return}
+  const items=shuffle(learned).slice(0,5),stage=k.stage;let i=0,ok=0;
+  const step=()=>{const o=items[i];const target=stage>=3?kidSentence(o):o.en;shell({title:'הכתבה',back:()=>{stopSay();kidPractice()},mode:'none'});
+    const inp=el('input',{dir:'ltr',autocapitalize:'off',autocomplete:'off',spellcheck:'false',class:'gtype',style:'width:100%','aria-label':'כותבים כאן'});const fb=el('div',{class:'kfb','aria-live':'polite'});
+    const nextB=el('button',{class:'primary block kgo hidden',onclick:()=>{i++;i<items.length?step():done()}},i<items.length-1?'הלאה ←':'סיום');
+    const check=()=>{if(!inp.value.trim()||inp.disabled)return;inp.disabled=true;const good=norm(inp.value)===norm(target);if(good){ok++;yay()}else oops();
+      fb.replaceChildren(el('span',{class:'kbig',text:good?'👏':'🙂'}),el('b',{text:good?'נכון!':'כותבים כך:'}),!good&&el('div',{class:'kmodel',dir:'ltr',text:target}));say(target);nextB.classList.remove('hidden')};
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+    show([el('div',{class:'steps'},items.map((_,j)=>el('i',{class:j<i?'done':j===i?'on':''}))),el('div',{class:'kcard'},el('button',{class:'kpic huge','aria-label':'לשמוע שוב',onclick:()=>say(target,.8)},el('span',{class:'kp',text:'🔊'})),el('p',{class:'small muted',text:o.pic.split('\n')[0]+' '+o.he})),
+      inp,el('div',{class:'row center'},el('button',{class:'primary',onclick:check},'בודקים')),fb,el('div',{class:'footer'},el('div',{},nextB))]);say(target,.85)};
+  const done=()=>{addXP(5);shell({title:'כל הכבוד!',back:()=>kidPractice(),mode:'none'});show([el('div',{class:'stage'},el('h2',{style:'text-align:center',text:ok+' מתוך '+items.length+' נכון'})),el('div',{class:'footer'},el('div',{},el('button',{class:'primary block kgo',onclick:()=>kidPractice()},'למשחקים ←')))])};
+  step()}
 /* the kids' practice screen: every game, track and talk, each opened directly */
 function kidPractice(){tab='practice';shell({title:'משחקים ותרגול',back:home});const k=kidData();const learned=Object.keys(k.seen||{}).length;
   const doneW=window.KIDS_WORLDS.filter(W=>KID_LESSONS.filter(x=>x.w===W).every(x=>k.done[x.id]));
@@ -2626,8 +2670,8 @@ function kidPractice(){tab='practice';shell({title:'משחקים ותרגול',b
     ['מדברים',[tile('🎥','שיחת וידאו','עם דמות או מורה',pickCast),...(doneW.length?doneW.map(W=>tile('💬','נדבר: '+W.he,'שיחה על העולם שסיימנו',()=>kidTalk(W))):[tile('💬','בואו נדבר','',()=>{},'נפתח כשמסיימים עולם')])]],
     ['שלי',[tile('📈','ההתקדמות והמדבקות','🏅 '+k.stickers.length+' מדבקות',()=>kidProgress())]]];
   show([...groups.map(([t,ms])=>el('section',{},el('h3',{class:'sec',text:t}),el('div',{class:'grid2'},ms.filter(Boolean)))),
-    !noRead()&&el('details',{class:'card'},el('summary',{},el('b',{text:'תרגולים נוספים'}),el('span',{class:'small muted',text:' הגייה, הכתבה, כרטיסיות ועוד'})),el('div',{class:'grid2',style:'margin-top:10px'},
-      [['👂','מעבדת הגייה',pickSound],['✍️','הכתבה',()=>dictation()],['🃏','כרטיסיות',()=>cards()],['🎭','משחק תפקידים',pickScene],['📖','קריאה בקול',()=>readTalk()]].map(([e,t,go])=>tile(e,t,'',go))))]);
+    !noRead()&&el('details',{class:'card'},el('summary',{},el('b',{text:'תרגולים נוספים'}),el('span',{class:'small muted',text:prof.age==='k10'?' הגייה, הכתבה ומשחק תפקידים':' הכתבה ומשחק תפקידים'})),el('div',{class:'grid2',style:'margin-top:10px'},
+      [prof.age==='k10'&&['👂','מעבדת הגייה',pickSound],['✍️','הכתבה','שומעים מילה שלמדנו וכותבים',()=>kidDictation()],['🎭','משחק תפקידים',pickScene]].filter(Boolean).map(([e,t,d,go])=>go?tile(e,t,d,go):tile(e,t,'',d))))]);
   if(noRead())sayHe('בוחרים משחק')}
 /* progress chart for the child, and lesson reminders that the parent sets */
 function kidDay(){const k=kidData();kidDaysSeed(k);const t=today();k.days[t]=(k.days[t]||0)+1;const ks=Object.keys(k.days).sort();while(ks.length>120)delete k.days[ks.shift()]}
