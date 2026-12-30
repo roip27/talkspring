@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.36.0';
+const VERSION='3.37.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -130,7 +130,12 @@ const SCENES=[
  {id:'doctor',t:'אצל הרופא',d:'You are a kind family doctor. The learner is a patient describing a cold.',ages:'teenadult',av:{bg:'#cffafe',skin:'#f1c27d',hair:'#9ca3af',style:'short',shirt:'#f8fafc'}},
  {id:'school',t:'יום ראשון בבית ספר חדש',d:'You are a friendly classmate at a school in Boston meeting the learner on their first day.',ages:'kidteen',av:{bg:'#fbcfe8',skin:'#ffdbac',hair:'#d97706',style:'pony',shirt:'#db2777'}},
  {id:'shop',t:'קנייה בחנות בגדים',d:'You are a shop assistant in a clothing store. The learner wants to buy a jacket and asks about sizes and prices.',ages:'all',av:{bg:'#ede9fe',skin:'#8d5524',hair:'#111',style:'curly',shirt:'#7c3aed'}},
- {id:'job',t:'ראיון עבודה',d:'You are an interviewer at a software company. The learner is interviewing for a developer role.',ages:'adult',av:{bg:'#e2e8f0',skin:'#f2c9a5',hair:'#3f2a1d',style:'short',shirt:'#334155'}},
+ {id:'standup',t:'עדכון בישיבת צוות',d:'You are a team lead running a short weekly team meeting at a tech company. Ask the learner for their update, react, and ask one follow-up question at a time.',ages:'adult',tasks:[['Say what you finished this week','לספר מה סיימת השבוע'],['Say what you will work on next','לספר על מה תעבוד/י עכשיו'],['Mention one problem and ask for help','לציין בעיה אחת ולבקש עזרה']],av:{bg:'#e0f2fe',skin:'#f1c27d',hair:'#1f2937',style:'short',shirt:'#0369a1'}},
+ {id:'supplier',t:'שיחת טלפון לספק',d:'You are a customer service representative at a supplier. The learner calls you about an order that has not arrived. Be polite and realistic: ask for details and explain the delay.',ages:'adult',tasks:[['Explain the problem with the order','להסביר מה הבעיה עם ההזמנה'],['Ask when it will arrive','לשאול מתי היא תגיע'],['Agree on the next step politely','לסכם בנימוס מה הצעד הבא']],av:{bg:'#fef9c3',skin:'#e0ac69',hair:'#7c2d12',style:'bun',shirt:'#a16207'}},
+ {id:'bug',t:'הסבר של תקלה לעמית',d:'You are a colleague, a developer on another team. The learner explains a problem in a system to you. Ask clarifying questions like a real engineer.',ages:'adult',tasks:[['Describe what goes wrong','לתאר מה לא עובד'],['Say when it started and what changed','לספר מתי זה התחיל ומה השתנה'],['Suggest a fix or a next step','להציע פתרון או צעד הבא']],av:{bg:'#ede9fe',skin:'#8d5524',hair:'#111827',style:'short',shirt:'#6d28d9'}},
+ {id:'negotiate',t:'משא ומתן על מחיר',d:'You are a sales manager selling a yearly software plan. The learner wants a better price. Be friendly but firm, and give in only a little for good reasons.',ages:'adult',tasks:[['Ask for a discount','לבקש הנחה'],['Give a reason for it','לתת סיבה'],['Close a deal or say no politely','לסגור עסקה או לסרב בנימוס']],av:{bg:'#fee2e2',skin:'#f2c9a5',hair:'#b45309',style:'short',shirt:'#991b1b'}},
+ {id:'present',t:'מצגת קצרה',d:'You are a manager listening to the learner give a short two-minute presentation about a project. Listen, then ask one question at a time about it.',ages:'adult',tasks:[['Say the goal of the project','לומר מה המטרה של הפרויקט'],['Give two main points','להציג שתי נקודות עיקריות'],['Answer a question from the audience','לענות על שאלה מהקהל']],av:{bg:'#dcfce7',skin:'#c68642',hair:'#3f2a1d',style:'bun',shirt:'#15803d'}},
+ {id:'job',t:'ראיון עבודה',d:'You are an interviewer at a software company. The learner is interviewing for a developer role.',ages:'adult',tasks:[['Introduce yourself','להציג את עצמך'],['Describe one project you are proud of','לתאר פרויקט אחד שאת/ה גאה בו'],['Ask the interviewer a question','לשאול את המראיין שאלה']],av:{bg:'#e2e8f0',skin:'#f2c9a5',hair:'#3f2a1d',style:'short',shirt:'#334155'}},
  {id:'hotel',t:'בעיה בחדר במלון',d:'You are a hotel receptionist. The learner calls about a problem in their room.',ages:'teenadult',av:{bg:'#fee2e2',skin:'#e0ac69',hair:'#7c2d12',style:'bun',shirt:'#be123c'}},
  {id:'friend',t:'חבר חדש בפארק',d:'You are a child the same age as the learner, playing in a park. You want to make friends.',ages:'kid',av:{bg:'#dcfce7',skin:'#ffdbac',hair:'#facc15',style:'pony',shirt:'#16a34a'}},
  {id:'directions',t:'לשאול איך מגיעים',d:'You are a local in New York. The learner is a tourist asking for directions to the Museum of Natural History.',ages:'all',av:{bg:'#fef3c7',skin:'#c68642',hair:'#1f2937',style:'cap',shirt:'#c2410c'}}
@@ -766,7 +771,7 @@ function stopSay(){sayGen++;try{MY&&MY.stopSay()}catch{}try{plainSrc&&plainSrc.s
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,listening=false,finalBuf='',onLive=null,resolver=null;
 const canListen=()=>!!(dict||(SR&&!inClaude));
-function finish(text){listening=false;$('listen').classList.add('hidden');document.querySelectorAll('.mic').forEach(b=>b.classList.remove('live'));setAv('idle');const r=resolver;resolver=null;r&&r(text)}
+function finish(text){if(text&&conv&&listenT0){conv.speakSec=(conv.speakSec||0)+Math.max(1,Math.min(90,(Date.now()-listenT0-pauseMs())/1000))}listenT0=0;listening=false;$('listen').classList.add('hidden');document.querySelectorAll('.mic').forEach(b=>b.classList.remove('live'));setAv('idle');const r=resolver;resolver=null;r&&r(text)}
 function micHelp(reason){
   const box=el('div',{},
     el('h3',{style:'margin-top:0',text:'המיקרופון לא זמין כאן'}),
@@ -800,8 +805,10 @@ async function listenGemini(){
     const iv=setInterval(()=>{if(r.state==='inactive'){clearInterval(iv);ac.close().catch(()=>{});return}an.getByteTimeDomainData(buf);let sum=0;for(const v of buf){const x=(v-128)/128;sum+=x*x}const rms=Math.sqrt(sum/buf.length);
       floor=floor===null?rms:rms<floor?rms:floor+(rms-floor)*.01;/* room noise, learned as we go */if(rms>Math.max(.018,floor*3)){spoke=true;quiet=0}else if(spoke){quiet+=100;if(quiet>=pauseMs()){clearInterval(iv);ac.close().catch(()=>{});try{r.stop()}catch{}}}},100)}catch(e){}
 }
+let listenT0=0;
 function listen(live){
   if(listening){stopListening();return null}
+  listenT0=Date.now();
   stopSay();finalBuf='';onLive=live;
   const p=new Promise(r=>resolver=r);
   const showSheet=()=>{listening=true;$('liveText').textContent='';$('listen').classList.remove('hidden');document.querySelectorAll('.mic').forEach(b=>b.classList.add('live'));setAv('listening')};
@@ -1070,7 +1077,18 @@ function picker(title,items,onPick,withAv){
   shell({title,back:()=>goTab('practice'),mode:'none'});
   show([el('div',{class:'list'},items.map(it=>el('button',{class:'item',onclick:()=>onPick(it)},withAv?avatar(it.av,'sm'):it.ic&&el('span',{class:'ico '+(it.c||'c7')},icon(it.ic)),el('span',{style:'flex:1'},it.t,it.s&&el('small',{class:'ltr',text:it.s})),icon('left'))))]);
 }
-function pickScene(){const a=prof.age;picker('משחק תפקידים',SCENES.filter(s=>s.ages==='all'||s.ages.includes(ageGroup(a))),s=>startConv('roleplay',{scene:s}),true)}
+function pickScene(){const a=prof.age;const adult=ageGroup(a)==='adult';
+  const mine=adult?(prof.myScenes||[]).map(x=>({...x,av:SCENE_AV})):[];let list=SCENES.filter(s=>s.ages==='all'||s.ages.includes(ageGroup(a)));if(adult&&prof.goal==='work')list=[...list.filter(s=>s.tasks),...list.filter(s=>!s.tasks)];
+  picker('משחק תפקידים',[...(adult?[{id:'custom-new',t:'✍️ תרחיש משלך',s:'מתארים מצב, עם מי מדברים ומה רוצים להשיג',av:SCENE_AV}]:[]),...mine,...list],s=>s.id==='custom-new'?customScene():startConv('roleplay',{scene:s}),true)}
+const SCENE_AV={bg:'#fef3c7',skin:'#e0ac69',hair:'#374151',style:'short',shirt:'#b45309'};
+function customScene(){shell({title:'תרחיש משלך',back:pickScene,mode:'none'});
+  const who=el('input',{placeholder:'למשל: מנהל הצוות שלי, פקיד בבנק',dir:'auto','aria-label':'עם מי מדברים'}),sit=el('textarea',{rows:3,dir:'auto',placeholder:'למשל: אני צריך לבקש יום חופש בשבוע הבא','aria-label':'מה המצב'}),goal=el('input',{dir:'auto',placeholder:'למשל: לקבל אישור ליום חופש','aria-label':'מה רוצים להשיג'});
+  const go=()=>{const w=who.value.trim(),st=sit.value.trim(),g=goal.value.trim();if(!w||!st){toast('כותבים עם מי מדברים ומה המצב');return}
+    const sc={id:'my-'+uid(),t:'תרחיש משלך: '+w,d:'Play this role in a realistic conversation: '+w+'. The situation, as the learner described it (maybe in Hebrew): '+st+(g?'. What the learner wants to achieve: '+g:'')+'. Stay in role, keep it realistic, and do not make it too easy.',ages:'adult',tasks:g?[[g,g]]:[],custom:true};
+    prof.myScenes=[{id:sc.id,t:sc.t,d:sc.d,ages:'adult',tasks:sc.tasks,custom:true},...(prof.myScenes||[])].slice(0,5);save();startConv('roleplay',{scene:sc})};
+  show([el('p',{class:'wiz-sub',text:'אפשר לכתוב בעברית. המורה ישחק את הצד השני באנגלית.'}),
+    el('label',{class:'field'},el('span',{text:'עם מי מדברים?'}),who),el('label',{class:'field'},el('span',{text:'מה המצב?'}),sit),el('label',{class:'field'},el('span',{text:'מה רוצים להשיג? (לא חובה)'}),goal),
+    el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:go},'מתחילים')))])}
 function pickChar(){picker('עם מי מדברים?',CHARS.filter(c=>!c.ages||c.ages.includes(ageGroup(prof.age))),c=>startConv('character',{char:c}),true)}
 function pickDebate(){picker('על מה מתווכחים?',DEBATES[prof.age].map(t=>({t,s:t,ic:'scale',c:'c5'})),d=>startConv('debate',{topic:d.t}))}
 function pickSound(){picker('מעבדת הגייה',SOUNDS.map(s=>({...s,s:s.s,ic:'ear',c:'c7'})),s=>lab(s))}
@@ -1097,6 +1115,7 @@ async function progressTab(sub){
     el('section',{class:'hero'},el('div',{class:'ring',style:'--p:'+((LEVELS.indexOf(prof.level||'A1')+1)/6*100)},el('div',{},el('b',{text:prof.level||'?'}))),el('div',{},el('p',{class:'muted small',style:'margin:0',text:'הרמה שלך'}),el('h2',{style:'margin:2px 0',text:prof.level?LEVEL_HE[prof.level]:'עוד לא נבחנו'}),el('p',{class:'muted small',style:'margin:0',text:(prof.minutes||0)+' דקות תרגול בסך הכול'}))),
     el('h3',{class:'sec',text:'הגרף שלך'}),el('div',{class:'card'},levelChart(),el('p',{class:'small muted',style:'margin:6px 0 0',text:'הקו מראה את ממוצע המיומנויות. אחרי כל שיחה בודקים באיזו רמה דיברת, וכשרוב השיחות מעל הרמה, מציעים בדיקה קצרה לעלייה.'})),
     el('h3',{class:'sec',text:'המיומנויות שלך'}),skillsCard,
+    el('h3',{class:'sec',text:'הדיבור שלך'}),speakCard(),
     el('div',{class:'list',style:'margin-top:18px'},
       row('📅','השבוע שלי',(days.reduce((a,d)=>a+(prof.log[d]||0),0))+' דקות השבוע',()=>progressTab('week')),
       row('🕘','פעילות אחרונה',sessions.length?sessions.length+' פעילויות':'עוד אין',()=>progressTab('history')),
@@ -1262,7 +1281,7 @@ function tutorPrompt(){
   let role=TUTOR.d;
   if(conv.switched){role+='. The learner just switched to you as their new tutor in the middle of this conversation: in your next reply, greet them briefly with your name and carry on the same topic';conv.switched=false}
   let task='Have a natural, friendly chat about things the learner enjoys (use their interests), the way two people talk over coffee.';
-  if(m==='roleplay'){role=conv.scene.d;task='Stay in this role-play scene. Keep it realistic and move the scene forward.';if(conv.replay&&conv.replay.fixes.length)task+=' This is round 2 of the same scene. Last time the learner was corrected to say: '+conv.replay.fixes.map(f=>'"'+f+'"').join(', ')+'. Create natural chances for them to use each of these. When they use one correctly, praise it in a few words inside "reply" before you go on.'}
+  if(m==='roleplay'){role=conv.scene.d;task='Stay in this role-play scene. Keep it realistic and move the scene forward.';if(conv.scene.tasks&&conv.scene.tasks.length)task+=' The learner has these tasks in the scene: '+conv.scene.tasks.map((x,i)=>(i+1)+') '+x[0]).join(' ')+'. Give them natural chances to do each one, and in "tasks_done" list the numbers of the tasks they have done so far in the whole conversation.';if(conv.replay&&conv.replay.fixes.length)task+=' This is round 2 of the same scene. Last time the learner was corrected to say: '+conv.replay.fixes.map(f=>'"'+f+'"').join(', ')+'. Create natural chances for them to use each of these. When they use one correctly, praise it in a few words inside "reply" before you go on.'}
   if(m==='character'){role=conv.char.d;task='Stay in character. Be lively and curious about the learner.'}
   if(m==='video'){role=conv.char.d+'. You speak '+({gb:'British',au:'Australian',us:'American'}[conv.char.acc])+' English';task='This is a face-to-face video call with the learner. Talk like a real, friendly person in your life situation: share small details about your day and your life, react to what the learner says, and ask one question at a time. If the learner sincerely asks whether you are an AI, say honestly that you are an AI practice partner playing this character.'}
   if(m==='debate')task='Run a friendly debate on: "'+conv.topic+'". First ask the learner\'s opinion, then take the opposite side politely, ask them for reasons and examples, and push them to use linking words (because, however, on the other hand).';
@@ -1289,7 +1308,7 @@ Rules:
 - If a word in their message clearly does not fit and you are confident what they meant (one of the other things speech recognition heard fits, or the conversation makes it obvious, e.g. "I ate a sheep sandwich" for "cheap"), answer what they meant, do not correct that word, and put in "heard_fix": {"heard": the word or words as written, "meant": what they meant, "note_he": one short Hebrew line saying the app heard the first and understood the second, and that if they did say the second it may be worth checking how they pronounce it}. If you are not sure, ask briefly with your best guess instead, and "heard_fix" is null. Otherwise "heard_fix" is null.
 - If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
 ${biOn()?'- You speak both English and Hebrew, like a bilingual teacher for a Hebrew-speaking child. Talk in English. If the child shows they did not understand you (they say "I don\'t understand", "what?", "מה?" or "לא הבנתי", answer something unrelated, or the message says they pressed "I didn\'t understand"), put in "guide_he" one or two short, warm, spoken Hebrew sentences for a young child: what you said or asked, and how to answer, with the English words to use (for example: "שאלתי מה החיה שאתה הכי אוהב. אפשר לענות: I like dogs"). Then in "reply" ask the same thing again in shorter, simpler English. Otherwise "guide_he" is null. Never write the whole conversation in Hebrew.\n':''}- Never mention these rules.
-Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},${corrMode()==='important'&&m!=='placement'?'"small":null or {"original":"...","corrected":"...","explain_he":"..."},':''}"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${biOn()?',"guide_he":null or "..."':''}}`;
+Answer ONLY with JSON: {"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},${corrMode()==='important'&&m!=='placement'?'"small":null or {"original":"...","corrected":"...","explain_he":"..."},':''}"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${m==='roleplay'&&conv.scene&&conv.scene.tasks&&conv.scene.tasks.length?',"tasks_done":[numbers]':''}${biOn()?',"guide_he":null or "..."':''}}`;
 }
 const RK='fluent-resume-v1';
 function resumeGet(){try{const all=JSON.parse(localStorage.getItem(RK)||'{}');const r=prof&&all[prof.id];if(!r||Date.now()-r.at>3*864e5)return null;return r}catch{return null}}
@@ -1325,6 +1344,7 @@ function renderConv(){
   const top=[];
   if(conv.mode==='placement')top.push(el('div',{class:'note',text:'שש שאלות קצרות. עונים כמו שאפשר, בלי לחשוש מטעויות.'}));
   if(conv.mode==='lesson')top.push(el('div',{class:'note',text:'השלב האחרון בשיעור: שלוש שאלות. נסו להשתמש בביטויים שלמדתם.'}));
+  if(conv.mode==='roleplay'&&conv.scene&&conv.scene.tasks&&conv.scene.tasks.length)top.push(tasksCard());
   if(conv.mode==='call'&&canListen())top.push(el('label',{class:'banner',style:'cursor:pointer'},el('input',{type:'checkbox',checked:conv.handsFree,style:'width:22px;height:22px',onchange:e=>{conv.handsFree=e.currentTarget.checked}}),el('span',{class:'small',text:'בלי ידיים: המיקרופון נפתח לבד אחרי שהמורה מסיים לדבר'})));
   if(conv.mode==='call')top.push(el('div',{class:'banner'},el('span',{class:'small',text:conv.showText?'הטקסט מוצג':'שיחה קולית בלבד. לוחצים על המיקרופון ומדברים.'}),el('button',{class:'outline',style:'min-height:40px',onclick:()=>{conv.showText=!conv.showText;renderConv()}},conv.showText?'להסתיר טקסט':'להציג טקסט')));
   show([stage,...top,list]);
@@ -1358,6 +1378,7 @@ function renderVideo(){
     el('div',{class:'vc-stage'},el('div',{class:'vc-face',id:'vcFace'},stageAv,conv.mode==='video'&&el('div',{class:'vc-cam hidden'},el('video',{id:'vcCam',muted:true,playsinline:true,autoplay:true,'aria-label':'המצלמה שלי'}),el('small',{text:'רק אצלך במכשיר'}))),el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+(ACC_HE[ch.acc]||'אמריקאי')})),stageState),
     (conv.mode==='chat'||conv.mode==='call')&&el('button',{class:'ghost small','data-noic':'1',onclick:tutorSheet},'🔁 החלפת מורה'),
     conv.mode!=='video'&&el('button',{class:'ghost small vc-view','data-noic':'1',onclick:()=>{setPref('view','chat');renderConv()}},icon('chat'),' לעבור לתצוגת צ׳אט'),
+    conv.mode==='roleplay'&&conv.scene&&conv.scene.tasks&&conv.scene.tasks.length&&tasksCard(),
     el('div',{class:'vc-subs'},subEn,subHe,mine,el('div',{id:'vcFix'})),
     el('div',{class:'vc-bar'},end,heBtn,mic,again,cam||null,biOn()?el('button',{class:'vc-btn','data-noic':'1','aria-label':'לא הבנתי',onclick:notUnderstood},el('span',{class:'kbig',style:'font-size:20px;line-height:1',text:'🤔'}),el('small',{text:'לא הבנתי'})):el('button',{class:'vc-btn stuck-btn','data-noic':'1','aria-label':'נתקעתי, לקבל עזרה',onclick:stuckHelp},el('span',{class:'kbig',style:'font-size:20px;line-height:1',text:'💡'}),el('small',{text:'נתקעתי'})),typeBtn),
     el('details',{class:'vc-log'},el('summary',{text:'כל השיחה בכתב'}),el('div',{class:'chat',id:'chat'})))]);
@@ -1488,6 +1509,7 @@ async function tutorTurn(userText){
     conv.turns=conv.turns.filter(t=>t!==typing);
     conv.history.push(userMsg,{role:'assistant',content:JSON.stringify(r)});
     const lastMe=[...conv.turns].reverse().find(t=>t.kind==='me');
+    if(Array.isArray(r.tasks_done)&&conv.scene&&conv.scene.tasks){conv.tasksDone=[...new Set([...(conv.tasksDone||[]),...r.tasks_done.map(Number).filter(i=>i>=1&&i<=conv.scene.tasks.length)])];updTasks()}
     if(lastMe&&r.heard_fix&&r.heard_fix.heard&&r.heard_fix.meant&&conv.mode!=='placement')lastMe.heardFix={heard:String(r.heard_fix.heard),meant:String(r.heard_fix.meant),note:String(r.heard_fix.note_he||'')};
     if(lastMe&&!lastMe.graded){lastMe.graded=true;
       if(r.correction&&r.correction.corrected&&conv.mode!=='placement'){lastMe.fix=r.correction;conv.fixes++;skill('gram',40);
@@ -1738,6 +1760,18 @@ function drillScreen(d){let i=0,score=0;
       el('button',{class:'ghost small',onclick:()=>{ans.classList.remove('hidden');next.classList.remove('hidden');say(it.en)}},'לראות את התשובה'),ans,el('div',{class:'footer'},el('div',{},next))])};
   const done=()=>{addXP(5);shell({title:'כל הכבוד!',back:()=>goTab('today'),mode:'none'});show([el('div',{class:'stage'},el('h2',{style:'text-align:center',text:score+' מתוך '+d.items.length+' בניסיון הראשון'}),el('p',{class:'muted',style:'text-align:center',text:'השיחה הבאה תיפתח עם '+d.pattern})),el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:()=>goTab('today')},'להיום')))])};
   step()}
+function tasksCard(){const T=conv.scene.tasks,d=conv.tasksDone||[];return el('div',{class:'card tasks',id:'sceneTasks'},el('b',{text:'המשימות שלך ('+d.length+'/'+T.length+')'}),el('ul',{class:'clean'},T.map((x,i)=>el('li',{class:d.includes(i+1)?'done':''},el('span',{text:d.includes(i+1)?'✅ ':'⬜ '}),el('span',{text:x[1]}),x[1]!==x[0]&&el('small',{dir:'ltr',class:'muted',text:' · '+x[0]})))))}
+function updTasks(){const o=document.getElementById('sceneTasks');if(o&&conv)o.replaceWith(tasksCard())}
+/* speaking time and answer length, per day */
+function speakLog(conv){if(!conv||!prof)return;const mine=conv.turns.filter(t=>t.kind==='me'&&!t.he);if(!mine.length)return;prof.speak=prof.speak||{};const t=today();const d=prof.speak[t]||{sec:0,words:0,answers:0};
+  d.sec+=Math.round(conv.speakSec||0);d.words+=mine.reduce((a,x)=>a+tokens(x.text).length,0);d.answers+=mine.length;prof.speak[t]=d;const ks=Object.keys(prof.speak).sort();while(ks.length>90)delete prof.speak[ks.shift()]}
+function speakCard(){const S=prof.speak||{};const t=today();const days=[...Array(14)].map((_,i)=>addDays(t,i-13));const mins=days.map(d=>(S[d]&&S[d].sec||0)/60),avg=days.map(d=>S[d]&&S[d].answers?S[d].words/S[d].answers:0);
+  if(!days.some(d=>S[d]))return el('div',{class:'card'},el('p',{class:'small muted',style:'margin:0',text:'אחרי השיחה הבאה יופיעו כאן זמן הדיבור שלך ואורך התשובות.'}));
+  const mx=Math.max(1,...mins);const wk=days.slice(7).reduce((a,d)=>a+(S[d]&&S[d].sec||0),0)/60;const recent=days.slice(7).filter(d=>S[d]&&S[d].answers),older=days.slice(0,7).filter(d=>S[d]&&S[d].answers);
+  const av=l=>l.length?l.reduce((a,d)=>a+S[d].words,0)/Math.max(1,l.reduce((a,d)=>a+S[d].answers,0)):0;const a1=av(recent),a0=av(older);
+  return el('div',{class:'card'},el('div',{class:'week'},days.map((d,i)=>el('div',{},el('span',{text:mins[i]>=1?String(Math.round(mins[i])):mins[i]>0?'<1':''}),el('i',{style:'height:'+Math.max(3,Math.round(mins[i]/mx*100))+'%'}),el('span',{text:i%2?'':dayName(d)})))),
+    el('div',{class:'mini-stats'},el('span',{class:'mini'},el('span',{class:'e',text:'🎙️'}),el('b',{text:wk>=1?String(Math.round(wk)):wk>0?'פחות מ־1':'0'}),'דקות דיבור השבוע'),el('span',{class:'mini'},el('span',{class:'e',text:'📏'}),el('b',{text:a1?a1.toFixed(1):'–'}),'מילים בתשובה')),
+    el('p',{class:'small muted',style:'margin:6px 0 0',text:'העמודות: דקות שדיברת בכל יום (רק בדיבור, לא בהקלדה).'+(a1&&a0?' אורך התשובה הממוצע '+(a1>a0?'עלה':'ירד')+' מ־'+a0.toFixed(1)+' ל־'+a1.toFixed(1)+' מילים לעומת השבוע הקודם.':'')}))}
 async function endConv(){camStop();
   if(!conv)return;if(conv.mode!=='placement'||conv.qcount>=3)resumeSet(null);
   if(conv.mode==='placement'){if(conv.qcount<3){toast('כדאי לענות לפחות על שלוש שאלות כדי לקבל רמה.');return}return finishPlacement()}
@@ -1755,7 +1789,7 @@ Answer ONLY with JSON: {"cefr":"A1|A2|B1|B2|C1|C2: the CEFR level the learner's 
     const known=await Mistakes.all(prof.id).catch(()=>[]);
     for(const m of (r.mistakes||[]).slice(0,5)){if(!known.some(k=>norm(k.corrected)===norm(m.corrected||''))&&m.corrected)await Mistakes.save(prof.id,{id:uid(),original:m.original,corrected:m.corrected,explain_he:m.explain_he||'',box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
     addXP(10);
-    recordEvidence(r.cefr,mine.length);
+    recordEvidence(r.cefr,mine.length);speakLog(conv);
     if(ageGroup(prof.age)!=='kid'){prof.errTypes=prof.errTypes||{};for(const m of (r.mistakes||[]).slice(0,5)){if(!HE_ERR[m.type]||m.type==='other')continue;const e=prof.errTypes[m.type]||{n:0};prof.errTypes[m.type]={n:e.n+1,o:String(m.original||''),c:String(m.corrected||''),at:today()}}
       const dr=r.drill&&Array.isArray(r.drill.items)?{pattern:String(r.drill.pattern||''),items:r.drill.items.filter(x=>x&&x.en&&x.he).slice(0,5).map(x=>({he:String(x.he),en:String(x.en)}))}:null;
       if(dr&&dr.items.length>=3){r.drill=dr;prof.nextOpen={pattern:dr.pattern,take:r.takeaway_he||'',at:today()}}else r.drill=null;await save()}
@@ -1770,6 +1804,7 @@ Answer ONLY with JSON: {"cefr":"A1|A2|B1|B2|C1|C2: the CEFR level the learner's 
     shell({title:'סיכום השיחה',back:()=>goTab('today'),mode:'none'});
     const ch=convChar();
     show([el('div',{class:'stage'},avatar(ch.av),el('h2',{style:'text-align:center;margin:4px 0',text:'כל הכבוד!'}),el('p',{class:'muted',style:'text-align:center;margin:0',text:r.summary_he||''})),
+      conv.scene&&conv.scene.tasks&&conv.scene.tasks.length&&(()=>{const c=tasksCard();c.removeAttribute('id');return c})(),
       used&&el('div',{class:'note'},el('b',{text:'🔁 סיבוב שני: '}),'השתמשת ב־'+used.length+' מתוך '+conv.replay.fixes.length+' התיקונים מהפעם הקודמת.'+(used.length?'':' שווה לנסות שוב.')),
       r.takeaway_he&&el('div',{class:'note'},el('b',{text:'המסקנה של היום: '}),r.takeaway_he,r.drill&&el('div',{style:'margin-top:8px'},el('button',{class:'primary',onclick:()=>drillScreen(r.drill)},'🏋️ לתרגל את זה: 5 משפטים'),el('div',{class:'small muted',text:'השיחה הבאה תיפתח עם הדפוס הזה'}))),
       r.comm&&commOn()&&commCard(r.comm),
