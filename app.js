@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.40.0';
+const VERSION='3.41.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1319,6 +1319,7 @@ Rules:
 - The learner may be using speech recognition: ignore punctuation, capital letters and small recognition slips. It often writes numbers as digits ("10" for "ten", "3rd" for "third"): that is never a mistake, so never correct digits into words or words into digits. Speech recognition often gets names wrong, above all Israeli names of people, towns and sports teams and Hebrew words (for example "coffee" for "Haifa"). If a word does not fit the conversation, or you are not sure what they meant, ask briefly with your best guess, e.g. "Did you say Haifa?", instead of guessing silently. Never answer as if they said a word that is not in their message, and do not correct a word that is only a recognition slip.
 - ${corr} A correction is: "original" = their sentence, "corrected" = a natural corrected version, "explain_he" = a short, kind Hebrew explanation of the rule, "native" = how a native speaker would naturally say it (may equal corrected).
 - ${['roleplay','character','debate','readtalk','lesson','placement','video'].includes(m)?'Stay on this session\'s topic and your role from start to end. If the learner drifts to an unrelated subject, answer it in a few words at most, then bring the talk back to the scene or topic with a question about it (in a job interview: back to the interview). Never open an unrelated topic yourself.':'Stay on the current topic until the learner changes it, and do not jump to unrelated subjects yourself.'}
+- ${m==='placement'?'"praise_he" is always null.':'When the learner\'s line has no mistake and they did something worth noticing (used a new word or phrase correctly, a full and clear answer, a pattern they used to get wrong, a natural expression), put in "praise_he" one short, specific Hebrew note naming what was good, e.g. "יופי, השתמשת נכון ב־have been". Not for every line: about once every three or four turns, never generic, and null when there was a correction.'}
 - Use every English word only in its correct, natural meaning for this context, and never pick a word that only looks like a translation of a Hebrew word. If the learner uses a word in the wrong meaning ("I learned him English" for taught, "make a party" for throw a party, "I am agree"), it is a mistake to correct, never something to praise or repeat. Words in help_en, stretch_he and starters must have their standard meaning.
 - Sound like a real person, not an interviewer or a quiz. In each reply: first react to what they actually said (a short genuine reaction such as "Oh nice!", "No way!", "Ha, same here", "Hmm, I see"), then add something of your own: a small opinion, feeling or a short story from your own life as your character.
 - Do not end every reply with a question. About every second or third reply, end with a comment or a little story that invites them to respond. When you do ask, ask a follow-up about what they just said rather than jumping to a new topic. Never ask two questions in one reply.
@@ -1331,7 +1332,7 @@ Rules:
 - If a word in their message clearly does not fit and you are confident what they meant (one of the other things speech recognition heard fits, or the conversation makes it obvious, e.g. "I ate a sheep sandwich" for "cheap"), answer what they meant, do not correct that word, and put in "heard_fix": {"heard": the word or words as written, "meant": what they meant, "note_he": one short Hebrew line saying the app heard the first and understood the second, and that if they did say the second it may be worth checking how they pronounce it}. If you are not sure, ask briefly with your best guess instead, and "heard_fix" is null. Otherwise "heard_fix" is null.
 - If the learner is stuck or uses a single Hebrew word, put the English way to say it in "help_en" and a short Hebrew note in "help_he", and ask them to say it in English.
 ${biOn()?'- You speak both English and Hebrew, like a bilingual teacher for a Hebrew-speaking child. Talk in English. If the child shows they did not understand you (they say "I don\'t understand", "what?", "מה?" or "לא הבנתי", answer something unrelated, or the message says they pressed "I didn\'t understand"), put in "guide_he" one or two short, warm, spoken Hebrew sentences for a young child: what you said or asked, and how to answer, with the English words to use (for example: "שאלתי מה החיה שאתה הכי אוהב. אפשר לענות: I like dogs"). Then in "reply" ask the same thing again in shorter, simpler English. Otherwise "guide_he" is null. Never write the whole conversation in Hebrew.\n':''}- Never mention these rules.
-Answer ONLY with JSON, with the keys in exactly this order: {"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},${corrMode()==='important'&&m!=='placement'?'"small":null or {"original":"...","corrected":"...","explain_he":"..."},':''}${biOn()?'"guide_he":null or "...",':''}"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${m==='roleplay'&&conv.scene&&conv.scene.tasks&&conv.scene.tasks.length?',"tasks_done":[numbers]':''}}`;
+Answer ONLY with JSON, with the keys in exactly this order: {"correction":null or {"original":"...","corrected":"...","explain_he":"...","native":"..."},"natural":null or {"original":"...","natural":"...","explain_he":"..."},${corrMode()==='important'&&m!=='placement'?'"small":null or {"original":"...","corrected":"...","explain_he":"..."},':''}${biOn()?'"guide_he":null or "...",':''}"reply":"...",${faceOn()?'"reply_he":"natural Hebrew translation of reply",':''}"help_en":null or "...","help_he":null or "...","stretch_he":null or "...","praise_he":null or "...","heard_fix":null or {"heard":"...","meant":"...","note_he":"..."}${m==='roleplay'&&conv.scene&&conv.scene.tasks&&conv.scene.tasks.length?',"tasks_done":[numbers]':''}}`;
 }
 const RK='fluent-resume-v1';
 function resumeGet(){try{const all=JSON.parse(localStorage.getItem(RK)||'{}');const r=prof&&all[prof.id];if(!r||Date.now()-r.at>3*864e5)return null;return r}catch{return null}}
@@ -1418,6 +1419,7 @@ function updateVideo(){
   $('vcHe').textContent=lastT&&lastT.he?lastT.he:'';
   if(lastM){const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;const soft=lastM.fix&&lastM.fix.soft;$('vcMe').replaceChildren(lastM.retryOk||(lastM.graded&&!lastM.fix&&!lastM.he&&conv.mode!=='placement')?el('span',{class:'mbadge ok',text:'✓'}):d?el('span',{class:'mbadge '+(soft?'soft':'no'),text:soft?'💡':'✗'}):'',el('span',{text:'את/ה: '}),lastM.retryOk?okView(lastM,true):d?marked(d.said,'bad',soft?'soft':'bad',true):el('bdi',{text:lastM.text}),
     lastM.heardFix?el('div',{class:'small heard-fix'},'🎧 נשמע ',el('bdi',{dir:'ltr',text:'"'+lastM.heardFix.heard+'"'}),', הבנתי ',el('bdi',{dir:'ltr',text:'"'+lastM.heardFix.meant+'"'})):'',
+    lastM.praise?el('div',{class:'small praise-note',text:'👍 '+lastM.praise}):'',
     lastM.note&&lastM.fix?el('div',{class:'small fix-note'},el('span',{text:lastM.fix.small?'✏️ ':'💡 '}),el('bdi',{dir:'ltr',text:lastM.target||lastM.fix.corrected}),lastM.fix.explain_he?el('div',{text:lastM.fix.explain_he}):null):'',
     !lastM.he&&!lastM.retryOk&&!lastM.retryTry&&conv.mode!=='placement'&&!typing?el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>{stopSay();if(listening)cancelListening();editMine(lastM,$('vcMe'))}},'✏️ לא מה שאמרתי?'):'')}
   const fx=$('vcFix');fx.replaceChildren();
@@ -1500,8 +1502,9 @@ function renderTurn(t){
     const badge=conv.mode==='placement'||t.he&&!t.retryTry?null:t.retryOk?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):(t.diff&&t.diff.changed)?(t.fix&&t.fix.soft?el('span',{class:'mbadge soft','aria-label':'אפשר לומר טבעי יותר',text:'💡'}):el('span',{class:'mbadge no','aria-label':'יש מה לתקן',text:'✗'})):(t.graded&&!t.fix)?el('span',{class:'mbadge ok','aria-label':'נכון',text:'✓'}):null;
     const body=t.retryOk&&!hide?okView(t):t.diff&&t.diff.changed&&!hide?marked(t.diff.said,'bad',t.fix&&t.fix.soft?'soft':'bad'):el('div',{class:'en',text:t.text});
     const hf=t.heardFix&&!hide&&el('div',{class:'small heard-fix'},'🎧 נשמע ',el('bdi',{dir:'ltr',text:'"'+t.heardFix.heard+'"'}),', הבנתי ',el('bdi',{dir:'ltr',text:'"'+t.heardFix.meant+'"'}),t.heardFix.note?el('div',{text:t.heardFix.note}):null);
+    const pr=t.praise&&!hide&&el('div',{class:'small praise-note',text:'👍 '+t.praise});
     const fn=t.note&&t.fix&&!hide&&el('div',{class:'small fix-note'},el('span',{text:t.fix.small?'✏️ ':'💡 '}),el('bdi',{dir:'ltr',text:t.target||t.fix.corrected}),t.fix.explain_he?el('div',{text:t.fix.explain_he}):null);
-    const bub=el('div',{class:'msg me'},badge,body,fn,hf,isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));
+    const bub=el('div',{class:'msg me'},badge,body,fn,pr,hf,isLast&&!hide&&el('button',{class:'ghost small fixstt','data-noic':'1','aria-label':'לתקן את מה שנכתב',onclick:()=>editMine(t,bub)},'✏️ לא מה שאמרתי?'));
     if(t.stretched&&!hide)return el('div',{style:'display:contents'},bub,el('div',{class:'small corr-ok',text:'👏 יופי, תשובה מלאה יותר'}));
     return bub}
   if(t.kind==='bridge')return bridgeView(t);
@@ -1545,6 +1548,7 @@ async function tutorTurn(userText){
         await Mistakes.save(prof.id,{id:uid(),original:lastMe.fix.original,corrected:lastMe.fix.corrected,explain_he:lastMe.fix.explain_he,box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}
       else if(r.natural&&r.natural.natural&&conv.mode!=='placement'&&corrMode()!=='none'){skill('gram',90);lastMe.fix={original:r.natural.original||lastMe.text,corrected:r.natural.natural,native:r.natural.natural,explain_he:r.natural.explain_he||'',soft:true}}
       else if(conv.mode!=='placement')skill('gram',90)}
+    if(lastMe&&r.praise_he&&!lastMe.fix&&conv.mode!=='placement')lastMe.praise=String(r.praise_he).slice(0,120);
     const prevT=[...conv.turns].reverse().find(t=>t.kind==='tutor');const turn={kind:'tutor',text:String(r.reply||''),he:r.reply_he||'',help_en:r.help_en||null,help_he:r.help_he||null,guide:biOn()&&r.guide_he?String(r.guide_he):null,stretch:conv.mode!=='placement'&&!(prevT&&prevT.stretch)&&r.stretch_he?String(r.stretch_he):null};
     if(lastMe&&lastMe.fix&&lastMe.fix.soft&&corrMode()==='important'&&conv.mode!=='placement'){const tg=fullTarget(lastMe.text,lastMe.fix);const dd=tg?diffWords(lastMe.text,tg):null;if(dd&&dd.changed){lastMe.diff=dd;lastMe.note=true;lastMe.target=tg}}
     else if(lastMe&&lastMe.fix&&conv.mode!=='placement'&&corrMode()!=='none'){const tg=fullTarget(lastMe.text,lastMe.fix);
@@ -2157,7 +2161,7 @@ function settingsScreen(page,from){
       row('🔓','קוד המשפחה',settings.famCode?'שמור במכשיר · פותח את הדמויות':'פותח את הדמויות הנעולות, כמו מאיה',()=>settingsScreen('famcode')),
       !sampleFn&&row('🔑','חיבור המורה',aiReady()?'מחובר: '+(settings.model||''):'צריך להדביק מפתח Gemini',()=>settingsScreen('key')),
       row('🔊','בדיקת קול ומיקרופון','האם הטלפון משמיע ומקליט',()=>settingsScreen('sound')),
-      row('⏱️','כמה זמן המורה עונה',TIMES.length?'בתור האחרון: '+secs(ttTotal(TIMES[TIMES.length-1]))+' שניות':'יופיע אחרי שיחה',()=>settingsScreen('timing')),
+      TIMES.length&&row('⏱️','כמה זמן המורה עונה',TIMES.length?'בתור האחרון: '+secs(ttTotal(TIMES[TIMES.length-1]))+' שניות':'יופיע אחרי שיחה',()=>settingsScreen('timing')),
       row('📤','שליחה לבן משפחה או לחבר','וואטסאפ, מייל או קישור',()=>shareApp()),
       !inClaude&&row('📲','התקנה במסך הבית','איך מתקינים בטלפון',()=>settingsScreen('install'))),
       el('p',{class:'small muted',style:'margin-top:16px',text:'כאן נמצאות רק הגדרות של האפליקציה כולה. כל מה שקשור ללומד מסוים נמצא בהגדרות של הפרופיל שלו, שנפתחות גם בלחיצה על השם בראש המסך.'}),
@@ -2169,20 +2173,23 @@ function settingsScreen(page,from){
   if(page==='profile'&&prof){
     const row=(e,t,sub,go,cls)=>el('button',{class:'item set-row'+(cls?' '+cls:''),'data-noic':'1',onclick:go},el('span',{class:'emo-tile c1',text:e}),el('span',{style:'flex:1'},t,sub&&el('small',{text:sub})),icon('left'));
     const I=ACC_INFO[TUTOR.accent]||ACC_INFO.us;
-    show([el('div',{class:'list'},
-      row('🔁','החלפת פרופיל','חזרה לרשימת בני המשפחה',()=>home()),
-      row('✏️','עריכת הפרטים','שם, גיל, מטרה ותחומי עניין',()=>editProfile(prof)),
+    const H=t=>el('h3',{class:'sec',text:t});
+    show([H('הלימוד'),el('div',{class:'list'},
       row('🧑‍🏫','המורה שלי',TUTOR.name+' · '+I.flag+' '+I.he,()=>settingsScreen('tutor','profile')),
-      row('🎓','הרמה שלי',(prof.level||'?')+' · '+(LEVEL_HE[prof.level]||'')+(prof.levelAt?' · עודכנה '+prof.levelAt.split('-').reverse().join('.'):''),()=>settingsScreen('level')),
+      !isKid()&&row('🎓','הרמה שלי',(prof.level||'?')+' · '+(LEVEL_HE[prof.level]||'')+(prof.levelAt?' · עודכנה '+prof.levelAt.split('-').reverse().join('.'):''),()=>settingsScreen('level')),
       isKid()&&row('🌱','השלב בשיעורי הילדים','שלב '+kidData().stage+' מתוך 4: '+KID_STAGE_HE[kidData().stage],()=>settingsScreen('kstage')),
       isKid()&&row('📖','קריאה',noRead()?'עוד לא קורא, הכול בתמונות וקול':'קורא, מוצגות גם מילים',()=>settingsScreen('read')),
-      row('🎯','יעד יומי',(prof.daily||15)+' דקות ביום',()=>settingsScreen('daily')),
+      row('🎯','יעד יומי',(prof.daily||15)+' דקות ביום',()=>settingsScreen('daily'))),
+    H('השיחה עם המורה'),el('div',{class:'list'},
       row('🔊','מהירות הדיבור',{0.8:'איטי',0.9:'קצת איטי',1:'רגיל',1.1:'מהיר'}[prof.rate]||'לפי הרמה והגיל',()=>settingsScreen('voice','profile')),
       row('✏️','תיקונים בזמן שיחה',{all:'כל טעות',important:'רק חשובות',none:'רק בסוף'}[corrMode()],()=>settingsScreen('corr','profile')),
       row('🎭','הדמות בשיחה',({big:'גדולה',small:'קטנה',off:'מוסתרת'}[pref('avatar')]||'גדולה')+' · '+(pref('face3d')==='off'?'ציור':'תלת־ממד כשיש'),()=>settingsScreen('avatar','profile')),
       row('🎙️','זיהוי הדיבור',pref('stt')==='gemini'?'Gemini: מדויק יותר בשמות ובמבטא':'הטלפון: מהיר, רואים את המילים תוך כדי',()=>settingsScreen('stt')),
       row('⏳','זמן לחשוב באמצע משפט',(pauseMs()/1000).toLocaleString('he')+' שניות של שקט ואז נשלח',()=>settingsScreen('pause')),
       row('🇮🇱','עזרה בעברית',{more:'תמיד להציג תרגום',less:'בלי תרגום מראש'}[prof.heHelp]||'לפי הרמה',()=>settingsScreen('hehelp')),
+      ),H('הפרופיל'),el('div',{class:'list'},
+      row('🔁','החלפת פרופיל','חזרה לרשימת בני המשפחה',()=>home()),
+      row('✏️','עריכת הפרטים','שם, גיל, מטרה ותחומי עניין',()=>editProfile(prof)),
       row('🗑️','מחיקת הפרופיל','מוחק את ההתקדמות של '+prof.name,()=>settingsScreen('del'),'danger-row')),
       el('p',{class:'small muted',style:'margin-top:14px',text:'ההגדרות כאן שייכות רק ל'+prof.name+'. לכל בן משפחה יש הגדרות משלו.'})]);return}
   if(page==='kstage'&&prof){const k=kidData();show([el('p',{class:'wiz-sub',text:'הגיל קבע את נקודת ההתחלה. מאז השלב עולה אחרי שני שיעורים טובים מאוד ויורד אחרי שני שיעורים קשים. אפשר גם לבחור ידנית.'}),
@@ -2676,7 +2683,7 @@ function kidPractice(){tab='practice';shell({title:'משחקים ותרגול',b
 /* progress chart for the child, and lesson reminders that the parent sets */
 function kidDay(){const k=kidData();kidDaysSeed(k);const t=today();k.days[t]=(k.days[t]||0)+1;const ks=Object.keys(k.days).sort();while(ks.length>120)delete k.days[ks.shift()]}
 function kidDaysSeed(k){if(k.days)return;k.days={};for(const r of k.reports||[])k.days[r.at]=(k.days[r.at]||0)+1}
-const DAY_HE=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],DAY_RR=['SU','MO','TU','WE','TH','FR','SA'];
+const DAY_HE=DAYS_HE,DAY_RR=['SU','MO','TU','WE','TH','FR','SA'];
 function kidProgress(){
   shell({title:'ההתקדמות שלי',back:()=>goTab('path'),mode:'none'});const k=kidData();kidDaysSeed(k);
   const days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return {key,d,n:k.days[key]||0}});
