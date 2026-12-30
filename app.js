@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.43.0';
+const VERSION='3.43.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -629,7 +629,7 @@ function mountMaya(slot,ch){ch=ch||MAYA;liveCh=ch;if(!liveMountRes)armLive();con
     const url=URL.createObjectURL(blob);return import('./maya.js?v='+VERSION).then(m=>{MY=m;
       return m.mount(box,{url}).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),5000))})})
    .then(()=>{if(conv!==myConv||!slot.isConnected){mdone();MY.destroy();MY=null;return}
-     [...slot.children].forEach(c=>{if(c!==box&&!c.classList.contains('maya-voice'))c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));mdone();slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
+     [...slot.children].forEach(c=>{if(c!==box&&!c.classList.contains('maya-voice')&&!c.classList.contains('vc-cam'))c.remove()});if(box.parentNode!==slot)slot.append(box);box.style.opacity=box.style.position=box.style.inset='';const cr=ch.credit||MAYA.credit;box.append(el('a',{class:'maya-credit',href:cr.u,target:'_blank',rel:'noopener',text:cr.t}));mdone();slot.classList.remove('loading3d');slot.classList.add('is3d');F3=MY;f3Live=true;myLive=true;if(stageAv)stageAv.classList.add('hidden3d')})
    .catch(e=>{if(e)console.warn('Maya',e);fail(e?'הדמות של '+nm+' לא נטענה במכשיר הזה. ממשיכים עם ציור.':'')});
 }
 function mountFace3d(ch,slot){
@@ -640,7 +640,7 @@ function mountFace3d(ch,slot){
   slot.classList.add('loading3d');
   const to=setTimeout(fail,15000);
   import('./face3d.js?v='+VERSION).then(m=>{F3=m;return m.mount(box,look)}).then(()=>{clearTimeout(to);if(conv!==myConv||!slot.isConnected){F3.destroy();return}
-    slot.replaceChildren(box);slot.classList.remove('loading3d');slot.classList.add('is3d');f3Live=true;if(stageAv)stageAv.classList.add('hidden3d')}).catch(e=>{clearTimeout(to);console.warn('3D face',e);fail()});
+    slot.replaceChildren(box,...slot.querySelectorAll(':scope>.vc-cam'));slot.classList.remove('loading3d');slot.classList.add('is3d');f3Live=true;if(stageAv)stageAv.classList.add('hidden3d')}).catch(e=>{clearTimeout(to);console.warn('3D face',e);fail()});
 }
 function mouthPulse(){if(!stageAv)return;stageAv.classList.add('w');clearTimeout(mouthT);mouthT=setTimeout(()=>stageAv&&stageAv.classList.remove('w'),160)}
 let stageAv=null,stageState=null;
