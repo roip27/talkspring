@@ -16,13 +16,13 @@ async function post(url,key,body,ms){const ctl=new AbortController();const t=set
     if(!r.ok)throw {code:r.status,detail:(j&&j.error&&j.error.message||txt).slice(0,160)};return j}finally{clearTimeout(t)}}
 export async function speakBuffer(ctx,text,o){o=o||{};const key=(o.key||'').replace(/\s+/g,'');if(!key)throw {code:'nokey'};
   const voice=o.voice||'Kore',style=o.style||'a warm, friendly English teacher speaking clearly at a natural pace';let lastErr=null;
-  const models=o.models||['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts'];
-  for(const model of models){try{
+  const models=o.models||['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts'];const ms=o.ms||25000,late=()=>o.until&&Date.now()>o.until;
+  for(const model of models){if(late())break;try{
     const j=await post(B+'interactions',key,{model,input:[{type:'user_input',content:[{type:'text',text,annotations:[{type:'speech_metadata',style}]}]}],
-      response_format:{type:'audio'},generation_config:{speech_config:[{voice}]}});
+      response_format:{type:'audio'},generation_config:{speech_config:[{voice}]}},ms);
     const a=findAudio(j);if(a)return {buf:await toBuffer(ctx,a),model};lastErr={code:'noaudio',detail:JSON.stringify(j).slice(0,160)}}catch(e){lastErr=e}}
-  for(const model of ['gemini-2.5-flash-preview-tts']){try{
+  for(const model of ['gemini-2.5-flash-preview-tts']){if(late())break;try{
     const j=await post(B+'models/'+model+':generateContent',key,{contents:[{parts:[{text:'Say in '+style+': '+text}]}],
-      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}});
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}},ms);
     const a=findAudio(j);if(a)return {buf:await toBuffer(ctx,a),model};lastErr={code:'noaudio',detail:JSON.stringify(j).slice(0,160)}}catch(e){lastErr=e}}
-  throw lastErr||{code:'fail'}}
+  throw lastErr||{code:late()?'timeout':'fail'}}

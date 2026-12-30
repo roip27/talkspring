@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.42.0';
+const VERSION='3.43.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -422,7 +422,7 @@ const Profiles={
 /* ================= AI ================= */
 const aiReady=()=>!!(sampleFn||settings.key);
 function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw {code:'parse'};return JSON.parse(t.slice(a,b+1))}
-async function ask(prompt,{json=true,tier='default',onPartial=null,fast=false}={}){
+async function ask(prompt,{json=true,tier='default',onPartial=null,fast=false,limit=0,firstMs=0,maxOut=0,maxModels=3,deadline=0}={}){
   if(sampleFn){
     if(json){try{return await sampleFn.json(prompt,{modelTier:tier,cache:false})}
       catch(e){if(e&&e.code&&!/parse|json/i.test(e.code))throw e;const r=await sampleFn(prompt,{modelTier:tier,cache:false});return parseJSON(r.text)}}
@@ -435,13 +435,14 @@ async function ask(prompt,{json=true,tier='default',onPartial=null,fast=false}={
   let chain=[first,...(settings.okModels||[]),...GEMINI_MODELS].filter((m,i,a)=>a.indexOf(m)===i);
   const fresh=chain.filter(m=>!(bad[m]>now));if(fresh.length)chain=fresh;
   let last=null;
-  let tried=0;
+  let tried=0;const tStart=Date.now();
   for(const model of chain){
-    if(++tried>3&&last&&['server','parse','timeout'].includes(last.code))break;
+    if(++tried>maxModels&&last&&['server','parse','timeout'].includes(last.code))break;
+    if(deadline&&last&&Date.now()-tStart>deadline)break;
     for(let attempt=0;attempt<2;attempt++){
       try{
         askProgress&&askProgress(model,attempt);
-        const out=await geminiCall(model,msgs,json,json&&!(last&&last.code==='parse'&&last.model===model),0,{onPartial,fast});
+        const out=await geminiCall(model,msgs,json,json&&!(last&&last.code==='parse'&&last.model===model),limit,{onPartial,fast,firstMs,maxOut});
         if(model!==settings.model){settings.model=model;saveSettings();toast('המודל '+first+' לא ענה, אז עברתי ל־'+model+'. אפשר להחליף בהגדרות.',6000)}
         return out;
       }catch(e){
@@ -476,23 +477,28 @@ const GEMINI_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lit
 async function geminiCall(model,msgs,json,mime,limit,opt){opt=opt||{};
   const TO=limit||GEMINI_TIMEOUT;
   const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:m.audio?[{inline_data:{mime_type:m.audio.mime,data:m.audio.data}},{text:m.content}]:[{text:m.content}]})),generationConfig:{temperature:.7}};
-  if(mime)body.generationConfig.responseMimeType='application/json';
+  if(mime)body.generationConfig.responseMimeType='application/json';if(opt.maxOut)body.generationConfig.maxOutputTokens=opt.maxOut;
   if(!noThink)body.generationConfig.thinkingConfig={thinkingLevel:opt.fast&&!noMinimal?'minimal':'low'};
   const stream=!!opt.onPartial&&typeof TextDecoder!=='undefined';
   const ctl=typeof AbortController!=='undefined'?new AbortController():null;
-  const timer=setTimeout(()=>ctl&&ctl.abort(),TO);
+  const timer=setTimeout(()=>ctl&&ctl.abort(),TO);const t00=Date.now();let gotText=0;
+  /* no first words within firstMs: give up on this model early instead of waiting the whole limit */
+  const firstT=opt.firstMs?setTimeout(()=>{if(!gotText&&ctl)ctl.abort()},opt.firstMs):null;
+  const toErr=()=>({code:'timeout',detail:gotText?'answer not finished in '+Math.round((Date.now()-t00)/1000)+'s ('+gotText+' chars)':'no answer in '+Math.round((Date.now()-t00)/1000)+'s'});
   let res,data=null,raw='';
   try{
     try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+(stream?':streamGenerateContent?alt=sse':':generateContent'),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key.replace(/\s+/g,'')},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})}
-    catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+TO/1000+'s'};throw {code:'network',detail:String(e&&e.message||e).slice(0,120)}}
+    catch(e){if(e&&e.name==='AbortError')throw toErr();throw {code:'network',detail:String(e&&e.message||e).slice(0,120)}}
     try{if(stream&&res.ok&&res.body&&res.body.getReader){/* streamed answer: the first field (reply) is ready before the rest */
         const rd=res.body.getReader(),dec=new TextDecoder();let sb='',acc='',fin=null,pf=null;
         const ev=e=>{const d=e.split(/\r?\n/).filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('');if(!d)return;let j;try{j=JSON.parse(d)}catch{return}const c=j.candidates&&j.candidates[0];if(j.promptFeedback)pf=j.promptFeedback;
-          if(c){if(c.finishReason)fin=c.finishReason;const t=((c.content&&c.content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');if(t){acc+=t;try{opt.onPartial(acc)}catch{}}}};
-        for(;;){const {done,value}=await rd.read();if(done)break;sb+=dec.decode(value,{stream:true});const evs=sb.split(/\r?\n\r?\n/);sb=evs.pop();evs.forEach(ev)}
+          if(c){if(c.finishReason)fin=c.finishReason;const t=((c.content&&c.content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');if(t){acc+=t;gotText=acc.length;try{opt.onPartial(acc)}catch{}}}};
+        /* the whole JSON answer is in: stop reading, whatever else the stream still sends */
+        const complete=()=>{if(!mime)return false;const z=acc.trimEnd();if(!z.endsWith('}'))return false;try{parseJSON(z);return true}catch{return false}};
+        for(;;){const {done,value}=await rd.read();if(done)break;sb+=dec.decode(value,{stream:true});const evs=sb.split(/\r?\n\r?\n/);sb=evs.pop();evs.forEach(ev);if(complete()){try{rd.cancel()}catch{}sb='';break}}
         if(sb.trim())ev(sb);raw=acc;data={candidates:acc||fin?[{content:{parts:[{text:acc}]},finishReason:fin}]:[],promptFeedback:pf}}
-      else{raw=await res.text();data=JSON.parse(raw);if(Array.isArray(data))data=data[0]||{}}}catch(e){if(e&&e.name==='AbortError')throw {code:'timeout',detail:'no answer in '+TO/1000+'s'}}
-  }finally{clearTimeout(timer)}
+      else{raw=await res.text();data=JSON.parse(raw);if(Array.isArray(data))data=data[0]||{}}}catch(e){if(e&&e.name==='AbortError')throw toErr()}
+  }finally{clearTimeout(timer);if(firstT)clearTimeout(firstT)}
   if(!res.ok){
     const er=(data&&data.error)||{};const msg=String(er.message||raw||'').slice(0,200);
     const reason=((er.details||[]).find(d=>d.reason)||{}).reason||er.status||'';
@@ -530,7 +536,7 @@ function errText(e){
   else if(c==='blocked')t='Google חסם את התשובה הזאת. נסו לנסח אחרת.';
   else if(c==='network')t='אין חיבור לאינטרנט כרגע, או שהדפדפן חסם את הבקשה. נסו שוב.';
   else if(c==='parse')t='המורה ענה בפורמט לא צפוי. נסו שוב.';
-  else if(c==='timeout')t='Google לא ענה תוך חצי דקה, גם אחרי שניסיתי מודל אחר. נסו שוב בעוד רגע.';
+  else if(c==='timeout')t='Google לא ענה בזמן, גם אחרי שניסיתי מודל אחר. נסו שוב בעוד רגע.';
   else if(c==='bad_request')t='Google דחה את הבקשה.';
   else t='משהו השתבש בתשובה של המורה. נסו שוב.';
   if(e&&e.detail)t+='\nפרטים: '+(e.model?e.model+' · ':'')+e.detail;
@@ -710,7 +716,7 @@ function gUse(ch){return !!(ch&&ch.tts==='gemini'&&settings.key&&!gOff)}
 function gStyle(ch,rate,he){const base=he?(ch.gstyle_he||'a warm, friendly teacher speaking Hebrew to a young child, clearly and gently'):(ch.gstyle||'a warm, friendly English teacher speaking clearly at a natural pace');return rate<.9&&!he?base+', slowly':base}
 function gChunks(t){const out=[];let cur='';for(const s of String(t).match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g)||[t]){if(cur&&(cur+s).length>140){out.push(cur.trim());cur=s}else cur+=s;if(cur.length>=40){out.push(cur.trim());cur=''}}if(cur.trim())out.push(cur.trim());return out.length?out:[String(t)]}
 function gBuf(ctx,text,ch,rate,he){const o={key:settings.key,voice:ch.gv||(ch.g==='m'?'Puck':'Leda'),style:gStyle(ch,rate,he)},k=o.voice+'|'+o.style+'|'+text;
-  let p=gPre.get(k);if(p){gPre.delete(k);return p}p=(GT?Promise.resolve(GT):import('./gtts.js?v='+VERSION).then(m=>GT=m)).then(G=>G.speakBuffer(ctx,text,o)).then(r=>r.buf);p.catch(()=>{});return p}
+  let p=gPre.get(k);if(p){gPre.delete(k);return p}p=(GT?Promise.resolve(GT):import('./gtts.js?v='+VERSION).then(m=>GT=m)).then(G=>G.speakBuffer(ctx,text,{...o,ms:9000,until:Date.now()+12000})).then(r=>r.buf);p.catch(()=>{});return p}
 function gPrefetch(text,he){try{const ch=liveCh;if(!gUse(ch))return;const ctx=mayaCtx();if(!ctx)return;const rate=prof?.rate||(prof&&(AGE_RATE[prof.age]||LEVEL_RATE[prof.level]))||1;
   const t=he?speakableHe(text):speakable(String(text).replace(/\p{Extended_Pictographic}/gu,'')).trim();if(!t)return;const part=gChunks(t)[0];
   const o={voice:ch.gv||(ch.g==='m'?'Puck':'Leda'),style:gStyle(ch,rate,he)},k=o.voice+'|'+o.style+'|'+part;if(gPre.has(k))return;
@@ -757,7 +763,7 @@ async function mayaSay(text,rate){
       if(kokoroFails>=3){kokoroOff=true;toast('הקול של '+(liveCh.he||liveCh.n)+' נכשל כמה פעמים ברצף בטלפון הזה, אז עד שהאפליקציה תיפתח מחדש הוא מדבר בקול אחר',8000)}}}
   else if(KT&&!kokoroOff&&!kokoroSlow&&!kokoroNoted&&settings.mayaVoice!=='gemini'){kokoroNoted=true;toast('הקול של '+(liveCh.he||liveCh.n)+' עוד יורד למכשיר, פעם אחת. עד אז הקול זמני.',6000)}
   if(settings.key&&ctx&&ctx.state==='running'&&!mayaAIoff){try{GT=GT||await import('./gtts.js?v='+VERSION);const ck=text+'|'+rate;let r=mayaCache.get(ck);
-    if(!r){setAv('thinking');r=await GT.speakBuffer(ctx,text,{key:settings.key,voice:liveCh.g==='m'?'Charon':'Kore',style:rate<.9?'a warm, patient English teacher speaking slowly and very clearly':'a warm, friendly English teacher speaking clearly at a natural pace'});mayaCache.set(ck,r);if(mayaCache.size>40)mayaCache.delete(mayaCache.keys().next().value)}
+    if(!r){setAv('thinking');r=await GT.speakBuffer(ctx,text,{ms:9000,until:Date.now()+12000,key:settings.key,voice:liveCh.g==='m'?'Charon':'Kore',style:rate<.9?'a warm, patient English teacher speaking slowly and very clearly':'a warm, friendly English teacher speaking clearly at a natural pace'});mayaCache.set(ck,r);if(mayaCache.size>40)mayaCache.delete(mayaCache.keys().next().value)}
     if(g!==sayGen)return;voiceTag('gemini');setAv('speaking');await playLive(text,r.buf,ctx);return}
    catch(e){console.warn('Maya AI voice',e);if(e&&(e.code===400||e.code===403||e.code===404))mayaAIoff=true;if(!voiceWarned){voiceWarned=true;toast('הקול של Gemini לא זמין כרגע, ממשיכים בקול של המכשיר',6000)}}}
   voiceTag('device');if(myLive&&MY)await MY.say(text,{rate:rate*.97,voice:enVoice||undefined});else await deviceSay(text,rate);
@@ -793,7 +799,7 @@ async function listenGemini(){
     try{const blob=new Blob(chunks,{type:(r.mimeType||mime||'audio/webm').split(';')[0]});if(blob.size<1500){gRec=null;finish('');toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');return}
       const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
       const ctx=conv&&typeof lastTutorLine==='function'?lastTutorLine():'';
-      const tsx=Date.now();const out=await ask([{role:'user',audio:{mime:blob.type,data},content:`Transcribe exactly what the speaker says in this recording. The speaker is a native Hebrew speaker from Israel practising spoken English${prof&&/^k/.test(prof.age||'')?' (a child)':''}. Keep their grammar mistakes, do not fix or add anything. They may say Israeli names of people, towns or sports teams (for example Maccabi Haifa, Hapoel Tel Aviv, Be'er Sheva, Nahariya) or Hebrew words: write names in their usual English spelling and Hebrew words in Hebrew letters.${ctx?' For context, the tutor just said: "'+ctx.slice(0,200)+'"':''} If there is no speech, return an empty text. Answer ONLY with JSON: {"text":"..."}`}]);
+      const tsx=Date.now();const out=await ask([{role:'user',audio:{mime:blob.type,data},content:`Transcribe exactly what the speaker says in this recording. The speaker is a native Hebrew speaker from Israel practising spoken English${prof&&/^k/.test(prof.age||'')?' (a child)':''}. Keep their grammar mistakes, do not fix or add anything. They may say Israeli names of people, towns or sports teams (for example Maccabi Haifa, Hapoel Tel Aviv, Be'er Sheva, Nahariya) or Hebrew words: write names in their usual English spelling and Hebrew words in Hebrew letters.${ctx?' For context, the tutor just said: "'+ctx.slice(0,200)+'"':''} If there is no speech, return an empty text. Answer ONLY with JSON: {"text":"..."}`}],{fast:true,limit:15000,maxOut:400,maxModels:2,deadline:18000});
       TT={wait:pauseMs(),stt:Date.now()-tsx};gRec=null;const txt=String((out&&out.text)||'').trim();lastHeard={text:txt,alts:[],gemini:true};if(!txt)toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');finish(txt)}
     catch(e){gRec=null;finish(null);toast(errText(e))}};
   r.start();
@@ -1527,7 +1533,7 @@ async function tutorTurn(userText){
       /* nothing will stop the talk (no correction, no tip that waits, no Hebrew guide first): start speaking now, while the rest of the answer arrives */
       const hold=!/"correction"\s*:\s*null/.test(acc)||(corrMode()==='all'&&conv.mode!=='placement'&&!/"natural"\s*:\s*null/.test(acc))||(biOn()&&!/"guide_he"\s*:\s*null/.test(acc));
       if(!hold&&t&&conv){ttMark('speak');early=say(t);const ve=document.getElementById('vcEn');if(ve)ve.textContent=t}};
-    let r=await ask(msgs,{onPartial,fast:conv.mode!=='placement'});ttMark('done');
+    let r=await ask(msgs,{onPartial,fast:conv.mode!=='placement',limit:20000,firstMs:9000,maxOut:1500,maxModels:2,deadline:24000});ttMark('done');
     if(typeof r==='string')r=parseJSON(r);
     conv.turns=conv.turns.filter(t=>t!==typing);
     conv.history.push(userMsg,{role:'assistant',content:JSON.stringify(r)});
