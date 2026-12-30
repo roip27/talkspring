@@ -59,3 +59,42 @@ window.PH_UNITS=[
  {id:'u9',t:'משפחות מילים',kind:'family',fams:[['at',[['cat','🐱'],['hat','🎩'],['bat','🦇'],['mat','🟫']],['dog','🐶']],['ig',[['pig','🐷'],['wig','💇'],['dig','⛏️']],['sun','☀️']],['ug',[['bug','🐛'],['mug','☕'],['rug','🧶']],['hen','🐔']],['en',[['hen','🐔'],['ten','🔟'],['pen','🖊️']],['cup','🥤']]],story:['A fat cat sat on a hat.','🐱🎩']},
  {id:'u10',t:'מילים שקוראים במבט',kind:'sight',sight:['the','I','a','is','to','you','he','she','we','my','go','no','see','like'],story:['I like my red hat.','🧒🎩']},
  {id:'u11',t:'מחיאות כפיים להברות',kind:'claps',claps:[['bus','🚌',1,'אוטובוס',3],['banana','🍌',3,'בננה',3],['elephant','🐘',3,'פיל',1],['computer','💻',3,'מחשב',2],['pizza','🍕',2,'פיצה',2],['butterfly','🦋',3,'פרפר',2]]}];
+
+/* reading for age 8+: a short text, read aloud sentence by sentence, then questions.
+   a = index of the sentence that holds the answer; o[0] is the right answer */
+window.RD_UNITS=[
+ {id:'r1',t:'Max the dog',pic:'🐶',he:'טום והכלב שלו',text:['Tom has a dog.','The dog is brown.','His name is Max.','Max likes to run in the park.','Tom and Max are best friends.'],
+  q:[{q:'What pet does Tom have?',he:'איזו חיה יש לטום?',a:0,o:[['a dog','🐶'],['a cat','🐱'],['a fish','🐟']]},{q:'What colour is Max?',he:'באיזה צבע מקס?',a:1,o:[['brown','🟤'],['white','⚪'],['black','⚫']]}],
+  yn:[{s:'Max likes to run.',a:3,y:1},{s:'Max is a cat.',a:2,y:0}]},
+ {id:'r2',t:'At the farm',pic:'🐮',he:'דנה בחווה',text:['Dana is at the farm with her grandpa.','She sees a cow and three ducks.','The cow says moo.','The ducks swim in the water.','Dana is very happy.'],
+  q:[{q:'Who is with Dana?',he:'מי נמצא עם דנה?',a:0,o:[['her grandpa','👴'],['her mom','👩'],['her dad','👨']]},{q:'How many ducks are there?',he:'כמה ברווזים יש?',a:1,o:[['three','3️⃣'],['two','2️⃣'],['five','5️⃣']]}],
+  yn:[{s:'The ducks swim.',a:3,y:1},{s:'Dana is sad.',a:4,y:0}]},
+ {id:'r3',t:'Lunch time',pic:'🥪',he:'נועה אוכלת צהריים',text:['It is twelve o\'clock.','Noa is hungry.','She eats a sandwich and an apple.','She drinks a glass of water.','After lunch, she plays with her friend.'],
+  q:[{q:'What does Noa eat?',he:'מה נועה אוכלת?',a:2,o:[['a sandwich','🥪'],['a pizza','🍕'],['a cake','🍰']]},{q:'What does she drink?',he:'מה היא שותה?',a:3,o:[['water','💧'],['milk','🥛'],['juice','🧃']]}],
+  yn:[{s:'Noa is hungry.',a:1,y:1},{s:'Noa plays alone after lunch.',a:4,y:0}]},
+ {id:'r4',t:'A rainy day',pic:'🌧️',he:'יום גשום של בן',text:['It is raining today.','Ben can\'t go to the park.','He stays at home and reads a book.','Then he draws a big yellow sun.','"Tomorrow it will be sunny," says Ben.'],
+  q:[{q:'What is the weather today?',he:'איך מזג האוויר היום?',a:0,o:[['rainy','🌧️'],['sunny','☀️'],['snowy','❄️']]},{q:'What does Ben draw?',he:'מה בן מצייר?',a:3,o:[['a sun','☀️'],['a tree','🌳'],['a house','🏠']]}],
+  yn:[{s:'Ben goes to the park.',a:1,y:0},{s:'Ben reads a book.',a:2,y:1}]}
+];
+/* grammar for age 10-11: a rule with the changing part in colour, then items.
+   [x] marks the coloured part; in pick, o[0] is the right answer */
+window.GR_UNITS=[
+ {id:'g1',t:'I see, she sees',pic:'👀',he:'אחרי he, she ו־it מוסיפים s לפועל.',ex:['I see a cat.','She see[s] a cat.','He like[s] dogs.'],
+  items:[{k:'pick',s:'She ___ a dog.',o:['sees','see'],full:'She see[s] a dog.'},{k:'pick',s:'I ___ a bird.',o:['see','sees'],full:'I see a bird.'},{k:'pick',s:'Tom ___ football.',o:['plays','play'],full:'Tom play[s] football.'},
+   {k:'build',w:['He','likes','apples.'],full:'He like[s] apples.'},{k:'type',s:'My cat (eat) fish.',a:'eats',full:'My cat eat[s] fish.'}]},
+ {id:'g2',t:'He, she, it, they',pic:'👧👦',he:'he לבן, she לבת, it לחיה או לחפץ, they לכמה.',ex:['[She] is my sister.','[He] is my brother.','[It] is my dog.','[They] are my friends.'],
+  items:[{k:'pick',s:'👧 ___ is happy.',o:['She','He','It'],full:'[She] is happy.'},{k:'pick',s:'👦 ___ is tall.',o:['He','She','They'],full:'[He] is tall.'},{k:'pick',s:'🐶 ___ is small.',o:['It','She','He'],full:'[It] is small.'},
+   {k:'pick',s:'👧👦 ___ are friends.',o:['They','He','It'],full:'[They] are friends.'},{k:'build',w:['She','is','my','sister.'],full:'[She] is my sister.'}]},
+ {id:'g3',t:'am, is, are',pic:'🙂',he:'I עם am. he, she ו־it עם is. you, we ו־they עם are.',ex:['I [am] ten.','She [is] ten.','We [are] ten.'],
+  items:[{k:'pick',s:'I ___ happy.',o:['am','is','are'],full:'I [am] happy.'},{k:'pick',s:'She ___ my teacher.',o:['is','am','are'],full:'She [is] my teacher.'},{k:'pick',s:'We ___ friends.',o:['are','is','am'],full:'We [are] friends.'},
+   {k:'build',w:['They','are','at','home.'],full:'They [are] at home.'},{k:'type',s:'You (be) my best friend.',a:'are',full:'You [are] my best friend.'}]},
+ {id:'g4',t:"don't, doesn't",pic:'🙅',he:"לשלילה: I, you, we ו־they עם don't. he, she ו־it עם doesn't, והפועל בלי s.",ex:["I [don't] like milk.","He [doesn't] like milk."],
+  items:[{k:'pick',s:'I ___ like rain.',o:["don't","doesn't"],full:"I [don't] like rain."},{k:'pick',s:'She ___ like rain.',o:["doesn't","don't"],full:"She [doesn't] like rain."},{k:'pick',s:'He doesn\'t ___ cats.',o:['like','likes'],full:"He doesn't [like] cats."},
+   {k:'build',w:['We',"don't",'have','a','car.'],full:"We [don't] have a car."}]},
+ {id:'g5',t:'Do you? Does she?',pic:'❓',he:'שאלה: Do עם I, you, we ו־they. Does עם he, she ו־it, והפועל בלי s.',ex:['[Do] you like pizza?','[Does] she like pizza?'],
+  items:[{k:'pick',s:'___ you have a dog?',o:['Do','Does'],full:'[Do] you have a dog?'},{k:'pick',s:'___ he play tennis?',o:['Does','Do'],full:'[Does] he play tennis?'},{k:'pick',s:'Does she ___ music?',o:['like','likes'],full:'Does she [like] music?'},
+   {k:'build',w:['Do','they','live','here?'],full:'[Do] they live here?'}]},
+ {id:'g6',t:'Yesterday I played',pic:'📅',he:'על מה שכבר קרה מוסיפים ed לפועל: play הופך ל־played.',ex:['Today I play.','Yesterday I play[ed].'],
+  items:[{k:'pick',s:'Yesterday I ___ football.',o:['played','play'],full:'Yesterday I play[ed] football.'},{k:'type',s:'Last night we (watch) a movie.',a:'watched',full:'Last night we watch[ed] a movie.'},
+   {k:'type',s:'Yesterday she (cook) dinner.',a:'cooked',full:'Yesterday she cook[ed] dinner.'},{k:'build',w:['He','walked','to','school.'],full:'He walk[ed] to school.'}]}
+];
