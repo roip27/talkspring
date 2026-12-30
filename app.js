@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.43.1';
+const VERSION='3.44.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -701,7 +701,7 @@ async function voiceGate(lt){const v=lt.voice||'af_heart';if(gUse(lt)||kokoroOff
   document.body.append(ov);let cached=null;const t=setInterval(()=>{if(KT&&cached===null)KT.cached().then(v=>cached=v);if(KT&&!KT.ready()&&cached===false&&KT.progress()>0)st.textContent='מוריד את הקול של '+nm+' פעם אחת… '+KT.progress()+'%'},700);
   try{await Promise.race([voiceReady(v),new Promise(r=>setTimeout(r,240000))])}finally{clearInterval(t);ov.remove()}}
 function voiceReady(voice){mayaPreload(voice);if(!kokoroP||kokoroOff||kokoroSlow)return Promise.resolve();return kokoroP.then(()=>{if(KT&&!kokoroOff&&!kokoroSlow)return KT.warm(voice||'af_heart').then(()=>{warmed.add(voice||'af_heart')}).catch(()=>{})})}
-function mayaPreload(voice,ch){voice=voice||'af_heart';if(kokoroOff||settings.mayaVoice==='gemini'||gUse(ch))return;
+function mayaPreload(voice,ch){voice=voice||'af_heart';if(conv&&conv.mode==='live')return;if(kokoroOff||settings.mayaVoice==='gemini'||gUse(ch))return;
   if(kokoroStarted){if(KT&&!kokoroPrimed.has(voice)){kokoroPrimed.add(voice);KT.load().then(()=>KT.prime(['Hi there.','Try again.','Can you say it?','Perfect!'],{voice})).catch(()=>{})}return}
   kokoroStarted=true;kokoroPrimed.add(voice);kokoroP=import('./ktts.js?v='+VERSION).then(K=>{KT=K;return K.load().then(()=>K.warm(voice)).then(async()=>{
     /* a device that needs more than ~1.5s per short phrase would leave silent gaps: use the fast voice there */
@@ -1091,8 +1091,8 @@ function practiceTab(){
   show([resumeCard(),...groups.map(([title,ms])=>el('section',{},el('h3',{class:'sec',text:title}),el('div',{class:'grid2'},ms.map(m=>el('button',{class:'mode',onclick:m.go},el('span',{class:'emo-tile '+m.c,text:m.e}),el('b',{text:m.t}),el('span',{text:m.d}))))))]);
 }
 function talkWithTutor(){picker('שיחה עם '+TUTOR.name,[
-    {id:'face',t:'🎥 פנים מול פנים',s:'רואים את המורה ושומעים',ic:'chat',c:'c4'},{id:'call',t:'📞 קול בלבד',s:'כמו שיחת טלפון, בלי לקרוא',ic:'phone',c:'c2'},{id:'chat',t:'💬 צ׳אט',s:'רואים את כל השיחה בכתב',ic:'chat',c:'c1'}],
-    o=>{if(o.id==='call')return startConv('call');setPref('view',o.id==='face'?'face':'chat');startConv('chat')})}
+    {id:'face',t:'🎥 פנים מול פנים',s:'רואים את המורה ושומעים',ic:'chat',c:'c4'},{id:'call',t:'📞 קול בלבד',s:'כמו שיחת טלפון, בלי לקרוא',ic:'phone',c:'c2'},{id:'chat',t:'💬 צ׳אט',s:'רואים את כל השיחה בכתב',ic:'chat',c:'c1'},{id:'live',t:'🎙️ שיחה חיה, בלי ללחוץ (חדש)',s:'מדברים כמו בשיחה אמיתית, והמורה עונה מיד',ic:'mic',c:'c3'}],
+    o=>{if(o.id==='live')return startLiveCall(tutorChar());if(o.id==='call')return startConv('call');setPref('view',o.id==='face'?'face':'chat');startConv('chat')})}
 function picker(title,items,onPick,withAv){
   shell({title,back:()=>goTab('practice'),mode:'none'});
   show([el('div',{class:'list'},items.map(it=>el('button',{class:'item',onclick:()=>onPick(it)},withAv?avatar(it.av,'sm'):it.ic&&el('span',{class:'ico '+(it.c||'c7')},icon(it.ic)),el('span',{style:'flex:1'},it.t,it.s&&el('small',{class:'ltr',text:it.s})),icon('left'))))]);
@@ -1357,6 +1357,7 @@ function startConv(mode,extra={}){
   tutorTurn(useOpen?'Start now with a short greeting. Then, as your first question, ask something whose natural answer uses this pattern, which the learner practised last time: '+no.pattern+'. Do not name the grammar.':'Start now with a short greeting and your first question.');
 }
 function renderConv(){
+  if(conv.mode==='live')return renderLive();
   if(faceOn())return renderVideo();
   shell({title:conv.title,back:()=>{stopSay();if(conv&&conv.mode!=='placement'&&conv.turns.some(t=>t.kind==='me'))endConv();else if(conv&&conv.mode==='lesson')goTab('path');else goTab('practice')},mode:'composer'});
   const ch=convChar();
@@ -1400,6 +1401,7 @@ function renderVideo(){
   show([el('div',{class:'vcall'},
     el('div',{class:'vc-stage'},el('div',{class:'vc-face',id:'vcFace'},stageAv,conv.mode==='video'&&el('div',{class:'vc-cam hidden'},el('video',{id:'vcCam',muted:true,playsinline:true,autoplay:true,'aria-label':'המצלמה שלי'}),el('small',{text:'רק אצלך במכשיר'}))),el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:ch.role+' · מבטא '+(ACC_HE[ch.acc]||'אמריקאי')})),stageState),
     (conv.mode==='chat'||conv.mode==='call')&&el('button',{class:'ghost small','data-noic':'1',onclick:tutorSheet},'🔁 החלפת מורה'),
+    conv.mode==='video'&&el('button',{class:'ghost small','data-noic':'1',onclick:()=>{const ch=conv.char;stopSay();cancelListening&&listening&&cancelListening();camStop();startLiveCall(ch)}},'🎙️ לנסות שיחה חיה, בלי ללחוץ'),
     conv.mode!=='video'&&el('button',{class:'ghost small vc-view','data-noic':'1',onclick:()=>{setPref('view','chat');renderConv()}},icon('chat'),' לעבור לתצוגת צ׳אט'),
     conv.mode==='roleplay'&&conv.scene&&conv.scene.tasks&&conv.scene.tasks.length&&tasksCard(),
     el('div',{class:'vc-subs'},subEn,subHe,mine,el('div',{id:'vcFix'})),
@@ -1410,6 +1412,191 @@ function renderVideo(){
   if(conv.camOn)camStart();
   repaint();
 }
+/* ================= live call: hands-free, Gemini Live (audio in, audio out) =================
+   The mic stays open for the whole call. The app decides when the learner's turn ends:
+   a short pause ends a sentence that sounds complete; a sentence that sounds unfinished waits,
+   and after the thinking time the teacher offers help. Corrections, the error notebook and the
+   Hebrew translation come from a background check of the transcript, so they never delay her. */
+const LIVE_MODELS=['gemini-4-live','gemini-3.8-live'];
+let LV=null;
+function liveBeg(){return isKid()||['A1','A2'].includes(prof&&prof.level)}
+function liveO(){const b=liveBeg(),p=k=>pref(k);return {en:p('lc_en')!==false,he:p('lc_he')===undefined?b:!!p('lc_he'),me:p('lc_me')!==false,barge:p('lc_barge')!==false,think:+p('lc_think')||(b?8:5)}}
+function tutorChar(){const g={emma:'f',oliver:'m'}[TUTOR.id]||TUTOR_G[TUTOR.id];return {...(liveTutor()||{}),id:TUTOR.id,n:TUTOR.name,role:'המורה שלך',acc:TUTOR.accent,g,av:TUTOR.av,d:TUTOR.d}}
+function liveVoice(ch){return ch.gv||((ch.g||TUTOR_G[ch.id])==='m'?'Puck':'Kore')}
+function livePrompt(ch,recap){const lvl=prof.level||(isKid()?'A1':'A2');
+  const corr=corrMode()==='none'?'Do not correct mistakes; just keep talking.':corrMode()==='important'?'Only when the learner makes a mistake that changes the meaning or is a typical Hebrew-speaker pattern, first say their sentence back the natural way in a few words (for example "Oh, you went to the beach yesterday!"), then carry on. Let small slips go.':'When the learner makes a mistake, first say their sentence back the natural way in a few words (for example "Oh, you went to the beach yesterday!"), then carry on. Never lecture or explain grammar.';
+  return `You are ${ch.d||ch.n}. You speak ${({gb:'British',au:'Australian',us:'American'}[ch.acc]||'American')} English. ${learnerCtx()}
+This is a live, hands-free voice call. Talk like a real, friendly person: react to what they said, add a small detail of your own, and ask at most one question. Keep every turn short: ${['A1','A2'].includes(lvl)?'one or two short sentences with very simple words':'one to three sentences'}. Speak only English${biOn()?', but if the learner clearly does not understand, you may add one short, warm sentence in Hebrew':''}. Level: ${lvl} (${LEVEL_STYLE[lvl]||''}). ${AGE_STYLE[prof.age]||''}
+${corr}
+The learner is still learning and may pause to think in the middle of a sentence. If their turn sounds unfinished, do not move on to a new topic: in a few words, offer the one or two English words they may need, or ask whether they want to go on, and then let them continue from there.
+If the learner says something in Hebrew, help them say it in English and ask them to try.
+Text in parentheses comes from the app, not from the learner. Follow it, and never read it aloud or mention it.${recap?'\nThe call was reconnected. The conversation so far:\n'+recap:''}`}
+function startLiveCall(ch){if(needAI())return;
+  if(!settings.key||sampleFn){toast('שיחה חיה עובדת עם מפתח Gemini שלך. אפשר להדביק אותו בהגדרות.');return}
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||typeof WebSocket==='undefined'){toast('הדפדפן הזה לא תומך בשיחה חיה. כדאי לנסות ב־Chrome.');return}
+  stopSay();resumeSet(null);liveStop();
+  conv={mode:'live',char:ch,title:ch.n,turns:[],history:[],started:Date.now(),qcount:0,myTurns:0,fixes:0};sessionStart=Date.now();
+  LV={ws:null,model:0,state:'connecting',muted:false,utt:'',me:null,ai:null,sources:[],playAt:0,lastVoice:0,speechMs:0,pre:[],check:null,checkFor:'',endSent:0,firstAudio:0,lat:[],genDone:false,barged:false,heardInTurn:false};
+  renderLive();liveConnect()}
+function liveStatus(t){const s=$('lcStatus');if(s)s.textContent=t}
+function liveSet(st){if(!LV)return;LV.state=st;const m=$('lcMic');
+  if(m){m.classList.toggle('muted',LV.muted);m.setAttribute('aria-label',LV.muted?'המיקרופון כבוי, ללחוץ כדי להדליק':'המיקרופון פתוח, ללחוץ כדי להשתיק')}
+  liveStatus(LV.muted?'🔇 המיקרופון כבוי':{connecting:'מתחבר…',idle:'מקשיבה. אפשר לדבר',user:'את/ה מדבר/ת…',wait:'מחכה שתסיים/י את המשפט…',ai:'עונה…',error:''}[st]||'');
+  setAv(st==='ai'?'speaking':st==='user'||st==='wait'?'listening':'idle')}
+function renderLive(){const ch=conv.char;const O=liveO();
+  shell({title:ch.n,back:()=>liveEnd(),mode:'none'});document.body.classList.add('vc-on');
+  voiceProf={id:ch.id,acc:ch.acc,g:ch.g,age:ch.age,kid:ch.kid,teen:ch.teen};
+  stageAv=avatar(ch.av,'xl');stageState=el('span',{class:'state'});
+  const face=el('div',{class:'vc-face',id:'vcFace'},stageAv,el('div',{class:'vc-cam hidden'},el('video',{id:'vcCam',muted:true,playsinline:true,autoplay:true,'aria-label':'המצלמה שלי'}),el('small',{text:'רק אצלך במכשיר'})));
+  const en=el('button',{class:'lc-en'+(O.en?'':' hidden'),id:'lcEn','data-noic':'1','aria-label':'מה המורה אמרה. ללחוץ לתרגום',onclick:()=>{setPref('lc_he',!liveO().he);updateLive()}});
+  const mic=el('button',{class:'mic vc-mic lc-mic',id:'lcMic','data-noic':'1',onclick:()=>{if(!LV)return;LV.muted=!LV.muted;liveSet(LV.state)}},icon('mic'));
+  const end=el('button',{class:'vc-btn vc-end','data-noic':'1','aria-label':'סיום השיחה',onclick:()=>liveEnd()},icon('phone'),el('small',{text:'סיום'}));
+  const more=el('button',{class:'vc-btn','data-noic':'1','aria-label':'עוד אפשרויות',onclick:liveMore},el('span',{class:'kbig',style:'font-size:22px;line-height:1',text:'⋯'}),el('small',{text:'עוד'}));
+  show([el('div',{class:'vcall lc'},
+    el('div',{class:'vc-stage'},face,el('div',{class:'vc-name'},el('b',{text:ch.n}),el('span',{text:(ch.role||'מורה')+' · שיחה חיה'})),stageState),
+    el('div',{class:'lc-subs'},en,el('div',{class:'lc-he hidden',id:'lcHe'}),el('div',{class:'lc-me',id:'lcMe'})),
+    el('div',{class:'lc-status',id:'lcStatus',role:'status','aria-live':'polite'}),
+    el('div',{class:'vc-bar lc-bar'},end,mic,more),
+    el('details',{class:'vc-log',id:'lcLog'},el('summary',{text:'כל השיחה בכתב'}),el('div',{class:'chat',id:'chat'})))]);
+  mountFace3d(ch,$('vcFace'));liveSet(LV?LV.state:'connecting');updateLive()}
+function updateLive(){if(!conv||conv.mode!=='live')return;const O=liveO();
+  const lastT=[...conv.turns].reverse().find(t=>t.kind==='tutor'),lastM=[...conv.turns].reverse().find(t=>t.kind==='me');
+  const en=$('lcEn');if(en){en.classList.toggle('hidden',!O.en);en.textContent=lastT?lastT.text:''}
+  const he=$('lcHe');if(he){he.textContent=lastT&&lastT.he?lastT.he:'';he.classList.toggle('hidden',!O.he||!(lastT&&lastT.he))}
+  const me=$('lcMe');if(me){me.classList.toggle('hidden',!O.me);
+    if(!lastM)me.replaceChildren();else{const d=lastM.diff&&lastM.diff.changed?lastM.diff:null;
+      me.replaceChildren(el('span',{class:'small muted',text:'המורה שמעה: '}),d?marked(d.said,'bad','bad',true):el('bdi',{dir:'ltr',text:lastM.text||'…'}),
+        lastM.fix&&lastM.target?el('div',{class:'small fix-note'},el('span',{text:'💡 '}),el('bdi',{dir:'ltr',text:lastM.target}),lastM.fix.explain_he?el('div',{text:lastM.fix.explain_he}):null):'',
+        lastM.praise&&!lastM.fix?el('div',{class:'small praise-note',text:'👍 '+lastM.praise}):'',
+        lastM.text&&!lastM.edited?el('button',{class:'ghost small fixstt','data-noic':'1',onclick:()=>liveEdit(lastM)},'✏️ לא מה שאמרתי?'):'')}}
+  const c=$('chat');if(c)c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean))}
+function liveEdit(t){const me=$('lcMe');if(!me)return;const inp=el('input',{dir:'ltr',value:t.text,'aria-label':'מה אמרת באמת',style:'flex:1;min-width:0'});
+  me.replaceChildren(el('form',{class:'row',style:'gap:6px',onsubmit:e=>{e.preventDefault();const v=inp.value.trim();if(!v||v===t.text){updateLive();return}
+    t.text=v;t.edited=true;delete t.fix;delete t.diff;delete t.target;updateLive();liveHush();
+    liveSendText('(Speech recognition got the learner\'s last sentence wrong. What they really said was: "'+v+'". Answer that instead, naturally.)')}},inp,el('button',{class:'primary',type:'submit'},'שליחה')));inp.focus()}
+function liveMore(){const O=liveO();const tg=(k,t,v)=>el('label',{class:'item',style:'cursor:pointer'},el('input',{type:'checkbox',checked:v,style:'width:22px;height:22px',onchange:e=>{setPref(k,e.currentTarget.checked);updateLive()}}),el('span',{style:'flex:1',text:t}));
+  const act=(t,f)=>el('button',{class:'item',onclick:()=>{ov.remove();f()}},el('span',{style:'flex:1',text:t}));
+  const ov=el('div',{class:'sheet-bg',onclick:e=>{if(e.target===ov)ov.remove()}},el('div',{class:'sheet',role:'dialog','aria-label':'עוד אפשרויות'},
+    el('div',{class:'list'},
+      act('🔁 להגיד שוב, לאט יותר',()=>{liveHush();liveSendText('(The learner asks you to say your last sentence again, a little slower.)')}),
+      act('💡 נתקעתי, לעזור לי עם מילה',()=>liveSendText('(The learner is stuck. Very briefly give them one or two English words or a sentence starter they could use, then let them try.)')),
+      act('⌨️ לכתוב במקום לדבר',()=>{const v=prompt('מה לכתוב למורה (באנגלית)?');if(v&&v.trim()){const t={kind:'me',text:v.trim(),typed:true};conv.turns.push(t);conv.myTurns++;updateLive();liveHush();t.done=true;liveSendText(v.trim())}}),
+      act('📷 המצלמה שלי',()=>{if(camStream){camStop()}else camStart()}),
+      act('📜 כל השיחה בכתב',()=>{const d=$('lcLog');if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}),
+      el('h3',{text:'מה להציג בשיחה'}),tg('lc_en','מה המורה אומרת (כתוביות)',O.en),tg('lc_he','תרגום לעברית',O.he),tg('lc_me','מה אמרתי, עם תיקונים',O.me),
+      el('h3',{text:'איך מדברים'}),tg('lc_barge','המורה עוצרת כשאני מתחיל/ה לדבר',O.barge),
+      el('label',{class:'item'},el('span',{style:'flex:1',text:'כמה זמן לחכות כשאני חושב/ת באמצע משפט'}),el('select',{onchange:e=>setPref('lc_think',+e.currentTarget.value)},[3,5,8,12].map(s=>el('option',{value:s,selected:s===O.think,text:s+' שניות'})))),
+      act('↩️ לחזור לשיחת הווידאו הרגילה',()=>{const ch=conv.char;liveStop();camStop();startConv('video',{char:ch})})),
+    el('button',{class:'ghost block',onclick:()=>ov.remove()},'סגירה')));document.body.append(ov)}
+/* ---- connection ---- */
+function liveConnect(recap){if(!LV)return;const ch=conv.char;const model=LIVE_MODELS[Math.min(LV.model,LIVE_MODELS.length-1)];liveSet('connecting');
+  let ws;try{ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(settings.key.replace(/\s+/g,'')))}catch(e){return liveFail('network')}
+  LV.ws=ws;let ready=false;const myLV=LV;
+  ws.onopen=()=>ws.send(JSON.stringify({setup:{model:'models/'+model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:liveVoice(ch)}}}},
+    systemInstruction:{parts:[{text:livePrompt(ch,recap)}]},inputAudioTranscription:{},outputAudioTranscription:{},realtimeInputConfig:{automaticActivityDetection:{disabled:true}}}}));
+  ws.onmessage=async ev=>{if(LV!==myLV)return;let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch{return}
+    if(m.setupComplete){ready=true;vlog('live ready',model);await liveMic();if(LV!==myLV)return;liveSet('idle');
+      liveSendText(recap?'(The call was reconnected. Continue naturally from where you were, in one short line.)':'(Start now with a short, friendly greeting and your first question.)');return}
+    if(m.goAway){vlog('live goaway','');liveReconnect();return}
+    const sc=m.serverContent;if(sc)liveOnServer(sc)};
+  ws.onclose=e=>{if(LV!==myLV||LV.closing)return;vlog('live close',e.code+' '+String(e.reason||'').slice(0,120));
+    if(!ready&&LV.model<LIVE_MODELS.length-1&&/model|not found|not supported|1008|1007/i.test(e.code+' '+e.reason)){LV.model++;return liveConnect(recap)}
+    if(ready&&conv&&conv.mode==='live'&&!LV.retried){LV.retried=true;return liveReconnect()}
+    liveFail(e.reason||('code '+e.code))};
+  ws.onerror=()=>{}}
+function liveRecap(){return conv.turns.filter(t=>t.kind==='me'||t.kind==='tutor').slice(-12).map(t=>(t.kind==='me'?'Learner: ':'You: ')+t.text).join('\n')}
+function liveReconnect(){if(!LV)return;const old=LV.ws;LV.ws=null;try{old&&old.close(1000)}catch{}liveHush();LV.state='connecting';liveConnect(liveRecap())}
+function liveFail(why){if(!LV||!conv||conv.mode!=='live')return;liveSet('error');
+  const box=$('lcStatus');if(box)box.replaceChildren(el('span',{class:'err',text:'השיחה החיה נותקה. '}),el('button',{class:'primary',style:'min-height:40px',onclick:()=>{LV.retried=false;LV.model=0;liveReconnect()}},'להתחבר שוב'),el('div',{class:'small muted',dir:'ltr',text:String(why||'').slice(0,120)}))}
+function liveSendText(text){if(!LV||!LV.ws||LV.ws.readyState!==1)return;LV.genDone=false;LV.endSent=Date.now();LV.firstAudio=0;LV.lastVoice=0;
+  LV.ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text}]}],turnComplete:true}}));liveSet('ai')}
+/* ---- what the server sends ---- */
+function liveOnServer(sc){
+  if(sc.interrupted){liveHush();vlog('live interrupted','')}
+  if(sc.inputTranscription&&sc.inputTranscription.text){const tx=sc.inputTranscription.text;LV.utt+=tx;LV.heardInTurn=true;
+    if(!LV.me||LV.me.done){LV.me={kind:'me',text:''};conv.turns.push(LV.me);conv.myTurns++}LV.me.text=(LV.me.text+tx).replace(/\s+/g,' ').trimStart();updateLive()}
+  const parts=(sc.modelTurn&&sc.modelTurn.parts)||[];
+  for(const p of parts)if(p.inlineData&&p.inlineData.data){if(!LV.firstAudio){LV.firstAudio=Date.now();liveLatency()}livePlay(p.inlineData.data)}
+  if(sc.outputTranscription&&sc.outputTranscription.text){if(!LV.ai||LV.ai.done){LV.ai={kind:'tutor',text:''};conv.turns.push(LV.ai)}LV.ai.text=(LV.ai.text+sc.outputTranscription.text).replace(/\s+/g,' ').trimStart();updateLive()}
+  if(sc.turnComplete){LV.genDone=true;const me=LV.me,ai=LV.ai;if(me)me.done=true;if(ai)ai.done=true;LV.me=null;LV.ai=null;
+    if(ai&&ai.text)liveAnalyze(me&&!me.analyzed?me:null,ai);if(!LV.sources.length)liveSet('idle')}}
+function liveLatency(){const from=LV.lastVoice||LV.endSent;if(!from)return;const ms=LV.firstAudio-from;LV.lat.push(ms);vlog('live latency',ms+'ms');
+  if(LV.lastVoice)TIMES.push({t0:LV.endSent,wait:Math.max(0,LV.endSent-LV.lastVoice),reply:LV.firstAudio,audio:LV.firstAudio,speak:LV.firstAudio,done:LV.firstAudio,mode:'live',v:'gemini-live'});while(TIMES.length>12)TIMES.shift()}
+/* ---- her voice ---- */
+function liveOut(){if(!LV.out){const AC=window.AudioContext||window.webkitAudioContext;LV.out=new AC({sampleRate:24000})}if(LV.out.state!=='running')LV.out.resume().catch(()=>{});return LV.out}
+function livePlay(b64){const ctx=liveOut();const bin=atob(b64);const n=bin.length>>1;const buf=ctx.createBuffer(1,n,24000);const ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}
+  const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);const t=Math.max(ctx.currentTime+.03,LV.playAt);s.start(t);LV.playAt=t+buf.duration;LV.sources.push(s);
+  if(LV.state!=='ai')liveSet('ai');try{MY&&MY.flap&&MY.flap(true)}catch{}
+  s.onended=()=>{if(!LV)return;LV.sources=LV.sources.filter(x=>x!==s);if(!LV.sources.length){try{MY&&MY.flap&&MY.flap(false)}catch{}if(LV.genDone&&LV.state==='ai')liveSet('idle')}}}
+function liveHush(){if(!LV)return;LV.sources.forEach(s=>{try{s.stop()}catch{}});LV.sources=[];LV.playAt=0;try{MY&&MY.flap&&MY.flap(false)}catch{}}
+/* ---- the mic and the turn ---- */
+async function liveMic(){if(!LV||LV.mic)return;
+  try{LV.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){micHelp('denied');return liveFail('mic')}
+  const AC=window.AudioContext||window.webkitAudioContext;LV.in=new AC();
+  const code=`class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.acc=[];this.pos=0;this.e=0;this.k=0}
+    process(i){const x=i[0]&&i[0][0];if(!x)return true;for(let k=0;k<x.length;k++)this.e+=x[k]*x[k];this.k+=x.length;
+      for(;this.pos<x.length;this.pos+=this.r)this.acc.push(x[Math.floor(this.pos)]);this.pos-=x.length;
+      if(this.acc.length>=640){const o=new Int16Array(this.acc.length);for(let k=0;k<o.length;k++){const v=Math.max(-1,Math.min(1,this.acc[k]));o[k]=v<0?v*32768:v*32767}
+        this.port.postMessage({pcm:o.buffer,rms:Math.sqrt(this.e/this.k),ms:o.length/16},[o.buffer]);this.acc=[];this.e=0;this.k=0}return true}}
+    registerProcessor('ts-live',P);`;
+  try{await LV.in.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})))}catch(e){return liveFail('audio')}
+  LV.node=new AudioWorkletNode(LV.in,'ts-live');LV.in.createMediaStreamSource(LV.mic).connect(LV.node);LV.floor=null;
+  LV.node.port.onmessage=e=>liveFrame(e.data)}
+function b64of(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function liveSend(o){if(LV&&LV.ws&&LV.ws.readyState===1)LV.ws.send(JSON.stringify(o))}
+function liveAudio(pcm){liveSend({realtimeInput:{audio:{data:b64of(pcm),mimeType:'audio/pcm;rate=16000'}}})}
+function liveFrame({pcm,rms,ms}){if(!LV||!LV.ws||LV.ws.readyState!==1||LV.state==='connecting'||LV.state==='error')return;
+  LV.floor=LV.floor===null?rms:Math.min(rms,LV.floor+(rms-LV.floor)*.004);
+  const loud=!LV.muted&&rms>Math.max(.02,LV.floor*3.5);const now=Date.now();
+  const m=$('lcMic');if(m)m.classList.toggle('hear',loud);
+  /* keep the last ~0.4 s, so the start of a sentence is not cut off */
+  LV.pre.push(pcm);if(LV.pre.length>10)LV.pre.shift();
+  LV.speechMs=loud?LV.speechMs+ms:Math.max(0,LV.speechMs-ms*2);
+  if(LV.state==='ai'&&!LV.sources.length&&LV.endSent&&!LV.firstAudio&&now-LV.endSent>10000){LV.endSent=0;liveSet('idle');liveStatus('לא הגיעה תשובה. אפשר לדבר שוב')}
+  if(LV.muted)return;
+  if(LV.state==='ai'){/* she is talking: only clear speech of about half a second stops her */
+    if(liveO().barge&&LV.speechMs>=500){liveHush();LV.barged=true;liveOpen(now)}return}
+  if(LV.state==='idle'){if(LV.speechMs>=200)liveOpen(now);return}
+  /* the learner's turn is open */
+  liveAudio(pcm);if(loud){LV.lastVoice=now;if(LV.state==='wait')liveSet('user');LV.check=null;LV.checkFor='';return}
+  const sil=now-LV.lastVoice,O=liveO(),txt=LV.utt.trim();
+  if(sil>=250&&txt&&LV.checkFor!==txt){LV.checkFor=txt;LV.check='pending';liveComplete(txt).then(v=>{if(LV&&LV.checkFor===txt)LV.check=v})}
+  /* a finished sentence is answered after a short pause; beginners get a little longer */
+  if(sil<(liveBeg()?750:550))return;
+  if(!txt){if(sil>=(liveBeg()?1600:1100))liveClose(false);return}
+  if(LV.check==='complete')return liveClose(false);
+  if(LV.check==='incomplete'){if(LV.state!=='wait')liveSet('wait');if(sil>=O.think*1000)liveClose(true);return}
+  if(sil>=1100)liveClose(false)}
+function liveOpen(now){LV.utt='';LV.check=null;LV.checkFor='';LV.heardInTurn=false;LV.lastVoice=now;LV.turnStart=now;liveSend({realtimeInput:{activityStart:{}}});LV.pre.forEach(liveAudio);LV.pre=[];liveSet('user')}
+function liveClose(stuck){const txt=LV.utt.trim();
+  if(stuck)liveSend({realtimeInput:{text:'(The learner stopped in the middle of a sentence'+(txt?': "'+txt+'"':'')+'. They may be stuck. In a few words, gently offer the word they may need or ask if they want to go on.)'}});
+  else if(LV.barged&&!txt)liveSend({realtimeInput:{text:'(If you heard only noise and no words from the learner, continue exactly what you were saying before, from where you stopped.)'}});
+  LV.barged=false;LV.endSent=Date.now();LV.firstAudio=0;LV.genDone=false;liveSend({realtimeInput:{activityEnd:{}}});liveSet('ai')}
+/* does this sound like a finished sentence? A quick rule first, then a tiny model check */
+const LIVE_OPEN_END=/\b(and|but|because|so|or|to|the|a|an|of|in|on|at|with|for|from|my|your|his|her|our|their|i|we|they|he|she|it's|is|am|are|was|were|will|would|can|could|should|want|wanted|going|gonna|um+|uh+|er+|hmm+|like|that|when|if|then|than|very|really|about|also|i'm|i've|there|this|these|some)\s*[,.…]*$/i;
+async function liveComplete(text){const t=text.trim();if(!t)return 'incomplete';if(/(\.\.\.|…|,)\s*$/.test(t)||LIVE_OPEN_END.test(t))return 'incomplete';
+  if(t.split(/\s+/).length<=2&&!/[.?!]$/.test(t)&&!/^(yes|no|yeah|yep|nope|ok|okay|sure|thanks|thank you|hi|hello|bye|maybe|right|exactly|really|fine|good|great)\b/i.test(t))return 'incomplete';
+  try{const out=await geminiCall('gemini-3.5-flash-lite',[{role:'user',content:'A Hebrew-speaking English learner is talking in a voice call. Speech recognition so far: "'+t.slice(-300)+'". Did they finish what they wanted to say, or did they stop in the middle of a sentence or thought? Answer ONLY with JSON: {"complete":true} or {"complete":false}'}],true,true,1200,{fast:true,maxOut:20});
+    return out&&out.complete===false?'incomplete':'complete'}catch(e){return 'complete'}}
+/* ---- corrections, notebook and Hebrew, in the background ---- */
+async function liveAnalyze(me,ai){const lvl=prof.level||'A2';
+  try{const r=await ask(`${learnerCtx()} In a live voice call the learner said (speech transcript, ignore punctuation, capitals and digits): "${me?me.text:''}". The teacher answered: "${ai.text}".
+${me&&corrMode()!=='none'?'If the learner\'s line has a clear mistake'+(corrMode()==='important'?' that changes the meaning or is a typical Hebrew-speaker pattern':'')+', give "correction": {"original": their sentence, "corrected": a natural corrected version changing as few words as possible, "explain_he": one short, kind Hebrew sentence}. Otherwise null. If it was correct and something in it was worth praising (a new word used well, a full clear answer), give "praise_he": one short specific Hebrew note, else null.':'"correction" and "praise_he" are null.'}
+"teacher_he": a natural Hebrew translation of the teacher's answer. Level ${lvl}.
+Answer ONLY with JSON: {"correction":null,"praise_he":null,"teacher_he":"..."}`,{fast:true,limit:15000,maxOut:600,maxModels:2,deadline:20000});
+    if(!conv||conv.mode!=='live')return;
+    if(r.teacher_he)ai.he=String(r.teacher_he);
+    if(me){me.analyzed=true;const c=r.correction;
+      if(c&&c.corrected){me.fix={original:c.original||me.text,corrected:c.corrected,native:c.corrected,explain_he:c.explain_he||''};const tg=fullTarget(me.text,me.fix);const dd=tg?diffWords(me.text,tg):null;
+        if(dd&&dd.changed){me.diff=dd;me.target=tg;me.graded=true;conv.fixes++;skill('gram',40);
+          Mistakes.save(prof.id,{id:uid(),original:me.fix.original,corrected:me.fix.corrected,explain_he:me.fix.explain_he,box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}else delete me.fix}
+      else{me.graded=true;skill('gram',90);if(r.praise_he)me.praise=String(r.praise_he).slice(0,120)}}
+    updateLive()}catch(e){vlog('live analyze',e&&(e.code||e.message)||e)}}
+function liveStop(){if(!LV)return;LV.closing=true;try{LV.ws&&LV.ws.close(1000)}catch{}liveHush();try{LV.node&&LV.node.disconnect()}catch{}try{LV.mic&&LV.mic.getTracks().forEach(t=>t.stop())}catch{}
+  try{LV.in&&LV.in.close()}catch{}try{LV.out&&LV.out.close()}catch{}document.body.classList.remove('vc-on');LV=null}
+function liveEnd(){const lat=LV?LV.lat:[];liveStop();camStop();if(lat.length)vlog('live median',[...lat].sort((a,b)=>a-b)[lat.length>>1]+'ms');endConv()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&LV&&!LV.muted){LV.muted=true;liveSet(LV.state)}});
 function updateVideo(){
   const en=$('vcEn');if(!en)return;
   const lastT=[...conv.turns].reverse().find(t=>t.kind==='tutor'),lastM=[...conv.turns].reverse().find(t=>t.kind==='me'),typing=conv.turns.some(t=>t.kind==='typing'),err=[...conv.turns].reverse().find(t=>t.kind==='error');
@@ -1520,7 +1707,7 @@ function editMine(t,bub){
     repaint();tutorTurn(v+' (The learner fixed what speech recognition wrote: this is what they really said.)')}},inp,el('button',{class:'primary',type:'submit'},'שליחה'),el('button',{class:'outline',type:'button',onclick:()=>repaint()},'ביטול'));
   bub.replaceChildren(el('div',{class:'small',text:'כתבו מה אמרתם באמת, והמורה תענה מחדש:'}),f);inp.focus();
 }
-function repaint(){if(!conv)return;const c=$('chat');if(c)c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean));if(faceOn()){updateVideo();return}if(c)scrollDown()}
+function repaint(){if(!conv)return;if(conv.mode==='live'){updateLive();return}const c=$('chat');if(c)c.replaceChildren(...conv.turns.map(renderTurn).filter(Boolean));if(faceOn()){updateVideo();return}if(c)scrollDown()}
 async function tutorTurn(userText){
   const typing={kind:'typing'};conv.turns.push(typing);repaint();setAv('thinking');
   const intro=tutorPrompt();
