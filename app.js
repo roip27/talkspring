@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.45.0';
+const VERSION='3.46.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -391,13 +391,14 @@ new MutationObserver(ms=>{for(const m of ms){for(const n of m.addedNodes)if(n.no
 autoIcons(document.body);
 
 /* ================= settings (device) ================= */
-const SK='fluent-settings-v1';
+const DEMO=/[?&]demo\b/.test(location.search);
+const SK='fluent-settings-v1'+(DEMO?'-demo':'');
 const settings=(()=>{const d={key:'',model:'gemini-3.8-flash',corr:'all',avatar:'big'};try{return Object.assign(d,JSON.parse(localStorage.getItem(SK)||'{}'))}catch{return d}})();
 const saveSettings=()=>{try{localStorage.setItem(SK,JSON.stringify(settings))}catch{}};
 
 /* ================= storage ================= */
 let db=null,me=null,sampleFn=null,tts=null,dict=null,inClaude=false;
-const LS='fluent-family-v1';
+const LS='fluent-family-v1'+(DEMO?'-demo':'');
 const blank=()=>({profiles:{},words:{},sessions:{},mistakes:{}});
 const local={get(){try{return Object.assign(blank(),JSON.parse(localStorage.getItem(LS))||{})}catch{return blank()}},set(v){try{localStorage.setItem(LS,JSON.stringify(v))}catch{}}};
 function coll(kind){return {
@@ -418,6 +419,34 @@ const Profiles={
   async save(p){const {id,...rest}=p;rest.kind='profile';if(db&&me){await db.doc('data/users/'+me+'/'+id).set(rest);return}const L=local.get();L.profiles[id]={id,...rest};local.set(L)},
   async del(id){if(db&&me){await db.doc('data/users/'+me+'/'+id).delete();return}const L=local.get();delete L.profiles[id];local.set(L)}
 };
+
+
+/* ================= demo mode (?demo): scripted answers, no key, its own storage ================= */
+const DEMO_ERR=[[/\bI go\b(?=.*\b(yesterday|last|ago)\b)/i,'go','went','על משהו שכבר קרה אומרים went'],[/\b(he|she|it) (go|like|want|work|live)\b/i,null,null,'עם he, she ו־it מוסיפים s לפועל'],[/\bI am agree\b/i,'am agree','agree','באנגלית agree הוא פועל, בלי am'],[/\bmore better\b/i,'more better','better','better כבר אומר "יותר טוב"'],[/\bI learned him\b/i,'learned','taught','ללמד מישהו זה teach'],[/\bmake a party\b/i,'make','throw','באנגלית אומרים throw a party']];
+function demoFix(t){for(const [re,from,to,he] of DEMO_ERR){const m=re.exec(t);if(!m)continue;let c=t;if(from)c=t.replace(new RegExp('\\b'+from+'\\b','i'),to);else c=t.replace(re,(x,a,b)=>a+' '+b+'s');return {original:t,corrected:c,explain_he:he,native:c}}return null}
+const DEMO_REPLIES=["Hi! I'm so glad we're talking today. How was your day so far?","Oh nice! What was the best part of it?","Ha, that sounds fun. I spent my morning walking my dog by the sea. Do you have any pets?","Really? Tell me a bit more about that.","I love that! What are you planning for the weekend?","That sounds like a great plan. Who are you going with?"];
+let demoN=0;
+function demoText(p){return typeof p==='string'?p:(p||[]).map(m=>m.content||'').join('\n')}
+function demoAI(prompt){const p=demoText(prompt);const last=(p.match(/Learner: ([^\n(]*)/g)||[]).pop();const said=last?last.slice(9).trim():'';
+  if(/Summarise this English practice session/.test(p)){const lines=(p.match(/Learner: [^\n]*/g)||[]).map(x=>x.slice(9));const ms=lines.map(demoFix).filter(Boolean).map(f=>({...f,type:'tense'}));
+    return {cefr:'B1',summary_he:'דיברת בביטחון וענית על כל השאלות. השתמשת במשפטים מלאים.',takeaway_he:'לשים לב לזמן עבר: went, saw, had.',mistakes:ms,drill:{pattern:'Past simple',items:[{he:'הלכתי לים אתמול',en:'I went to the beach yesterday'},{he:'ראיתי סרט',en:'I saw a movie'}]},comm:{answered:4,register:4,polite:4,confident:3}}}
+  if(/clear grammar or word mistake/.test(p)){const t=(p.match(/The learner answered[^"]*"([^"]*)"/)||[])[1]||'';const f=demoFix(t);return {correction:f,praise_he:f?null:'יופי, משפט מלא וברור'}}
+  if(/Translate this spoken/.test(p)){const t=(p.match(/"([^"]*)"/)||[])[1]||'';return {he:DEMO_HE[t]||'(תרגום לדוגמה) '+t}}
+  if(/"reply"/.test(p)){const f=said?demoFix(said):null;const r=DEMO_REPLIES[Math.min(demoN++,DEMO_REPLIES.length-1)];
+    return {correction:f,natural:null,small:null,guide_he:null,reply:r,reply_he:DEMO_HE[r]||'',help_en:null,help_he:null,stretch_he:null,praise_he:!f&&said&&said.split(' ').length>5?'יופי, תשובה מלאה וברורה':null,heard_fix:null,tasks_done:[]}}
+  return {}}
+const DEMO_HE={"Hi! I'm so glad we're talking today. How was your day so far?":'היי! אני כל כך שמחה שאנחנו מדברים היום. איך עבר היום שלך עד עכשיו?',"Oh nice! What was the best part of it?":'נחמד! מה היה החלק הכי טוב?',"Hi there! It's so nice to talk to you. What did you do yesterday?":'היי! כל כך נחמד לדבר איתך. מה עשית אתמול?',"Oh, we say I went, because it already happened! Was the water nice?":'אה, אומרים I went, כי זה כבר קרה! המים היו נעימים?',"Yay, that sounds perfect. Did you swim?":'יש, נשמע מושלם. שחית?'};
+if(DEMO){sampleFn=async prompt=>({text:JSON.stringify(demoAI(prompt))});sampleFn.json=async prompt=>{await new Promise(r=>setTimeout(r,500));return demoAI(prompt)}}
+/* the live call in demo: a scripted server, no microphone */
+class DemoWS{constructor(){this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen()},60)}
+  emit(o,ms){setTimeout(()=>{if(this.readyState===1&&this.onmessage)this.onmessage({data:JSON.stringify(o)})},ms)}
+  close(){this.readyState=3}
+  send(d){const m=JSON.parse(d);if(m.setup)return this.emit({setupComplete:{}},80);
+    if(m.clientContent&&m.clientContent.turnComplete&&!this.started){this.started=true;const sil=btoa('\0\0'.repeat(9600));
+      const turn=(t,at)=>{this.emit({serverContent:{outputTranscription:{text:t}}},at);this.emit({serverContent:{modelTurn:{parts:[{inlineData:{data:sil}}]}}},at+50);this.emit({serverContent:{turnComplete:true}},at+300)};
+      turn("Hi there! It's so nice to talk to you. What did you do yesterday?",300);
+      this.emit({serverContent:{inputTranscription:{text:'I go to the beach yesterday'}}},3200);turn("Oh, we say I went, because it already happened! Was the water nice?",4000);
+      this.emit({serverContent:{inputTranscription:{text:'Yes, the water was really nice and warm'}}},9000);turn("Yay, that sounds perfect. Did you swim?",9800)}}}
 
 /* ================= AI ================= */
 const aiReady=()=>!!(sampleFn||settings.key);
@@ -1441,8 +1470,8 @@ The learner is still learning and may pause to think in the middle of a sentence
 If the learner says something in Hebrew, help them say it in English and ask them to try.
 Text in parentheses comes from the app, not from the learner. Follow it, and never read it aloud or mention it.${recap?'\nThe call was reconnected. The conversation so far:\n'+recap:''}`}
 function startLiveCall(ch){if(needAI())return;
-  if(!settings.key||sampleFn){toast('שיחה חיה עובדת עם מפתח Gemini שלך. אפשר להדביק אותו בהגדרות.');return}
-  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||typeof WebSocket==='undefined'){toast('הדפדפן הזה לא תומך בשיחה חיה. כדאי לנסות ב־Chrome.');return}
+  if(!DEMO&&(!settings.key||sampleFn)){toast('שיחה חיה עובדת עם מפתח Gemini שלך. אפשר להדביק אותו בהגדרות.');return}
+  if(!DEMO&&(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||typeof WebSocket==='undefined')){toast('הדפדפן הזה לא תומך בשיחה חיה. כדאי לנסות ב־Chrome.');return}
   stopSay();resumeSet(null);liveStop();
   conv={mode:'live',char:ch,title:ch.n,turns:[],history:[],started:Date.now(),qcount:0,myTurns:0,fixes:0};sessionStart=Date.now();
   LV={ws:null,model:0,state:'connecting',muted:false,utt:'',me:null,ai:null,sources:[],playAt:0,lastVoice:0,speechMs:0,pre:[],check:null,checkFor:'',endSent:0,firstAudio:0,lat:[],genDone:false,barged:false,heardInTurn:false};
@@ -1502,12 +1531,12 @@ function liveMore(){const O=liveO();const tg=(k,t,v)=>el('label',{class:'item',s
     el('button',{class:'ghost block',onclick:()=>ov.remove()},'סגירה')));document.body.append(ov)}
 /* ---- connection ---- */
 function liveConnect(recap){if(!LV)return;const ch=conv.char;const model=LIVE_MODELS[Math.min(LV.model,LIVE_MODELS.length-1)];liveSet('connecting');
-  let ws;try{ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(settings.key.replace(/\s+/g,'')))}catch(e){return liveFail('network')}
+  let ws;try{ws=DEMO?new DemoWS():new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(settings.key.replace(/\s+/g,'')))}catch(e){return liveFail('network')}
   LV.ws=ws;let ready=false;const myLV=LV;
   ws.onopen=()=>ws.send(JSON.stringify({setup:{model:'models/'+model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:liveVoice(ch)}}}},
     systemInstruction:{parts:[{text:livePrompt(ch,recap)}]},inputAudioTranscription:{},outputAudioTranscription:{},realtimeInputConfig:{automaticActivityDetection:{disabled:true}}}}));
   ws.onmessage=async ev=>{if(LV!==myLV)return;let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch{return}
-    if(m.setupComplete){ready=true;vlog('live ready',model);await liveMic();if(LV!==myLV)return;liveSet('idle');
+    if(m.setupComplete){ready=true;vlog('live ready',model);if(!DEMO)await liveMic();if(LV!==myLV)return;liveSet('idle');
       liveSendText(recap?'(The call was reconnected. Continue naturally from where you were, in one short line.)':'(Start now with a short, friendly greeting and your first question.)');return}
     if(m.goAway){vlog('live goaway','');liveReconnect();return}
     const sc=m.serverContent;if(sc)liveOnServer(sc)};
@@ -3211,7 +3240,7 @@ if(hot){hot.snapshot(()=>({pid:prof?.id||null,tab}))}
 async function boot(data){
   for(let k=0;k<20&&!window.claude;k++)await new Promise(r=>setTimeout(r,100));
   const C=window.claude;inClaude=!!(C&&C.use);
-  if(inClaude){
+  if(inClaude&&!DEMO){
     const tasks=[
       C.use('user').then(async u=>{if(u){try{me=await u.id()}catch{me=null}}}).catch(()=>{}),
       C.use('db').then(d=>{db=d}).catch(()=>{}),
@@ -3221,6 +3250,7 @@ async function boot(data){
     await Promise.race([Promise.all(tasks),new Promise(r=>setTimeout(r,12000))]);
     if(!(db&&me))db=null;
   }
+  if(DEMO){db=null;inClaude=false;document.body.append(el('div',{class:'demo-banner',role:'note',text:'מצב הדגמה: תשובות לדוגמה, בלי Gemini ובלי מיקרופון. הנתונים נשמרים בנפרד.'}))}
   try{await loadProfiles()}catch{db=null;await loadProfiles()}
   setupPWA();
   if(data&&data.pid&&profiles.some(p=>p.id===data.pid)){prof=ensure(profiles.find(p=>p.id===data.pid));pickTutor();goTab(data.tab||'today')}else home();
