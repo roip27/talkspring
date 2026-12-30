@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.50.0';
+const VERSION='3.50.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1434,6 +1434,7 @@ function startConv(mode,extra={}){
   renderConv();
   const no=prof.nextOpen;const useOpen=no&&no.pattern&&!no.used&&['chat','call','video','character'].includes(mode)&&ageGroup(prof.age)!=='kid'&&(Date.now()-new Date(no.at).getTime())<14*864e5;
   if(useOpen){no.used=true;save()}
+  if(extra.fromLive!==undefined)return tutorTurn('(The live voice call dropped, so you now continue the same talk in a regular video call. The conversation so far:\n'+extra.fromLive+'\nContinue naturally from where you were, in one short line. Do not greet again.)');
   tutorTurn(useOpen?'Start now with a short greeting. Then, as your first question, ask something whose natural answer uses this pattern, which the learner practised last time: '+no.pattern+'. Do not name the grammar.':'Start now with a short greeting and your first question.');
 }
 function renderConv(){
@@ -1605,11 +1606,16 @@ function liveConnect(recap){if(!LV)return;const ch=conv.char;const model=LIVE_MO
 /* Google's limit on the free key: another live model has its own counter; a per-minute limit clears in a minute, a daily one at midnight in California */
 function liveQuota(why,recap,ready){liveDiag('live '+LIVE_MODELS[Math.min(LV.model,LIVE_MODELS.length-1)]+' quota',why);
   if(LV.model<LIVE_MODELS.length-1){LV.model++;return ready?liveReconnect():liveConnect(recap)}
+  if(canListen()&&!LV.quotaWait)return liveToVideo();
   if(!LV.quotaWait){LV.quotaWait=Date.now();LV.model=0;liveSet('error');let n=40;
     const tick=()=>{if(!LV||!conv||conv.mode!=='live'||LV.state!=='error')return;const box=$('lcStatus');
       if(n<=0){LV.retried=false;return liveReconnect()}
       if(box)box.replaceChildren(el('span',{class:'small',text:quotaHe({per:'minute'},n)}));n--;LV.qT=setTimeout(tick,1000)};return tick()}
   liveFail('quota')}
+/* both live models are out of quota: the talk goes on at once as a regular video call, which uses other models and the phone's own speech recognition */
+function liveToVideo(){const old=conv,recap=liveRecap(),t0=sessionStart;liveDiag('switched to video call','live quota');liveStop();
+  startConv('video',{char:old.char,fromLive:recap});conv.myTurns=old.myTurns||0;conv.fixes=old.fixes||0;conv.started=old.started;sessionStart=t0;
+  toast('נגמרה המכסה החינמית של השיחה החיה, אז ממשיכים בשיחת וידאו רגילה. אפשר להמשיך לדבר כרגיל.',8000)}
 function liveRecap(){return conv.turns.filter(t=>t.kind==='me'||t.kind==='tutor').slice(-12).map(t=>(t.kind==='me'?'Learner: ':'You: ')+t.text).join('\n')}
 function liveReconnect(){if(!LV)return;const old=LV.ws;LV.ws=null;try{old&&old.close(1000)}catch{}liveHush();LV.state='connecting';liveConnect(liveRecap())}
 function liveFail(why){if(!LV||!conv||conv.mode!=='live')return;liveSet('error');
