@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.50.1';
+const VERSION='3.51.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -493,6 +493,8 @@ async function ask(prompt,{json=true,tier='default',onPartial=null,fast=false,li
   const now=Date.now(),bad=settings.badUntil||{};
   let chain=[first,...(settings.okModels||[]),...GEMINI_MODELS].filter((m,i,a)=>a.indexOf(m)===i);
   const fresh=chain.filter(m=>!(bad[m]>now));if(fresh.length)chain=fresh;
+  const canGroq=groqReady()&&!search&&!msgs.some(m=>m.audio);
+  if(!fresh.length&&canGroq){try{return await groqAsk(msgs,{json,onPartial,limit:limit||15000,maxOut,fast})}catch(e){if(e.code==='bad_key')throw e}}
   let last=null;
   let tried=0;const tStart=Date.now();
   for(const model of chain){
@@ -502,7 +504,7 @@ async function ask(prompt,{json=true,tier='default',onPartial=null,fast=false,li
       try{
         askProgress&&askProgress(model,attempt);
         const out=await geminiCall(model,msgs,json,json&&!(last&&last.code==='parse'&&last.model===model),limit,{onPartial,fast,firstMs,maxOut,search});
-        if(model!==settings.model){settings.model=model;saveSettings();toast('המודל '+first+' לא ענה, אז עברתי ל־'+model+'. אפשר להחליף בהגדרות.',6000)}
+        if(model!==settings.model&&!(last&&last.code==='rate_limited')){settings.model=model;saveSettings();if(!conv)toast('המודל '+first+' לא ענה, אז עברתי ל־'+model+'. אפשר להחליף בהגדרות.',6000)}
         return out;
       }catch(e){
         last={...e,model};
@@ -511,11 +513,13 @@ async function ask(prompt,{json=true,tier='default',onPartial=null,fast=false,li
         if(['bad_key','no_access','network','blocked','bad_request'].includes(e.code))throw last;
         if(e.code==='timeout')break;
         if(e.code==='server'||e.code==='parse'){if(attempt===0){await new Promise(r=>setTimeout(r,1200));continue}}
+        if(e.code==='rate_limited'&&canGroq)break; // the backup answers now; no waiting in the middle of a talk
         if(e.code==='rate_limited'&&!e.zero&&e.per!=='day'&&attempt===0){await new Promise(r=>setTimeout(r,Math.min(8000,Math.max(3000,e.retryMs||4000))));continue}
         break; // try next model: bad_model, zero quota, repeated server/parse
       }
     }
   }
+  if(canGroq&&last&&['rate_limited','timeout','server','bad_model','parse'].includes(last.code)){try{return await groqAsk(msgs,{json,onPartial,limit:limit||15000,maxOut,fast})}catch(e){vlog('groq failed',e&&(e.detail||e.code));if(e.code==='bad_key')throw e}}
   if(last&&last.code==='bad_model')last.code='no_model';
   throw last||{code:'server'};
 }
@@ -532,6 +536,40 @@ async function probeModels(){
   return res;
 }
 const GEMINI_TIMEOUT=30000;
+/* ---- Groq: the free backup. Used only when Gemini's free quota runs out, so the talk goes on without a break ---- */
+const GROQ_MODELS=['openai/gpt-oss-120b','qwen/qwen3.8-27b','openai/gpt-oss-20b'];
+const groqReady=()=>!!(settings.groqKey&&!sampleFn);
+let groqPlain={};
+async function groqCall(model,msgs,json,limit,opt){opt=opt||{};const plain=groqPlain[model];
+  const body={model,messages:msgs.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})),temperature:.7,max_tokens:opt.maxOut?Math.max(opt.maxOut,600):1500};
+  if(!plain){if(json)body.response_format={type:'json_object'};if(/gpt-oss/.test(model)){body.reasoning_effort='low';body.include_reasoning=false}else body.reasoning_effort='none'}
+  const stream=!!opt.onPartial&&typeof TextDecoder!=='undefined';if(stream)body.stream=true;
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;const timer=setTimeout(()=>ctl&&ctl.abort(),limit||15000);let res,raw='',text='';
+  try{res=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.groqKey.replace(/\s+/g,'')},body:JSON.stringify(body),signal:ctl&&ctl.signal});
+    if(res.ok&&stream&&res.body){const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+      for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+        while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;
+          try{const c=JSON.parse(d).choices[0].delta.content;if(c){text+=c;try{opt.onPartial(text)}catch{}}}catch{}}}}
+    else{raw=await res.text()}}
+  catch(e){throw e&&e.name==='AbortError'?{code:'timeout',detail:'groq no answer in time'}:{code:'network',detail:'groq '+(e&&e.message||e)}}
+  finally{clearTimeout(timer)}
+  if(!res.ok){let er={};try{er=JSON.parse(raw).error||{}}catch{}const msg=String(er.message||raw).slice(0,200),detail='Groq HTTP '+res.status+': '+msg;
+    if(res.status===400&&!plain&&/reasoning|response_format|json/i.test(msg)){groqPlain[model]=1;return groqCall(model,msgs,json,limit,opt)}
+    if(res.status===401)throw {code:'bad_key',detail,groq:1};
+    if(res.status===429){const ra=parseFloat(res.headers.get('retry-after'))||0;throw {code:'rate_limited',per:/per day|RPD|TPD/i.test(msg)?'day':'minute',retryMs:ra*1000,detail,groq:1}}
+    if(res.status===404||/does not exist|decommissioned|not found/i.test(msg))throw {code:'bad_model',detail,groq:1};
+    if(res.status>=500)throw {code:'server',detail,groq:1};
+    throw {code:'bad_request',detail,groq:1}}
+  if(!stream){let data;try{data=JSON.parse(raw)}catch{throw {code:'parse',detail:'groq not JSON'}}text=(((data.choices||[])[0]||{}).message||{}).content||''}
+  text=String(text).trim();if(!text)throw {code:'parse',detail:'groq empty answer'};
+  if(!json)return text;try{return parseJSON(text)}catch{throw {code:'parse',detail:'groq not JSON: '+text.slice(0,80)}}}
+async function groqAsk(msgs,{json=true,onPartial=null,limit=0,maxOut=0,fast=false}={}){
+  if(!groqReady())throw {code:'no_ai'};if(typeof msgs==='string')msgs=[{role:'user',content:msgs}];if(msgs.some(m=>m.audio))throw {code:'bad_request',detail:'groq: no audio'};
+  const now=Date.now(),bad=settings.groqBad||{};let order=fast&&maxOut&&maxOut<=600?['openai/gpt-oss-20b','qwen/qwen3.8-27b','openai/gpt-oss-120b']:GROQ_MODELS;order=order.filter(m=>!(bad[m]>now));
+  let last=null;for(const m of order){try{const r=await groqCall(m,msgs,json,limit||15000,{onPartial,maxOut});vlog('groq',m);return r}
+    catch(e){last=e;if(['bad_key','network'].includes(e.code))throw e;
+      if(['rate_limited','bad_model'].includes(e.code)){settings.groqBad=settings.groqBad||{};settings.groqBad[m]=Date.now()+(e.code==='bad_model'?864e5:e.per==='day'?Math.max(e.retryMs||0,36e5):Math.max(e.retryMs||0,3e4));saveSettings()}}}
+  throw last||{code:'rate_limited',per:'day',detail:'groq: all models resting'}}
 const GEMINI_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-4-hydrogen','gemini-3-flash-preview'];
 async function geminiCall(model,msgs,json,mime,limit,opt){opt=opt||{};
   const TO=limit||GEMINI_TIMEOUT;
@@ -596,6 +634,20 @@ function quotaHe(e,inSec){const per=e&&e.per;
   const day='המכסה היומית החינמית של מפתח ה־Google שלך נגמרה. היא מתחדשת '+quotaReset()+'. עם מפתח בתשלום אין מגבלה יומית כזאת.';
   if(per==='day')return day;
   return 'הגעת למכסה של המפתח החינמי של Google, לדקה או ליום. אם זה חוזר גם אחרי דקה, כנראה זו המכסה היומית, והיא מתחדשת '+quotaReset()+'. עם מפתח בתשלום אין את המגבלה הזאת.'}
+/* the free backup teacher: a second key, used only when Gemini's free quota is out */
+function groqCard(){const k=el('input',{id:'qKey',type:'password',autocomplete:'off',value:settings.groqKey||'',placeholder:'gsk_…',dir:'ltr'});const o=el('p',{class:'small',id:'qTest'});
+  const has=!!settings.groqKey;
+  return el('div',{class:'card'},el('h3',{style:'margin:0 0 6px',text:'🛟 מורה גיבוי חינמי (Groq)'}),
+    el('p',{class:'small',text:'כשנגמרת המכסה החינמית של Google, המורה ממשיכה לענות דרך Groq, באמצע השיחה ובלי הפסקה. לא חובה.'}),
+    el('ol',{class:'clean small',style:'padding-inline-start:20px;margin:0 0 8px'},el('li',{text:'נכנסים ל־Groq ונרשמים בחינם, עם חשבון Google או מייל. לא צריך כרטיס אשראי.'}),el('li',{text:'ב־API Keys לוחצים Create API Key ומעתיקים את המפתח, שמתחיל ב־gsk_.'}),el('li',{text:'מדביקים כאן ולוחצים "שמירה ובדיקה". המפתח נשמר רק במכשיר הזה.'})),
+    el('a',{href:'https://console.groq.com/keys',target:'_blank',rel:'noopener',style:'font-weight:700;color:var(--primary)',text:'לפתיחת מפתח ב־Groq'}),
+    el('label',{for:'qKey',text:'מפתח Groq'}),k,o,
+    el('p',{class:'small muted',text:'כשהגיבוי פועל, הטקסט של השיחה נשלח ל־Groq כדי שיענה.'}),
+    el('div',{class:'row'},el('button',{class:'outline',onclick:async()=>{settings.groqKey=k.value.replace(/\s+/g,'');settings.groqBad={};saveSettings();if(!settings.groqKey){o.textContent='הגיבוי כבוי.';o.style.color='';return}
+        o.style.color='';o.textContent='בודק…';const t=Date.now();
+        try{await groqAsk('Reply ONLY with JSON: {"ok":true}',{fast:true,limit:15000});o.textContent='✅ הגיבוי מחובר. ענה תוך '+((Date.now()-t)/1000).toFixed(1)+' שניות.';o.style.color='var(--ok)'}
+        catch(e){o.textContent='❌ '+(e.code==='bad_key'?'Groq לא מכיר את המפתח הזה. כדאי להעתיק אותו שוב, בלי רווחים.':e.code==='network'?'לא הצלחתי להגיע ל־Groq. כדאי לבדוק את החיבור ולנסות שוב.':e.code==='rate_limited'?'המפתח תקין, אבל המכסה של Groq להיום נגמרה.':'Groq לא ענה כרגע. נסו שוב בעוד רגע.');o.style.color='var(--bad)';vlog('groq test',e&&(e.detail||e.code))}}},has?'שמירה ובדיקה':'שמירה ובדיקה'),
+      has&&el('button',{class:'ghost',onclick:()=>{settings.groqKey='';saveSettings();k.value='';o.textContent='הגיבוי כבוי.';o.style.color=''}},'להסיר')))}
 function errText(e){
   const c=e&&e.code;let t;
   if(c==='no_ai')t='המורה עוד לא מחובר. בהגדרות אפשר להדביק מפתח Gemini חינמי.';
@@ -1434,7 +1486,7 @@ function startConv(mode,extra={}){
   renderConv();
   const no=prof.nextOpen;const useOpen=no&&no.pattern&&!no.used&&['chat','call','video','character'].includes(mode)&&ageGroup(prof.age)!=='kid'&&(Date.now()-new Date(no.at).getTime())<14*864e5;
   if(useOpen){no.used=true;save()}
-  if(extra.fromLive!==undefined)return tutorTurn('(The live voice call dropped, so you now continue the same talk in a regular video call. The conversation so far:\n'+extra.fromLive+'\nContinue naturally from where you were, in one short line. Do not greet again.)');
+  if(extra.fromLive!==undefined)return tutorTurn('(The live voice call dropped, so you now continue the same talk in a regular video call. The conversation so far:\n'+extra.fromLive+'\nIf the learner\'s last line has no answer yet, answer it now. Otherwise continue naturally from where you were, in one short line. Do not greet again and do not mention the switch.)');
   tutorTurn(useOpen?'Start now with a short greeting. Then, as your first question, ask something whose natural answer uses this pattern, which the learner practised last time: '+no.pattern+'. Do not name the grammar.':'Start now with a short greeting and your first question.');
 }
 function renderConv(){
@@ -1725,7 +1777,8 @@ async function liveCheckMe(me,attempt=0){const text=me.text.trim();if(!text||me.
   try{let r;
     /* the light model answers fast and has its own free quota; the usual model is the fallback */
     try{if(sampleFn)throw {code:'sample'};if(!liteOk('check',14))throw {code:'rate_limited',per:'minute',detail:'held back: 15 requests a minute on a free key',local:1};r=await Promise.race([liteCall('check',prompt,8000,wantHe?600:400),timeout(9000)])}
-    catch(e1){if(e1&&e1.code==='rate_limited'&&e1.per!=='day')throw e1;if(!(e1&&e1.code==='sample'))liveDiag('check light',e1&&(e1.code+(e1.detail?': '+e1.detail:'')));r=await Promise.race([ask(prompt,{fast:true,limit:8000,maxOut:wantHe?600:400,maxModels:1}),timeout(10000)])}
+    catch(e1){if(e1&&e1.code==='rate_limited'&&groqReady()){r=await Promise.race([groqAsk(prompt,{fast:true,limit:8000,maxOut:wantHe?600:400}),timeout(9000)]);liveDiag('check by Groq',e1.detail||'light model limit')}else{
+      if(e1&&e1.code==='rate_limited'&&e1.per!=='day')throw e1;if(!(e1&&e1.code==='sample'))liveDiag('check light',e1&&(e1.code+(e1.detail?': '+e1.detail:'')));r=await Promise.race([ask(prompt,{fast:true,limit:8000,maxOut:wantHe?600:400,maxModels:1}),timeout(10000)])}}
     if(!conv||conv.mode!=='live'||me.text!==mine){me.checking=false;return}
     const was=!!me.fix;delete me.fix;delete me.diff;delete me.target;delete me.praise;delete me.checkFail;const c=r&&r.correction;
     if(c&&c.corrected){const fix={original:c.original||text,corrected:c.corrected,native:c.corrected,explain_he:c.explain_he||''};const tg=fullTarget(text,fix)||String(c.corrected);const dd=diffWords(text,tg);
@@ -2595,7 +2648,7 @@ function settingsScreen(page,from){
       el('label',{for:'gKey',text:'מפתח Gemini'}),key,
       el('details',{style:'margin-top:10px'},el('summary',{class:'small',text:'מודל (מתקדם)'}),model),
       el('p',{class:'small muted',text:'בשכבה החינמית Google עשויה להשתמש בשיחות כדי לשפר את המוצרים שלה.'})),
-      out,
+      out,groqCard(),
       el('div',{class:'footer'},el('div',{},el('button',{class:'primary block',onclick:async()=>{settings.key=key.value.replace(/\s+/g,'');settings.pinModel=model.value;saveSettings();out.style.color='';out.textContent='בודק את כל המודלים במקביל… עד 20 שניות.';
           try{const res=await probeModels();const lines=res.map(r=>(r.ok?'✅ ':'❌ ')+(MODEL_HE[r.m]||r.m)+(r.ok?' · '+(r.ms/1000).toFixed(1)+' שנ׳':' · '+(WHY_HE[r.e&&r.e.code]||'לא ענה')));
             const okL=res.filter(r=>r.ok);if(!okL.length){const e=(res.find(r=>r.e&&['bad_key','no_access','network','region'].includes(r.e.code))||res[0]).e;out.textContent=errText(e)+'\n'+lines.join('\n');out.style.color='var(--bad)';return}
