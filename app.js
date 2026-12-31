@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.52.0';
+const VERSION='3.52.1';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1658,24 +1658,29 @@ function liveConnect(recap){if(!LV)return;const ch=conv.char;const model=LIVE_MO
     if(!ready&&!LV.noGrade&&/grade_learner|function|behavior|NON_BLOCKING|declaration|scheduling/i.test(why)){if(!LV.gradeBlock)LV.gradeBlock=true;else LV.noGrade=true;liveDiag('live setup',why);return liveConnect(recap)}
     if(!ready&&!LV.noSqueeze&&/compression|sliding|trigger_?tokens|unknown name/i.test(why)){LV.noSqueeze=true;liveDiag('live setup',why);return liveConnect(recap)}
     if(!ready&&!LV.noTools&&/tool|search|grounding/i.test(why)){LV.noTools=true;return liveConnect(recap)}
-    if(/quota|exceeded|RESOURCE_EXHAUSTED|rate.?limit|too many requests/i.test(why))return liveQuota(why,recap,ready);
+    if(/quota|RESOURCE_EXHAUSTED|rate.?limit|too many requests|\b429\b/i.test(why)&&!/deadline/i.test(why))return liveQuota(why,recap,ready);
+    /* any other refusal of a new setup: try once without the grading tool, which 3.52 added */
+    if(!ready&&!LV.noGrade){LV.noGrade=true;liveDiag('live setup failed, retry without grading tool',why||('code '+e.code));return liveConnect(recap)}
     if(!ready&&LV.model<LIVE_MODELS.length-1&&/model|not found|not supported|1008|1007/i.test(e.code+' '+e.reason)){LV.model++;return liveConnect(recap)}
     if(ready&&conv&&conv.mode==='live'&&!LV.retried){LV.retried=true;return liveReconnect()}
     liveFail(e.reason||('code '+e.code))};
   ws.onerror=()=>{}}
 /* Google's limit on the free key: another live model has its own counter; a per-minute limit clears in a minute, a daily one at midnight in California */
-function liveQuota(why,recap,ready){liveDiag('live '+LIVE_MODELS[Math.min(LV.model,LIVE_MODELS.length-1)]+' quota',why);
+function liveQuota(why,recap,ready){liveDiag('live '+LIVE_MODELS[Math.min(LV.model,LIVE_MODELS.length-1)]+' limit',why);
   if(LV.model<LIVE_MODELS.length-1){LV.model++;return ready?liveReconnect():liveConnect(recap)}
-  if(canListen()&&!LV.quotaWait)return liveToVideo();
+  const daily=/per day|daily|PerDay/i.test(why);
+  /* before the talk starts, a limit per minute usually clears in seconds: try again quietly once */
+  if(!ready&&!daily&&!LV.quietRetry){LV.quietRetry=1;LV.model=0;liveSet('connecting');liveStatus('מתחברת לשיחה החיה…');const my=LV;LV.qT=setTimeout(()=>{if(LV===my&&conv&&conv.mode==='live')liveConnect(recap)},12000);return}
+  if(canListen()&&!LV.quotaWait)return liveToVideo(daily);
   if(!LV.quotaWait){LV.quotaWait=Date.now();LV.model=0;liveSet('error');let n=40;
     const tick=()=>{if(!LV||!conv||conv.mode!=='live'||LV.state!=='error')return;const box=$('lcStatus');
       if(n<=0){LV.retried=false;return liveReconnect()}
       if(box)box.replaceChildren(el('span',{class:'small',text:quotaHe({per:'minute'},n)}));n--;LV.qT=setTimeout(tick,1000)};return tick()}
   liveFail('quota')}
 /* both live models are out of quota: the talk goes on at once as a regular video call, which uses other models and the phone's own speech recognition */
-function liveToVideo(){const old=conv,recap=liveRecap(),t0=sessionStart;liveDiag('switched to video call','live quota');liveStop();
+function liveToVideo(daily){const old=conv,recap=liveRecap(),t0=sessionStart;liveDiag('switched to video call',daily?'daily limit':'limit');liveStop();
   startConv('video',{char:old.char,fromLive:recap});conv.myTurns=old.myTurns||0;conv.fixes=old.fixes||0;conv.started=old.started;sessionStart=t0;
-  toast('נגמרה המכסה החינמית של השיחה החיה, אז ממשיכים בשיחת וידאו רגילה. אפשר להמשיך לדבר כרגיל.',8000)}
+  toast(daily?'המכסה היומית של השיחה החיה נגמרה, והיא מתחדשת '+quotaReset()+'. בינתיים ממשיכים בשיחת וידאו רגילה.':'Google הגביל כרגע את השיחה החיה, אז ממשיכים בשיחת וידאו רגילה. אפשר לנסות שוב את השיחה החיה בעוד כמה דקות.',8000)}
 function liveTools(){const t=[];if(!(LV.noTools||isKid()))t.push({googleSearch:{}});if(!LV.noGrade)t.push({functionDeclarations:[GRADE_FN(LV.gradeBlock)]});return t.length?{tools:t}:{}}
 /* her own verdict on the learner's line; the separate check runs only if this one does not come */
 function liveOnTool(tc){const res=[];for(const f of (tc&&tc.functionCalls)||[]){res.push({id:f.id,name:f.name,response:{result:'ok'},...(LV.gradeBlock?{}:{scheduling:'SILENT'})});
@@ -1783,7 +1788,9 @@ async function liveComplete(text){const t=text.trim();if(!t)return 'incomplete';
 function liveLastTutor(before){const i=conv.turns.indexOf(before);for(let k=(i<0?conv.turns.length:i)-1;k>=0;k--)if(conv.turns[k].kind==='tutor'&&conv.turns[k].text)return conv.turns[k].text;return ''}
 /* each line of the learner is checked once her answer is in, so the screen matches what she said aloud;
    checks run side by side (one slow check never holds up the next), a check that takes too long shows "?" and is tried again */
-const LIVE_DIAG=[];function liveDiag(what,why){LIVE_DIAG.push({t:new Date().toTimeString().slice(0,8),what,why:String(why||'').slice(0,120)});while(LIVE_DIAG.length>20)LIVE_DIAG.shift();vlog('live '+what,why)}
+/* kept on the device across reloads, so the exact reason Google gave can be seen later in Settings (never holds a key) */
+const LIVE_DIAG=(()=>{try{return JSON.parse(localStorage.getItem('ts-live-diag')||'[]').slice(-20)}catch{return []}})();
+function liveDiag(what,why){LIVE_DIAG.push({t:new Date().toLocaleString('he-IL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}),what,why:String(why||'').replace(/key=[^&\s]+/gi,'key=…').slice(0,160)});while(LIVE_DIAG.length>20)LIVE_DIAG.shift();try{localStorage.setItem('ts-live-diag',JSON.stringify(LIVE_DIAG))}catch{}vlog('live '+what,why)}
 function liveQueueCheck(me,wait){if(!me||!me.text||me.checkedText===me.text)return;clearTimeout(me.qT);me.qT=setTimeout(()=>liveCheckMe(me),wait)}
 function liveReplyTurn(me){const i=conv.turns.indexOf(me);for(let k=i+1;k<conv.turns.length;k++){const t=conv.turns[k];if(t.kind==='me')break;if(t.kind==='tutor'&&t.text)return t}return null}
 const liveCheckPrompt=(prev,text,reply,he)=>`${learnerCtx()} In a live voice call the teacher said: "${prev}". The learner answered (speech transcript: ignore punctuation, capital letters and digits written as numbers): "${text}".${reply?` The teacher then replied: "${reply}". If that reply corrects the learner (for example "we say…", "instead of…", "you can say…"), your correction must agree with it.`:''}
