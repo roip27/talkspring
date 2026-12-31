@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.52.1';
+const VERSION='3.52.2';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -1647,14 +1647,15 @@ function liveConnect(recap){if(!LV)return;const ch=conv.char;const model=LIVE_MO
   LV.ws=ws;let ready=false;const myLV=LV;
   ws.onopen=()=>ws.send(JSON.stringify({setup:{model:'models/'+model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:liveVoice(ch)}}}},
     systemInstruction:{parts:[{text:livePrompt(ch,recap)}]},...liveTools(),inputAudioTranscription:{},outputAudioTranscription:{},realtimeInputConfig:{automaticActivityDetection:{disabled:true}},...(LV.noSqueeze?{}:{contextWindowCompression:{triggerTokens:12000,slidingWindow:{targetTokens:6000}}})}}));
-  ws.onmessage=async ev=>{if(LV!==myLV)return;let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch{return}
+  ws.onmessage=async ev=>{if(LV!==myLV||LV.ws!==ws)return;let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch{return}
     if(m.setupComplete){ready=true;vlog('live ready',model);if(LV.quotaWait)setTimeout(()=>{if(LV===myLV&&LV.state!=='error')LV.quotaWait=0},120000);if(!DEMO)await liveMic();if(LV!==myLV)return;liveSet('idle');
       liveSendText(recap?'(The call was reconnected. Continue naturally from where you were, in one short line.)':'(Start now with a short, friendly greeting and your first question.)');return}
     if(m.goAway){vlog('live goaway','');liveReconnect();return}
     if(m.toolCall){liveOnTool(m.toolCall);return}if(m.toolCallCancellation)return;
+    if(m.error||(!m.serverContent&&!m.usageMetadata&&!m.sessionResumptionUpdate)){liveDiag('live message',JSON.stringify(m.error||m).slice(0,300));if(!m.serverContent)return}
     const sc=m.serverContent;if(sc)liveOnServer(sc)};
-  ws.onclose=e=>{if(LV!==myLV||LV.closing)return;vlog('live close',e.code+' '+String(e.reason||'').slice(0,120));
-    const why=String(e.reason||'');
+  ws.onclose=e=>{if(LV!==myLV||LV.closing||LV.ws!==ws)return;vlog('live close',e.code+' '+String(e.reason||'').slice(0,120));
+    const why=String(e.reason||'');if(why||e.code!==1000)liveDiag('live closed '+e.code+(ready?' after start':' at start'),why.slice(0,160));
     if(!ready&&!LV.noGrade&&/grade_learner|function|behavior|NON_BLOCKING|declaration|scheduling/i.test(why)){if(!LV.gradeBlock)LV.gradeBlock=true;else LV.noGrade=true;liveDiag('live setup',why);return liveConnect(recap)}
     if(!ready&&!LV.noSqueeze&&/compression|sliding|trigger_?tokens|unknown name/i.test(why)){LV.noSqueeze=true;liveDiag('live setup',why);return liveConnect(recap)}
     if(!ready&&!LV.noTools&&/tool|search|grounding/i.test(why)){LV.noTools=true;return liveConnect(recap)}
@@ -1666,7 +1667,8 @@ function liveConnect(recap){if(!LV)return;const ch=conv.char;const model=LIVE_MO
     liveFail(e.reason||('code '+e.code))};
   ws.onerror=()=>{}}
 /* Google's limit on the free key: another live model has its own counter; a per-minute limit clears in a minute, a daily one at midnight in California */
-function liveQuota(why,recap,ready){liveDiag('live '+LIVE_MODELS[Math.min(LV.model,LIVE_MODELS.length-1)]+' limit',why);
+function liveQuota(why,recap,ready){liveDiag('live '+LIVE_MODELS[Math.min(LV.model,LIVE_MODELS.length-1)]+' limit'+(LV.noTools?'':' (with search)'),why);
+  if(!LV.noTools&&!isKid()&&!(settings.liveSearchOff>Date.now())){LV.noTools=true;settings.liveSearchOff=Date.now()+7*864e5;saveSettings();liveDiag('live retry without search','search tool refused on this key');return ready?liveReconnect():liveConnect(recap)}
   if(LV.model<LIVE_MODELS.length-1){LV.model++;return ready?liveReconnect():liveConnect(recap)}
   const daily=/per day|daily|PerDay/i.test(why);
   /* before the talk starts, a limit per minute usually clears in seconds: try again quietly once */
@@ -1681,7 +1683,7 @@ function liveQuota(why,recap,ready){liveDiag('live '+LIVE_MODELS[Math.min(LV.mod
 function liveToVideo(daily){const old=conv,recap=liveRecap(),t0=sessionStart;liveDiag('switched to video call',daily?'daily limit':'limit');liveStop();
   startConv('video',{char:old.char,fromLive:recap});conv.myTurns=old.myTurns||0;conv.fixes=old.fixes||0;conv.started=old.started;sessionStart=t0;
   toast(daily?'המכסה היומית של השיחה החיה נגמרה, והיא מתחדשת '+quotaReset()+'. בינתיים ממשיכים בשיחת וידאו רגילה.':'Google הגביל כרגע את השיחה החיה, אז ממשיכים בשיחת וידאו רגילה. אפשר לנסות שוב את השיחה החיה בעוד כמה דקות.',8000)}
-function liveTools(){const t=[];if(!(LV.noTools||isKid()))t.push({googleSearch:{}});if(!LV.noGrade)t.push({functionDeclarations:[GRADE_FN(LV.gradeBlock)]});return t.length?{tools:t}:{}}
+function liveTools(){const t=[];if(!(LV.noTools||isKid()||settings.liveSearchOff>Date.now()))t.push({googleSearch:{}});if(!LV.noGrade)t.push({functionDeclarations:[GRADE_FN(LV.gradeBlock)]});return t.length?{tools:t}:{}}
 /* her own verdict on the learner's line; the separate check runs only if this one does not come */
 function liveOnTool(tc){const res=[];for(const f of (tc&&tc.functionCalls)||[]){res.push({id:f.id,name:f.name,response:{result:'ok'},...(LV.gradeBlock?{}:{scheduling:'SILENT'})});
     if(f.name!=='grade_learner')continue;const v=f.args||{};
