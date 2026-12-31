@@ -1,6 +1,6 @@
 /* TalkSpring — version 2. Plain script, no build step. */
 {
-const VERSION='3.51.0';
+const VERSION='3.52.0';
 const APP_URL='https://roip27.github.io/talkspring/';
 
 /* ================= data ================= */
@@ -912,7 +912,7 @@ function micHelp(reason){
 }
 let lastHeard=null,gRec=null;
 const pauseMs=()=>{const v=prof&&prof.pause;if(v)return v;if(prof&&/^k/.test(prof.age||''))return 2600;if(prof&&['A1','A2'].includes(prof.level))return 2200;return 2000};
-const useGeminiEars=()=>pref('stt')==='gemini'&&!!settings.key&&!sampleFn&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&typeof MediaRecorder!=='undefined';
+let earsOff=0;const useGeminiEars=()=>!(earsOff>Date.now())&&pref('stt')==='gemini'&&!!settings.key&&!sampleFn&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&typeof MediaRecorder!=='undefined';
 async function listenGemini(){
   $('liveText').textContent='מקליט… כשמסיימים לדבר זה נעצר לבד';
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){finish(null);micHelp('denied');return}
@@ -926,7 +926,7 @@ async function listenGemini(){
       const ctx=conv&&typeof lastTutorLine==='function'?lastTutorLine():'';
       const tsx=Date.now();const out=await ask([{role:'user',audio:{mime:blob.type,data},content:`Transcribe exactly what the speaker says in this recording. The speaker is a native Hebrew speaker from Israel practising spoken English${prof&&/^k/.test(prof.age||'')?' (a child)':''}. Keep their grammar mistakes, do not fix or add anything. They may say Israeli names of people, towns or sports teams (for example Maccabi Haifa, Hapoel Tel Aviv, Be'er Sheva, Nahariya) or Hebrew words: write names in their usual English spelling and Hebrew words in Hebrew letters.${ctx?' For context, the tutor just said: "'+ctx.slice(0,200)+'"':''} If there is no speech, return an empty text. Answer ONLY with JSON: {"text":"..."}`}],{fast:true,limit:15000,maxOut:400,maxModels:2,deadline:18000});
       TT={wait:pauseMs(),stt:Date.now()-tsx};gRec=null;const txt=String((out&&out.text)||'').trim();lastHeard={text:txt,alts:[],gemini:true};if(!txt)toast('לא שמעתי כלום. נסו שוב, קרוב יותר לטלפון.');finish(txt)}
-    catch(e){gRec=null;finish(null);toast(errText(e))}};
+    catch(e){gRec=null;if(e&&e.code==='rate_limited'&&SR){earsOff=e.per==='day'?quotaResetAt():Date.now()+6e4;finish(null);toast('המכסה של Google לזיהוי דיבור נגמרה, אז עכשיו הטלפון מזהה את הדיבור. אפשר לדבר שוב.');return}finish(null);toast(errText(e))}};
   r.start();
   // stop by itself after about 1.6 seconds of silence once the learner has spoken
   try{const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(an.fftSize);let spoke=false,quiet=0,floor=null;
@@ -1551,6 +1551,12 @@ function renderVideo(){
    and after the thinking time the teacher offers help. Corrections, the error notebook and the
    Hebrew translation come from a background check of the transcript, so they never delay her. */
 const LIVE_MODELS=['gemini-4-live','gemini-3.8-live'];
+const GRADE_FN=blocking=>({name:'grade_learner',description:'Silently tells the app whether the learner\'s last turn was correct English, so it can show it on screen. The learner never hears this.',
+  parameters:{type:'OBJECT',properties:{said:{type:'STRING',description:'What the learner said, as you understood it.'},correct:{type:'BOOLEAN',description:'false only if there is a clear grammar mistake or a word used the wrong way.'},
+    corrected:{type:'STRING',description:'If not correct: one natural corrected sentence that fixes every clear mistake and changes as few words as possible. Else empty.'},
+    explain_he:{type:'STRING',description:'If not correct: one short, kind Hebrew sentence about the main fix. Else empty.'},
+    praise_he:{type:'STRING',description:'If correct and something was worth praising: one short specific Hebrew note. Else empty.'},
+    reply_he:{type:'STRING',description:'A natural, simple Hebrew translation of what you are about to say now. Empty if not asked for.'}},required:['said','correct']},...(blocking?{}:{behavior:'NON_BLOCKING'})});
 /* how the teacher corrects in a live call: the family's choice, or for this call only */
 const LIVE_FIX={none:['🏁','לא מתקנת','השיחה ממשיכה, והטעויות נשמרות לסיכום בסוף'],go:['💬','מסבירה וממשיכה','אומרת בקצרה איך אומרים נכון, וממשיכה'],ask:['❓','מסבירה ושואלת','אחרי ההסבר שואלת אם לנסות שוב או להמשיך'],repeat:['🔁','מבקשת לחזור','אומרים את המשפט הנכון, ורק אז ממשיכים']};
 function liveFixDef(){return (prof&&prof.lcFix)||(isKid()?'repeat':'go')}
@@ -1566,7 +1572,7 @@ function liveO(){const b=liveBeg(),p=k=>pref(k);return {en:p('lc_en')!==false,he
 function tutorChar(){const g={emma:'f',oliver:'m'}[TUTOR.id]||TUTOR_G[TUTOR.id];return {...(liveTutor()||{}),id:TUTOR.id,n:TUTOR.name,role:'המורה שלך',acc:TUTOR.accent,g,av:TUTOR.av,d:TUTOR.d}}
 function liveVoice(ch){return ch.gv||((ch.g||TUTOR_G[ch.id])==='m'?'Puck':'Kore')}
 function livePrompt(ch,recap){const lvl=prof.level||(isKid()?'A1':'A2');
-  const corr=liveFixRule(liveFix())+' Never lecture or give long grammar explanations.';
+  const corr=liveFixRule(liveFix())+' Never lecture or give long grammar explanations.'+(LV&&!LV.noGrade?' Each time the learner finishes a turn, first call grade_learner once, silently (never mention it or read it aloud), then speak.'+(liveO().he?' Fill reply_he with a Hebrew translation of what you then say.':'')+' When you correct the learner aloud, say the same correction you gave in corrected.':'');
   return `You are ${ch.d||ch.n}. You speak ${({gb:'British',au:'Australian',us:'American'}[ch.acc]||'American')} English. ${learnerCtx()}
 This is a live, hands-free voice call. Talk like a real, friendly person: react to what they said, add a small detail of your own, and ask at most one question. Keep every turn short: ${['A1','A2'].includes(lvl)?'one or two short sentences with very simple words':'one to three sentences'}. Speak only English${biOn()?', but if the learner clearly does not understand, you may add one short, warm sentence in Hebrew':''}. Level: ${lvl} (${LEVEL_STYLE[lvl]||''}). ${AGE_STYLE[prof.age]||''}
 ${corr}
@@ -1640,14 +1646,16 @@ function liveConnect(recap){if(!LV)return;const ch=conv.char;const model=LIVE_MO
   let ws;try{ws=DEMO?new DemoWS():new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(settings.key.replace(/\s+/g,'')))}catch(e){return liveFail('network')}
   LV.ws=ws;let ready=false;const myLV=LV;
   ws.onopen=()=>ws.send(JSON.stringify({setup:{model:'models/'+model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:liveVoice(ch)}}}},
-    systemInstruction:{parts:[{text:livePrompt(ch,recap)}]},...(LV.noTools||isKid()?{}:{tools:[{googleSearch:{}}]}),inputAudioTranscription:{},outputAudioTranscription:{},realtimeInputConfig:{automaticActivityDetection:{disabled:true}},...(LV.noSqueeze?{}:{contextWindowCompression:{triggerTokens:12000,slidingWindow:{targetTokens:6000}}})}}));
+    systemInstruction:{parts:[{text:livePrompt(ch,recap)}]},...liveTools(),inputAudioTranscription:{},outputAudioTranscription:{},realtimeInputConfig:{automaticActivityDetection:{disabled:true}},...(LV.noSqueeze?{}:{contextWindowCompression:{triggerTokens:12000,slidingWindow:{targetTokens:6000}}})}}));
   ws.onmessage=async ev=>{if(LV!==myLV)return;let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch{return}
     if(m.setupComplete){ready=true;vlog('live ready',model);if(LV.quotaWait)setTimeout(()=>{if(LV===myLV&&LV.state!=='error')LV.quotaWait=0},120000);if(!DEMO)await liveMic();if(LV!==myLV)return;liveSet('idle');
       liveSendText(recap?'(The call was reconnected. Continue naturally from where you were, in one short line.)':'(Start now with a short, friendly greeting and your first question.)');return}
     if(m.goAway){vlog('live goaway','');liveReconnect();return}
+    if(m.toolCall){liveOnTool(m.toolCall);return}if(m.toolCallCancellation)return;
     const sc=m.serverContent;if(sc)liveOnServer(sc)};
   ws.onclose=e=>{if(LV!==myLV||LV.closing)return;vlog('live close',e.code+' '+String(e.reason||'').slice(0,120));
     const why=String(e.reason||'');
+    if(!ready&&!LV.noGrade&&/grade_learner|function|behavior|NON_BLOCKING|declaration|scheduling/i.test(why)){if(!LV.gradeBlock)LV.gradeBlock=true;else LV.noGrade=true;liveDiag('live setup',why);return liveConnect(recap)}
     if(!ready&&!LV.noSqueeze&&/compression|sliding|trigger_?tokens|unknown name/i.test(why)){LV.noSqueeze=true;liveDiag('live setup',why);return liveConnect(recap)}
     if(!ready&&!LV.noTools&&/tool|search|grounding/i.test(why)){LV.noTools=true;return liveConnect(recap)}
     if(/quota|exceeded|RESOURCE_EXHAUSTED|rate.?limit|too many requests/i.test(why))return liveQuota(why,recap,ready);
@@ -1668,6 +1676,17 @@ function liveQuota(why,recap,ready){liveDiag('live '+LIVE_MODELS[Math.min(LV.mod
 function liveToVideo(){const old=conv,recap=liveRecap(),t0=sessionStart;liveDiag('switched to video call','live quota');liveStop();
   startConv('video',{char:old.char,fromLive:recap});conv.myTurns=old.myTurns||0;conv.fixes=old.fixes||0;conv.started=old.started;sessionStart=t0;
   toast('נגמרה המכסה החינמית של השיחה החיה, אז ממשיכים בשיחת וידאו רגילה. אפשר להמשיך לדבר כרגיל.',8000)}
+function liveTools(){const t=[];if(!(LV.noTools||isKid()))t.push({googleSearch:{}});if(!LV.noGrade)t.push({functionDeclarations:[GRADE_FN(LV.gradeBlock)]});return t.length?{tools:t}:{}}
+/* her own verdict on the learner's line; the separate check runs only if this one does not come */
+function liveOnTool(tc){const res=[];for(const f of (tc&&tc.functionCalls)||[]){res.push({id:f.id,name:f.name,response:{result:'ok'},...(LV.gradeBlock?{}:{scheduling:'SILENT'})});
+    if(f.name!=='grade_learner')continue;const v=f.args||{};
+    let me=LV.me&&!LV.me.graded?LV.me:[...conv.turns].reverse().find(t=>t.kind==='me'&&!t.graded&&!t.verdict);
+    if(!me&&v.said){me={kind:'me',text:String(v.said)};conv.turns.push(me);conv.myTurns++;LV.me=me}
+    if(!me)continue;me.verdict=v;LIVE_REQ.k['her own check']=(LIVE_REQ.k['her own check']||0)+1;LIVE_REQ.n+=0;
+    if(v.reply_he&&liveO().he)LV.pendingHe=String(v.reply_he);liveVerdict(me)}
+  if(res.length)liveSend({toolResponse:{functionResponses:res}})}
+function liveVerdict(me){const v=me.verdict;if(!v)return;const text=(me.text||v.said||'').trim();if(!text)return;if(!me.text)me.text=text;
+  liveApply(me,text,{correction:v.correct===false&&v.corrected?{original:v.said||text,corrected:v.corrected,explain_he:v.explain_he||''}:null,praise_he:v.praise_he||null});me.verdictText=me.text}
 function liveRecap(){return conv.turns.filter(t=>t.kind==='me'||t.kind==='tutor').slice(-12).map(t=>(t.kind==='me'?'Learner: ':'You: ')+t.text).join('\n')}
 function liveReconnect(){if(!LV)return;const old=LV.ws;LV.ws=null;try{old&&old.close(1000)}catch{}liveHush();LV.state='connecting';liveConnect(liveRecap())}
 function liveFail(why){if(!LV||!conv||conv.mode!=='live')return;liveSet('error');
@@ -1690,9 +1709,10 @@ function liveOnServer(sc){
     if(!LV.me||LV.me.done){LV.me={kind:'me',text:''};conv.turns.push(LV.me);conv.myTurns++}LV.me.text=(LV.me.text+tx).replace(/\s+/g,' ').trimStart();liveQueueCheck(LV.me,15000);updateLive()}
   const parts=(sc.modelTurn&&sc.modelTurn.parts)||[];
   for(const p of parts)if(p.inlineData&&p.inlineData.data){if(!LV.firstAudio){LV.firstAudio=Date.now();liveLatency()}livePlay(p.inlineData.data)}
-  if(sc.outputTranscription&&sc.outputTranscription.text){if(!LV.ai||LV.ai.done){LV.ai={kind:'tutor',text:''};conv.turns.push(LV.ai)}LV.ai.text=(LV.ai.text+sc.outputTranscription.text).replace(/\s+/g,' ').trimStart();updateLive()}
+  if(sc.outputTranscription&&sc.outputTranscription.text){if(!LV.ai||LV.ai.done){LV.ai={kind:'tutor',text:''};conv.turns.push(LV.ai);if(LV.pendingHe){LV.ai.he=LV.pendingHe;LV.pendingHe=''}}LV.ai.text=(LV.ai.text+sc.outputTranscription.text).replace(/\s+/g,' ').trimStart();updateLive()}
   if(sc.turnComplete){LV.genDone=true;const me=LV.me,ai=LV.ai;if(me)me.done=true;if(ai)ai.done=true;LV.me=null;LV.ai=null;
-    const willCheck=me&&me.text&&!me.graded;if(willCheck&&!me.checking){me.checkedText='';liveQueueCheck(me,0)}
+    if(me&&me.verdict&&me.text!==me.verdictText)liveVerdict(me);
+    const willCheck=me&&me.text&&!me.graded&&!me.verdict;if(willCheck&&!me.checking){me.checkedText='';liveQueueCheck(me,800)}
     if(ai&&ai.text&&liveO().he&&!willCheck)liveTranslate(ai);if(!LV.sources.length)liveSet('idle')}}
 function liveLatency(){const from=LV.lastVoice||LV.endSent;if(!from)return;const ms=LV.firstAudio-from;LV.lat.push(ms);vlog('live latency',ms+'ms');
   if(LV.lastVoice)TIMES.push({t0:LV.endSent,wait:Math.max(0,LV.endSent-LV.lastVoice),reply:LV.firstAudio,audio:LV.firstAudio,speak:LV.firstAudio,done:LV.firstAudio,mode:'live',v:'gemini-live'});while(TIMES.length>12)TIMES.shift()}
@@ -1770,7 +1790,9 @@ const liveCheckPrompt=(prev,text,reply,he)=>`${learnerCtx()} In a live voice cal
 Is the learner's answer natural, correct English? Look at grammar and at words used in the wrong way (for example "goes good" for "is going well", "I am agree", "make a party"). Ignore small speech-recognition slips and names. If there is a clear mistake, give {"original": their sentence, "corrected": one natural corrected sentence that fixes every clear mistake and changes as few words as possible, "explain_he": one short, kind Hebrew sentence about the main fix}. If it was correct and something in it was worth praising, give "praise_he": one short specific Hebrew note, else null.
 ${he?`Also translate the teacher's reply into natural, simple Hebrew as "he".`:''}
 Answer ONLY with JSON: {"correction":null or {...},"praise_he":null or "..."${he?',"he":"..."':''}}`;
-async function liveCheckMe(me,attempt=0){const text=me.text.trim();if(!text||me.checkedText===me.text)return;const mine=me.text;me.checkedText=mine;me.checking=true;
+const LIVE_FILLER=/^(yes|yeah|yep|no|nope|ok|okay|sure|thanks|thank you|hi|hello|bye|maybe|right|exactly|really|fine|good|great|cool|wow|hmm+|um+|uh+|mhm|of course|i see|me too|not really|i don'?t know)[.!?,]*$/i;
+async function liveCheckMe(me,attempt=0){const text=me.text.trim();if(!text||me.checkedText===me.text||me.verdict)return;
+  if(LIVE_FILLER.test(text)){me.checkedText=me.text;liveApply(me,text,{correction:null,filler:1});liveHeAfter(me);return}const mine=me.text;me.checkedText=mine;me.checking=true;
   const rep=liveReplyTurn(me),wantHe=!!(rep&&rep.done&&!rep.he&&liveO().he);if(wantHe)rep.heBy='check';
   const prompt=liveCheckPrompt(liveLastTutor(me),text,rep?rep.text:'',wantHe);
   const timeout=ms=>new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout',detail:'check took over '+ms/1000+'s'}),ms));
@@ -1780,14 +1802,16 @@ async function liveCheckMe(me,attempt=0){const text=me.text.trim();if(!text||me.
     catch(e1){if(e1&&e1.code==='rate_limited'&&groqReady()){r=await Promise.race([groqAsk(prompt,{fast:true,limit:8000,maxOut:wantHe?600:400}),timeout(9000)]);liveDiag('check by Groq',e1.detail||'light model limit')}else{
       if(e1&&e1.code==='rate_limited'&&e1.per!=='day')throw e1;if(!(e1&&e1.code==='sample'))liveDiag('check light',e1&&(e1.code+(e1.detail?': '+e1.detail:'')));r=await Promise.race([ask(prompt,{fast:true,limit:8000,maxOut:wantHe?600:400,maxModels:1}),timeout(10000)])}}
     if(!conv||conv.mode!=='live'||me.text!==mine){me.checking=false;return}
+    if(wantHe&&r&&r.he&&!rep.he)rep.he=String(r.he);if(rep&&rep.heBy==='check')delete rep.heBy;liveApply(me,text,r);liveHeAfter(me)}
+  catch(e){return liveCheckFail(me,e,mine,attempt,wantHe,rep)}}
+function liveApply(me,text,r){
     const was=!!me.fix;delete me.fix;delete me.diff;delete me.target;delete me.praise;delete me.checkFail;const c=r&&r.correction;
     if(c&&c.corrected){const fix={original:c.original||text,corrected:c.corrected,native:c.corrected,explain_he:c.explain_he||''};const tg=fullTarget(text,fix)||String(c.corrected);const dd=diffWords(text,tg);
       if(dd&&dd.changed){me.fix=fix;me.diff=dd;me.target=tg;if(!was){conv.fixes++;skill('gram',40);
         Mistakes.save(prof.id,{id:uid(),original:fix.original,corrected:fix.corrected,explain_he:fix.explain_he,box:0,due:addDays(today(),1),at:Date.now()}).catch(()=>{})}}}
-    if(!me.fix){skill('gram',90);if(r&&r.praise_he)me.praise=String(r.praise_he).slice(0,120)}
-    if(wantHe&&r&&r.he&&!rep.he)rep.he=String(r.he);
-    me.graded=true;me.checking=false;updateLive();liveHeAfter(me)}
-  catch(e){const why=e&&(e.code+(e.detail?': '+e.detail:''))||e&&e.message||String(e);if(me.text!==mine){me.checking=false;return}
+    if(!me.fix){if(!(r&&r.filler))skill('gram',90);if(r&&r.praise_he)me.praise=String(r.praise_he).slice(0,120)}
+    me.graded=true;me.checking=false;updateLive()}
+function liveCheckFail(me,e,mine,attempt,wantHe,rep){{const why=e&&(e.code+(e.detail?': '+e.detail:''))||e&&e.message||String(e);if(me.text!==mine){me.checking=false;return}
     if(wantHe&&rep&&rep.heBy==='check')delete rep.heBy;
     me.checking=false;me.checkFail=e&&e.code==='rate_limited'?quotaShort(e):why;if(!(e&&e.local))liveDiag('check failed',why);updateLive();liveHeAfter(me);
     /* one more try in the background; the "?" turns into ✓ or ✗ if it works */
